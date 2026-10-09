@@ -194,10 +194,17 @@ function TaskLinkService() {
         const div = document.createElement("div");
         div.className = "input-group mb-2";
 
-        const input = document.createElement("input");
-        input.type = "text";
-        input.name = `links[${index}].url`;
-        input.className = "form-control editField";
+        const nameInput = document.createElement("input");
+        nameInput.type = "text";
+        nameInput.name = `links[${index}].name`;
+        nameInput.className = "form-control editField";
+        nameInput.placeholder = "Navn (valgfrit)";
+
+        const urlInput = document.createElement("input");
+        urlInput.type = "text";
+        urlInput.name = `links[${index}].url`;
+        urlInput.className = "form-control editField";
+        urlInput.placeholder = "URL";
 
         const removeBtn = document.createElement("button");
         removeBtn.type = "button";
@@ -207,7 +214,8 @@ function TaskLinkService() {
             taskLinkService.removeLink(removeBtn);
         });
 
-        div.appendChild(input);
+        div.appendChild(nameInput);
+        div.appendChild(urlInput);
         div.appendChild(removeBtn);
         container.appendChild(div);
     }
@@ -223,9 +231,13 @@ function TaskLinkService() {
         const children = container.children;
 
         for (let i = 0; i < children.length; i++) {
-            const input = children[i].querySelector('input[name^="links"]');
-            if (input) {
-                input.name = `links[${i}].url`;
+            const nameInput = children[i].querySelector('input[name$=".name"]');
+            if (nameInput) {
+                nameInput.name = `links[${i}].name`;
+            }
+            const urlInput = children[i].querySelector('input[name$=".url"]');
+            if (urlInput) {
+                urlInput.name = `links[${i}].url`;
             }
         }
     }

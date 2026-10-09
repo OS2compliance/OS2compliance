@@ -6,5 +6,6 @@ import lombok.Setter;
 @Getter
 @Setter
 public class TaskLinkDTO {
+	private String name;
 	private String url;
 }

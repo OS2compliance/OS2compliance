@@ -60,6 +60,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import static dk.digitalidentity.util.LinkHelper.linkify;
+import static dk.digitalidentity.util.LinkHelper.normalizeName;
 
 @Slf4j
 @RestController
@@ -176,7 +177,7 @@ public class TaskRestController {
 		if (request.getTask().getLinks() != null && !request.getTask().getLinks().isEmpty()) {
 			List<TaskLink> links = new ArrayList<>();
 			for (TaskLinkDTO link : request.getTask().getLinks()) {
-				links.add(new TaskLink(null, linkify(link.getUrl()), task));
+				links.add(new TaskLink(null, linkify(link.getUrl()), normalizeName(link.getName()), task));
 			}
 
 			if (!links.isEmpty()) {

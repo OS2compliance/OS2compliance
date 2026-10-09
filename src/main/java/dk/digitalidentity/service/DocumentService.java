@@ -116,7 +116,7 @@ public class DocumentService implements TagableService<Document> {
 		task.getLinks().removeIf(l -> l.isDocumentGenerated() && !l.getUrl().equals(url));
 
 		if (StringUtils.isNotEmpty(url) && task.getLinks().stream().noneMatch(l -> l.isDocumentGenerated() && url.equals(l.getUrl()))) {
-			task.getLinks().add(new TaskLink(null, url, true, task));
+			task.getLinks().add(new TaskLink(null, url, null, true, task));
 		}
 	}
 

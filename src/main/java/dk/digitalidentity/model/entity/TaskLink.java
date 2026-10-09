@@ -29,6 +29,9 @@ public class TaskLink {
 	@Column(nullable = false)
 	private String url;
 
+	@Column
+	private String name;
+
 	@Column(nullable = false)
 	private boolean documentGenerated;
 
@@ -38,6 +41,10 @@ public class TaskLink {
 	private Task task;
 
 	public TaskLink(final Long id, final String url, final Task task) {
-		this(id, url, false, task);
+		this(id, url, null, false, task);
+	}
+
+	public TaskLink(final Long id, final String url, final String name, final Task task) {
+		this(id, url, name, false, task);
 	}
 }

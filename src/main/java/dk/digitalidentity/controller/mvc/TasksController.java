@@ -60,6 +60,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import static dk.digitalidentity.util.LinkHelper.linkify;
+import static dk.digitalidentity.util.LinkHelper.normalizeName;
 import static dk.digitalidentity.util.NullSafe.nullSafe;
 import static java.time.temporal.ChronoUnit.DAYS;
 
@@ -156,7 +157,7 @@ public class TasksController {
                            @RequestParam(name = "riskCatalogIdentifier", required = false) final String riskCatalogIdentifier) {
 		List<TaskLink> links = new ArrayList<>();
 		for (TaskLink link : task.getLinks()) {
-			links.add(new TaskLink(null, linkify(link.getUrl()), task));
+			links.add(new TaskLink(null, linkify(link.getUrl()), normalizeName(link.getName()), task));
 		}
 		defaultAndValidateStartDate(task);
 		List<SubTask> subTasks = new ArrayList<>();
@@ -226,6 +227,7 @@ public class TasksController {
 				final String url = linkify(link.getUrl());
 				link.setTask(existingTask);
 				link.setUrl(url);
+				link.setName(normalizeName(link.getName()));
 				link.setDocumentGenerated(documentGeneratedUrls.contains(url));
 				existingTask.getLinks().add(link);
 			}

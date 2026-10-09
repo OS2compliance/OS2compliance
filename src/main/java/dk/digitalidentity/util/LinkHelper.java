@@ -1,5 +1,7 @@
 package dk.digitalidentity.util;
 
+import org.springframework.util.StringUtils;
+
 public class LinkHelper {
 
     /**
@@ -13,6 +15,13 @@ public class LinkHelper {
             return "https://" + link;
         }
         return link;
+    }
+
+    /**
+     * Trim the link name, returning null if it is blank
+     */
+    public static String normalizeName(final String name) {
+        return StringUtils.hasText(name) ? name.trim() : null;
     }
 
 }
