@@ -256,7 +256,8 @@
                                                     <div id="productLinksViewContainer" class="editField">
                                                         <div th:each="link : *{productLinks}" class="mb-1">
                                                             <a th:href="${link.url}"
-                                                               th:text="${link.url}"
+                                                               th:text="${#strings.isEmpty(link.name) ? link.url : link.name}"
+                                                               th:title="${link.url}"
                                                                class="form-control-link"
                                                                target="_blank"
                                                                rel="noopener noreferrer"
@@ -275,8 +276,14 @@
                                                     <div id="productLinksEditContainer" hidden>
                                                         <div th:each="link, iterStat : *{productLinks}" class="input-group mb-2">
                                                             <input type="text"
+                                                                   th:name="'productLinks[' + ${iterStat.index} + '].name'"
+                                                                   th:value="${link.name}"
+                                                                   placeholder="Navn (valgfrit)"
+                                                                   class="form-control editField">
+                                                            <input type="text"
                                                                    th:name="'productLinks[' + ${iterStat.index} + '].url'"
                                                                    th:value="${link.url}"
+                                                                   placeholder="URL"
                                                                    class="form-control editField">
                                                             <button type="button" class="btn btn-danger editField" onclick="assetDetailsService.removeProductLink(this)">-</button>
                                                         </div>
@@ -371,9 +378,13 @@
                                                 <div class="col-sm-9">
                                                     <a class="form-control-link editField" id="emergencyPlanLink"
                                                         th:href="*{emergencyPlanLink}"
-                                                        th:text="*{emergencyPlanLink}" target="_blank"></a>
-                                                    <input class="form-control" id="emergencyPlanLinkEdit"
-                                                        th:field="*{emergencyPlanLink}" hidden>
+                                                        th:text="*{#strings.isEmpty(emergencyPlanLinkName) ? emergencyPlanLink : emergencyPlanLinkName}"
+                                                        th:title="*{emergencyPlanLink}" target="_blank"></a>
+                                                    <div class="input-group" hidden>
+                                                        <input class="form-control" th:field="*{emergencyPlanLinkName}" placeholder="Navn (valgfrit)">
+                                                        <input class="form-control" id="emergencyPlanLinkEdit"
+                                                            th:field="*{emergencyPlanLink}" placeholder="URL">
+                                                    </div>
                                                 </div>
                                             </div>
 
@@ -383,9 +394,13 @@
                                                 <div class="col-sm-9">
                                                     <a class="form-control-link editField" id="reEstablishmentPlanLink"
                                                         th:href="*{reEstablishmentPlanLink}"
-                                                        th:text="*{reEstablishmentPlanLink}" target="_blank"></a>
-                                                    <input class="form-control" id="reEstablishmentPlanLinkEdit"
-                                                        th:field="*{reEstablishmentPlanLink}" hidden>
+                                                        th:text="*{#strings.isEmpty(reEstablishmentPlanLinkName) ? reEstablishmentPlanLink : reEstablishmentPlanLinkName}"
+                                                        th:title="*{reEstablishmentPlanLink}" target="_blank"></a>
+                                                    <div class="input-group" hidden>
+                                                        <input class="form-control" th:field="*{reEstablishmentPlanLinkName}" placeholder="Navn (valgfrit)">
+                                                        <input class="form-control" id="reEstablishmentPlanLinkEdit"
+                                                            th:field="*{reEstablishmentPlanLink}" placeholder="URL">
+                                                    </div>
                                                 </div>
                                             </div>
 

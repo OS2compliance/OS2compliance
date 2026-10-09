@@ -22,8 +22,15 @@ public class AssetProductLink {
 	@Column(nullable = false)
 	private String url;
 
+	@Column
+	private String name;
+
 	@JsonIgnore
 	@ManyToOne
 	@JoinColumn(name = "asset_id", nullable = false)
 	private Asset asset;
+
+	public AssetProductLink(final Long id, final String url, final Asset asset) {
+		this(id, url, null, asset);
+	}
 }

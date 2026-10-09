@@ -120,6 +120,7 @@ import java.util.stream.Collectors;
 
 import static dk.digitalidentity.integration.kitos.KitosConstants.*;
 import static dk.digitalidentity.util.LinkHelper.linkify;
+import static dk.digitalidentity.util.LinkHelper.normalizeName;
 
 @SuppressWarnings("ClassEscapesDefinedScope")
 @Slf4j
@@ -509,6 +510,7 @@ public class AssetsController {
 		}
 
 		asset.setDataProcessingAgreementLink(body.getDataProcessingAgreementLink());
+		asset.setDataProcessingAgreementLinkName(normalizeName(body.getDataProcessingAgreementLinkName()));
 
 		final List<DataProcessingCategoriesRegistered> registeredCategories = asset.getDataProcessing().getRegisteredCategories();
 		if (asset.getTia().getRegisteredCategories() == null && registeredCategories != null) {
@@ -607,6 +609,8 @@ public class AssetsController {
 		existingAsset.setSociallyCritical(asset.isSociallyCritical());
 		existingAsset.setEmergencyPlanLink(asset.getEmergencyPlanLink());
 		existingAsset.setReEstablishmentPlanLink(asset.getReEstablishmentPlanLink());
+		existingAsset.setEmergencyPlanLinkName(normalizeName(asset.getEmergencyPlanLinkName()));
+		existingAsset.setReEstablishmentPlanLinkName(normalizeName(asset.getReEstablishmentPlanLinkName()));
 		existingAsset.setContractLink(asset.getContractLink());
 		existingAsset.setAssetStatus(asset.getAssetStatus());
 		existingAsset.setAssetCategory(asset.getAssetCategory());
@@ -626,6 +630,7 @@ public class AssetsController {
 			for (AssetProductLink link : asset.getProductLinks()) {
 				if (link.getUrl() != null && !link.getUrl().isBlank()) {
 					link.setAsset(existingAsset);
+					link.setName(normalizeName(link.getName()));
 					existingAsset.getProductLinks().add(link);
 				}
 			}
@@ -764,6 +769,7 @@ public class AssetsController {
 		asset.setDataProcessingAgreementStatus(body.getDataProcessingAgreementStatus());
 		asset.setDataProcessingAgreementDate(body.getDataProcessingAgreementDate());
 		asset.setDataProcessingAgreementLink(body.getDataProcessingAgreementLink());
+		asset.setDataProcessingAgreementLinkName(normalizeName(body.getDataProcessingAgreementLinkName()));
         asset.setNextInspection(body.getNextInspection());
         if (body.getNextInspectionDate() == null || isDbs) {
             asset.setNextInspectionDate(assetService.getNextInspectionByInterval(asset, LocalDate.now()));

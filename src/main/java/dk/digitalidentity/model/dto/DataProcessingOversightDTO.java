@@ -18,6 +18,7 @@ public class DataProcessingOversightDTO {
     private long id;
     private DataProcessingAgreementStatus dataProcessingAgreementStatus;
     private String dataProcessingAgreementLink;
+    private String dataProcessingAgreementLinkName;
     @DateTimeFormat(pattern = "dd/MM-yyyy")
     private LocalDate dataProcessingAgreementDate;
     private NextInspection nextInspection;
