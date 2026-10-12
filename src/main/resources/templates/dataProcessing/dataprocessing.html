@@ -69,11 +69,8 @@
                     <td>Link</td>
                     <td>
                         <div>
-                            <a class="form-control-static editField" th:href="${asset.dataProcessingAgreementLink}" th:text="${#strings.isEmpty(asset.dataProcessingAgreementLinkName) ? asset.dataProcessingAgreementLink : asset.dataProcessingAgreementLinkName}" th:title="${asset.dataProcessingAgreementLink}" target="_blank" rel="noopener"></a>
-                            <div class="input-group" hidden>
-                                <input class="form-control" th:value="${asset.dataProcessingAgreementLinkName}" name="dataProcessingAgreementLinkName" placeholder="Navn (valgfrit)">
-                                <input class="form-control" th:value="${asset.dataProcessingAgreementLink}" name="dataProcessingAgreementLink" placeholder="URL">
-                            </div>
+                            <a class="form-control-static editField" th:href="${asset.dataProcessingAgreementLink}" th:text="${asset.dataProcessingAgreementLink}" target="_blank" rel="noopener"></a>
+                            <input class="form-control editField" th:value="${asset.dataProcessingAgreementLink}" name="dataProcessingAgreementLink" hidden>
                         </div>
                     </td>
                 </tr>

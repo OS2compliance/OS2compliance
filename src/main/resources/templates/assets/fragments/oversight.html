@@ -44,11 +44,8 @@
                                 <div class="form-control-static" th:hidden="*{dataProcessingAgreementDate != null}">Ingen</div>
                             </td>
                             <td>
-                                <a class="form-control-static editField" th:href="*{dataProcessingAgreementLink}" th:text="*{#strings.isEmpty(dataProcessingAgreementLinkName) ? dataProcessingAgreementLink : dataProcessingAgreementLinkName}" th:title="*{dataProcessingAgreementLink}" target="_blank" rel="noopener" ></a>
-                                <div class="input-group" hidden>
-                                    <input class="form-control" th:field="*{dataProcessingAgreementLinkName}" placeholder="Navn (valgfrit)">
-                                    <input class="form-control" th:field="*{dataProcessingAgreementLink}" placeholder="URL">
-                                </div>
+                                <a class="form-control-static editField" th:href="*{dataProcessingAgreementLink}" th:text="*{dataProcessingAgreementLink}" target="_blank" rel="noopener" ></a>
+                                <input class="form-control" th:field="*{dataProcessingAgreementLink}" hidden>
                             </td>
                             <td>
                                 <select class="form-control form-select choices__input editField" th:field="*{oversightResponsibleUser}" data-trigger="" id="assetOversightUserSelect" hidden="" disabled>

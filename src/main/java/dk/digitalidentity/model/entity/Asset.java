@@ -99,9 +99,6 @@ public class Asset extends Relatable implements HasMultipleResponsibleUsers, Has
     @Column
     private String dataProcessingAgreementLink;
 
-    @Column
-    private String dataProcessingAgreementLinkName;
-
 	@Nullable
 	@ManyToOne
 	@JoinColumn(name = "supervisory_model")
@@ -146,13 +143,7 @@ public class Asset extends Relatable implements HasMultipleResponsibleUsers, Has
     private String emergencyPlanLink;
 
     @Column
-    private String emergencyPlanLinkName;
-
-    @Column
     private String reEstablishmentPlanLink;
-
-    @Column
-    private String reEstablishmentPlanLinkName;
 
     @Nullable
     @ManyToOne

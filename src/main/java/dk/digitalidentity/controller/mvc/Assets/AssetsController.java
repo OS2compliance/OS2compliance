@@ -510,7 +510,6 @@ public class AssetsController {
 		}
 
 		asset.setDataProcessingAgreementLink(body.getDataProcessingAgreementLink());
-		asset.setDataProcessingAgreementLinkName(normalizeName(body.getDataProcessingAgreementLinkName()));
 
 		final List<DataProcessingCategoriesRegistered> registeredCategories = asset.getDataProcessing().getRegisteredCategories();
 		if (asset.getTia().getRegisteredCategories() == null && registeredCategories != null) {
@@ -609,8 +608,6 @@ public class AssetsController {
 		existingAsset.setSociallyCritical(asset.isSociallyCritical());
 		existingAsset.setEmergencyPlanLink(asset.getEmergencyPlanLink());
 		existingAsset.setReEstablishmentPlanLink(asset.getReEstablishmentPlanLink());
-		existingAsset.setEmergencyPlanLinkName(normalizeName(asset.getEmergencyPlanLinkName()));
-		existingAsset.setReEstablishmentPlanLinkName(normalizeName(asset.getReEstablishmentPlanLinkName()));
 		existingAsset.setContractLink(asset.getContractLink());
 		existingAsset.setAssetStatus(asset.getAssetStatus());
 		existingAsset.setAssetCategory(asset.getAssetCategory());
@@ -769,7 +766,6 @@ public class AssetsController {
 		asset.setDataProcessingAgreementStatus(body.getDataProcessingAgreementStatus());
 		asset.setDataProcessingAgreementDate(body.getDataProcessingAgreementDate());
 		asset.setDataProcessingAgreementLink(body.getDataProcessingAgreementLink());
-		asset.setDataProcessingAgreementLinkName(normalizeName(body.getDataProcessingAgreementLinkName()));
         asset.setNextInspection(body.getNextInspection());
         if (body.getNextInspectionDate() == null || isDbs) {
             asset.setNextInspectionDate(assetService.getNextInspectionByInterval(asset, LocalDate.now()));

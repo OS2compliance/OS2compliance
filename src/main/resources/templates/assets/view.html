@@ -378,13 +378,9 @@
                                                 <div class="col-sm-9">
                                                     <a class="form-control-link editField" id="emergencyPlanLink"
                                                         th:href="*{emergencyPlanLink}"
-                                                        th:text="*{#strings.isEmpty(emergencyPlanLinkName) ? emergencyPlanLink : emergencyPlanLinkName}"
-                                                        th:title="*{emergencyPlanLink}" target="_blank"></a>
-                                                    <div class="input-group" hidden>
-                                                        <input class="form-control" th:field="*{emergencyPlanLinkName}" placeholder="Navn (valgfrit)">
-                                                        <input class="form-control" id="emergencyPlanLinkEdit"
-                                                            th:field="*{emergencyPlanLink}" placeholder="URL">
-                                                    </div>
+                                                        th:text="*{emergencyPlanLink}" target="_blank"></a>
+                                                    <input class="form-control" id="emergencyPlanLinkEdit"
+                                                        th:field="*{emergencyPlanLink}" hidden>
                                                 </div>
                                             </div>
 
@@ -394,13 +390,9 @@
                                                 <div class="col-sm-9">
                                                     <a class="form-control-link editField" id="reEstablishmentPlanLink"
                                                         th:href="*{reEstablishmentPlanLink}"
-                                                        th:text="*{#strings.isEmpty(reEstablishmentPlanLinkName) ? reEstablishmentPlanLink : reEstablishmentPlanLinkName}"
-                                                        th:title="*{reEstablishmentPlanLink}" target="_blank"></a>
-                                                    <div class="input-group" hidden>
-                                                        <input class="form-control" th:field="*{reEstablishmentPlanLinkName}" placeholder="Navn (valgfrit)">
-                                                        <input class="form-control" id="reEstablishmentPlanLinkEdit"
-                                                            th:field="*{reEstablishmentPlanLink}" placeholder="URL">
-                                                    </div>
+                                                        th:text="*{reEstablishmentPlanLink}" target="_blank"></a>
+                                                    <input class="form-control" id="reEstablishmentPlanLinkEdit"
+                                                        th:field="*{reEstablishmentPlanLink}" hidden>
                                                 </div>
                                             </div>
 

@@ -31,7 +31,6 @@ public class DataProcessingDTO {
 	private DataProcessingAgreementStatus dataProcessingAgreementStatus;
 	private String dataProcessingAgreementDate;
 	private String dataProcessingAgreementLink;
-	private String dataProcessingAgreementLinkName;
 	private String dataProcessingAgreementRemarks;
 	private LoggingProcedure loggingProcedure;
 	private String loggingProcedureLink;
