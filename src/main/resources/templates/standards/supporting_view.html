@@ -81,8 +81,8 @@
                                                 <td></td>
                                                 <td>
                                                     <span>
-                                                        <button sec:authorize="hasRole('ROLE_update_all')" th:data-id="${sectionParent.identifier}" th:data-header="${template.identifier}" onclick="createSectionService.openHeaderModal(this, true)" type="button" class="btn btn-icon btn-outline-light btn-xs"><i class="pli-pen fs-5"></i></button>
-                                                        <button sec:authorize="hasRole('ROLE_delete_all')" th:data-id="${sectionParent.identifier}" onclick="createSectionService.openDeleteSwal(this)" type="button" class="btn btn-icon btn-outline-light btn-xs"><i class="pli-trash fs-5"></i></button>
+                                                        <button sec:authorize="hasRole('update_all') || hasRole('user')" th:data-id="${sectionParent.identifier}" th:data-header="${template.identifier}" onclick="createSectionService.openHeaderModal(this, true)" type="button" class="btn btn-icon btn-outline-light btn-xs"><i class="pli-pen fs-5"></i></button>
+                                                        <button sec:authorize="hasRole('delete_all') || hasRole('user')" th:data-id="${sectionParent.identifier}" onclick="createSectionService.openDeleteSwal(this)" type="button" class="btn btn-icon btn-outline-light btn-xs"><i class="pli-trash fs-5"></i></button>
                                                     </span>
                                                 </td>
                                             </tr>
@@ -101,15 +101,15 @@
                                                         <div th:if="${T(dk.digitalidentity.model.entity.enums.StandardSectionStatus).NOT_RELEVANT.equals(section.standardSection.status)} " class="d-block badge bg-gray-500" style="width: 70px" th:text="${section.standardSection.status.getMessage()}"></div>
                                                     </td>
                                                     <td><span>
-                                                        <button sec:authorize="hasRole('ROLE_update_all')" th:attr="data-sectionid=${section.identifier}, data-templateid=${template.identifier}" type="button" class="btn btn-icon btn-outline-light btn-xs section-edit-btn"><i class="pli-pen fs-5"></i></button>
-                                                        <button sec:authorize="hasRole('ROLE_delete_all')" th:data-id="${section.identifier}" type="button" class="btn btn-icon btn-outline-light btn-xs section-delete-btn"><i class="pli-trash fs-5"></i></button>
+                                                        <button sec:authorize="hasRole('update_all') || hasRole('user')" th:attr="data-sectionid=${section.identifier}, data-templateid=${template.identifier}" type="button" class="btn btn-icon btn-outline-light btn-xs section-edit-btn"><i class="pli-pen fs-5"></i></button>
+                                                        <button sec:authorize="hasRole('delete_all') || hasRole('user')" th:data-id="${section.identifier}" type="button" class="btn btn-icon btn-outline-light btn-xs section-delete-btn"><i class="pli-trash fs-5"></i></button>
                                                     </span></td>
                                                 </tr>
                                                 <tr class="hidden">
                                                     <td style="border-right: 1px solid black;"></td>
                                                     <td colspan="5">
-                                                        <div sec:authorize="hasRole('update_all')" th:replace="~{standards/fragments/sectionFragment :: editable-section}"></div>
-                                                        <div sec:authorize="!hasRole('update_all')" th:replace="~{standards/fragments/sectionFragment :: readonly-section}"></div>
+                                                        <div sec:authorize="hasRole('update_all') || hasRole('user')" th:replace="~{standards/fragments/sectionFragment :: editable-section}"></div>
+                                                        <div sec:authorize="!hasRole('update_all') || hasRole('user')" th:replace="~{standards/fragments/sectionFragment :: readonly-section}"></div>
                                                     </td>
                                                 </tr>
                                                 <tr>

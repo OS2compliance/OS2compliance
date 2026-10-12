@@ -228,8 +228,7 @@ public class SecurityUtil {
 				Roles.SECTION_RISK_ASSESSMENT,
 				Roles.SECTION_DPIA,
 				Roles.SECTION_DOCUMENT,
-				Roles.SECTION_TASK,
-				Roles.SECTION_INCIDENT
+				Roles.SECTION_TASK
 		);
 	}
 

@@ -14,7 +14,7 @@ import dk.digitalidentity.model.entity.enums.RelationType;
 import dk.digitalidentity.model.entity.enums.StandardSectionStatus;
 import dk.digitalidentity.security.annotations.crud.RequireCreateAll;
 import dk.digitalidentity.security.annotations.crud.RequireReadOwnerOnly;
-import dk.digitalidentity.security.annotations.crud.RequireUpdateAll;
+import dk.digitalidentity.security.annotations.crud.RequireUpdateAllOrUser;
 import dk.digitalidentity.security.annotations.sections.RequireStandard;
 import dk.digitalidentity.service.RelationService;
 import dk.digitalidentity.service.StandardSectionService;
@@ -238,7 +238,7 @@ public class StandardController {
 		return "standards/progress";
 	}
 
-	@RequireUpdateAll
+	@RequireUpdateAllOrUser
 	@Transactional
 	@PostMapping("/update")
 	public String updateStandard(@Valid @ModelAttribute final StandardTemplateDTO standard, RedirectAttributes redirectAttributes) {
@@ -262,7 +262,7 @@ public class StandardController {
 		return "standards/form";
 	}
 
-	@RequireUpdateAll
+	@RequireUpdateAllOrUser
 	@GetMapping("/form/{id}")
 	public String editStandardForm(final Model model, @PathVariable final String id) {
 		StandardTemplate template = supportingStandardService.lookup(id)
@@ -307,7 +307,7 @@ public class StandardController {
 		return "standards/sections/create_header_form";
 	}
 
-	@RequireUpdateAll
+	@RequireUpdateAllOrUser
 	@GetMapping("/section/header/form/{id}/{headerIdentifier}")
 	public String editHeaderForm(final Model model, @PathVariable(name = "id") final String headerIdentifier, @PathVariable(name = "headerIdentifier") final String id) {
 		StandardTemplate template = supportingStandardService.lookup(id)
@@ -325,7 +325,7 @@ public class StandardController {
 		return "standards/sections/create_header_form";
 	}
 
-	@RequireUpdateAll
+	@RequireUpdateAllOrUser
 	@GetMapping("/section/form/{templateId}/{sectionIdentifier}")
 	public String editSectionForm(final Model model, @PathVariable final String templateId, @PathVariable final String sectionIdentifier) {
 		StandardTemplate template = supportingStandardService.lookup(templateId)
@@ -340,7 +340,7 @@ public class StandardController {
 		return "standards/sections/edit_section_form";
 	}
 
-	@RequireUpdateAll
+	@RequireUpdateAllOrUser
 	@Transactional
 	@PostMapping("/sections/update/{identifier}")
 	public String editSection(@Valid @ModelAttribute final StandardTemplateSection standardTemplateSection, @PathVariable final String identifier, RedirectAttributes redirectAttributes) {
@@ -355,7 +355,7 @@ public class StandardController {
 		return "redirect:/standards/supporting/" + identifier;
 	}
 
-	@RequireUpdateAll
+	@RequireUpdateAllOrUser
 	@Transactional
 	@PostMapping("/headers/update/{identifier}")
 	public String editHeader(@Valid @ModelAttribute final StandardTemplateSection standardTemplateSection, @PathVariable(name = "identifier") final String id, RedirectAttributes redirectAttributes, BindingResult result) {
