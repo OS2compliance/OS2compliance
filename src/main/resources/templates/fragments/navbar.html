@@ -165,6 +165,21 @@
                             </li>
                         </ul>
                     </li>
+                    <li class="nav-item has-sub" sec:authorize="@accessEvaluator.admin()">
+                        <a href="#" class="mininav-toggle nav-link collapsed"
+                           th:classappend="${page == 'datamodel' ? 'active' : ''}">
+                            <i class="pli-globe fs-5 me-2 nav-icons"></i> <span class="nav-label ms-1">Udvikler</span>
+                        </a>
+                        <ul class="mininav-content nav collapse">
+                            <li class="nav-item">
+                                <a th:href="@{/swagger-ui.html}" class="nav-link" target="_blank" rel="noopener">API-dokumentation</a>
+                            </li>
+                            <li class="nav-item">
+                                <a th:href="@{/developer/datamodel}" class="nav-link"
+                                   th:classappend="${page} == 'datamodel' ? 'active' : ''">Datamodel</a>
+                            </li>
+                        </ul>
+                    </li>
                 </ul>
             </div>
 

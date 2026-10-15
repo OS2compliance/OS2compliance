@@ -19,6 +19,8 @@ import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -106,6 +108,10 @@ public class RegisterService implements TagableService<Register> {
     public Optional<Register> findByName(final String name) {
         return registerDao.findByNameAndDeletedFalse(name);
     }
+
+	public Page<Register> getPaged(final int pageSize, final int page) {
+		return registerDao.findAll(PageRequest.of(page, pageSize, Sort.by("id")));
+	}
 
     @Transactional
     public Register save(final Register register) {
@@ -229,5 +235,10 @@ public class RegisterService implements TagableService<Register> {
 						   )
 					.toList();
 		}
+	}
+
+	// A deleted register is only marked as deleted, and loading by id does not filter on that
+	public Optional<Register> findNotDeleted(final Long id) {
+		return registerDao.findById(id).filter(register -> !register.isDeleted());
 	}
 }

@@ -28,6 +28,8 @@ import org.htmlcleaner.CleanerProperties;
 import org.htmlcleaner.HtmlCleaner;
 import org.htmlcleaner.TagNode;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,6 +41,7 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -77,6 +80,14 @@ public class DPIAService implements TagableService<DPIA> {
 
 	public List<DPIA> findAll() {
 		return dpiaDao.findAll();
+	}
+
+	public Optional<DPIA> findOptional(final Long dpiaId) {
+		return dpiaDao.findById(dpiaId);
+	}
+
+	public Page<DPIA> getPaged(final int pageSize, final int page) {
+		return dpiaDao.findAll(PageRequest.of(page, pageSize, Sort.by("id")));
 	}
 
 	@Transactional
@@ -215,7 +226,7 @@ public class DPIAService implements TagableService<DPIA> {
      * editor does not generate valid XHTML. At least the <br/> and <img/> tags are not closed,
      * so we need to close them, otherwise our PDF processing will fail.
      */
-    private String toXHTML(String html) throws IOException {
+	public String toXHTML(String html) throws IOException {
         CleanerProperties properties = new CleanerProperties();
         properties.setOmitXmlDeclaration(true);
         TagNode tagNode = new HtmlCleaner(properties).clean(html);

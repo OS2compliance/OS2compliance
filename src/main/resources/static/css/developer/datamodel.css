@@ -1,0 +1,10 @@
+.er-diagram-box {
+    height: calc(100vh - 420px);
+    min-height: 320px;
+    overflow: auto;
+    border: 1px solid var(--bs-border-color, #dee2e6);
+}
+
+#diagramMessage:empty {
+    display: none;
+}

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="da" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head (burgermenu = true)}"></head>
+<body>
+<link rel="stylesheet" th:href="@{/css/developer/datamodel.css}">
+<script th:src="@{/vendor/mermaid/mermaid.min.js}"></script>
+<script type="module" th:src="@{/js/developer/datamodel.js}" defer></script>
+<div id="root" class="root mn--max hd--expanded">
+    <section id="content" class="content">
+        <div class="content__header content__boxed overlapping">
+            <div class="content__wrap">
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item"><a th:href="@{/dashboard}">Hjem</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">Datamodel</li>
+                    </ol>
+                </nav>
+                <h1 class="page-title mb-0 mt-2">Datamodel</h1>
+                <p class="lead">ER-diagram over databasen. Diagrammet genereres ud fra applikationens entiteter og svarer derfor altid til den kørende version.</p>
+            </div>
+        </div>
+        <div class="content__boxed">
+            <div class="content__wrap">
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <div class="row g-3 align-items-end">
+                            <div class="col-md-4">
+                                <label for="entitySelect" class="form-label">Entitet</label>
+                                <select id="entitySelect" class="form-select"></select>
+                            </div>
+                            <div class="col-md-2">
+                                <label for="depthSelect" class="form-label">Antal led</label>
+                                <select id="depthSelect" class="form-select">
+                                    <option value="1" selected>1</option>
+                                    <option value="2">2</option>
+                                    <option value="3">3</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <div class="form-check">
+                                    <input id="columnsCheckbox" class="form-check-input" type="checkbox" checked>
+                                    <label for="columnsCheckbox" class="form-check-label">Vis kolonner</label>
+                                </div>
+                            </div>
+                            <div class="col-md-4 d-flex flex-wrap gap-2 justify-content-md-end">
+                                <button type="button" id="downloadMermaidButton" class="btn btn-outline-primary">Hent Mermaid</button>
+                                <button type="button" id="downloadSvgButton" class="btn btn-outline-primary">Hent SVG</button>
+                                <a id="downloadFullModelLink" class="btn btn-outline-secondary"
+                                   th:href="@{/rest/admin/developer/datamodel/er-diagram(columns=true,download=true)}">Hele modellen med kolonner</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <p id="diagramMessage" class="text-muted mb-2"></p>
+                        <div id="diagramContainer" class="er-diagram-box"></div>
+                    </div>
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <h5 class="card-title">Sådan bruges diagrammet</h5>
+                        <p>
+                            Diagrammet viser databasens tabeller, kolonner og relationer.
+                            API'ets ressourcer bruger egne feltnavne, så det er API-dokumentationen (Swagger),
+                            der er kontrakten. ER-diagrammet er til at forstå, hvordan data hænger sammen.
+                        </p>
+                        <h6>Læsning af relationer</h6>
+                        <ul>
+                            <li><strong>||</strong> præcis én</li>
+                            <li><strong>o|</strong> nul eller én</li>
+                            <li><strong>o{</strong> nul eller flere</li>
+                            <li><strong>PK</strong> er primærnøgle og <strong>FK</strong> er fremmednøgle. Teksten på linjen er feltnavnet i applikationen.</li>
+                        </ul>
+                        <h6>Hent via API</h6>
+                        <p>Diagrammet kan hentes med samme API-nøgle som de øvrige endpoints:</p>
+                        <pre class="mb-3"><code>curl -H "ApiKey: &lt;din-nøgle&gt;" "https://&lt;server&gt;/api/v1/datamodel/er-diagram" -o er-diagram.mmd</code></pre>
+                        <p class="mb-0">
+                            Tilføj <code>?entity=tasks&amp;depth=2</code> for en enkelt tabel med naboer.
+                            Filer i Mermaid-format kan åbnes og tegnes i fx mermaid.live, i VS Code med Mermaid-udvidelse
+                            eller direkte i Markdown på GitLab.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <header th:replace="~{fragments/header :: header}"></header>
+    <nav th:replace="~{fragments/navbar :: main (page='datamodel')}"></nav>
+</div>
+<div th:replace="~{fragments/footer :: footer}"></div>
+</body>
+</html>
