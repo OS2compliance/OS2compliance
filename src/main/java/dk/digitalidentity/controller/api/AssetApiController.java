@@ -190,11 +190,11 @@ public class AssetApiController {
         asset.setContractTermination(assetUpdateEO.getContractTermination());
         asset.setTerminationNotice(assetUpdateEO.getTerminationNotice());
         asset.setArchive(ArchiveDuty.fromApiEnum(assetUpdateEO.getArchive()));
-        if (assetUpdateEO.getSupplier() != null) {
-            setSupplier(assetUpdateEO.getSupplier(), asset);
-        } else {
-            assetUpdateEO.setSupplier(null);
-        }
+		if (assetUpdateEO.getSupplier() != null) {
+			setSupplier(assetUpdateEO.getSupplier(), asset);
+		} else {
+			asset.setSupplier(null);
+		}
         asset.getManagers().clear();
         if (assetUpdateEO.getResponsibleUsers() != null) {
             addManagers(assetUpdateEO.getResponsibleUsers(), asset);
