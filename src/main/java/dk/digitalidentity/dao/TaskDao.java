@@ -3,7 +3,10 @@ package dk.digitalidentity.dao;
 import dk.digitalidentity.model.entity.ChoiceValue;
 import dk.digitalidentity.model.entity.Task;
 import dk.digitalidentity.model.entity.User;
+import dk.digitalidentity.model.entity.enums.TaskType;
 import dk.digitalidentity.service.tag.TagableRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -60,4 +63,10 @@ public interface TaskDao extends TagableRepository<Task> {
 
     @Query("SELECT DISTINCT t FROM Task t LEFT JOIN FETCH t.responsibleUsers LEFT JOIN FETCH t.responsibleOu WHERE t.id IN :ids")
     List<Task> findAllByIdInWithResponsible(@Param("ids") Collection<Long> ids);
+
+	@Query("select t from Task t where t.deleted = false")
+	Page<Task> findNonDeleted(Pageable pageable);
+
+	@Query("select t from Task t where t.deleted = false and t.taskType = :taskType")
+	Page<Task> findNonDeletedByTaskType(@Param("taskType") final TaskType taskType, Pageable pageable);
 }

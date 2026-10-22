@@ -21,7 +21,7 @@ import static dk.digitalidentity.model.api.Examples.*;
 @NoArgsConstructor
 @AllArgsConstructor
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@Schema(name = "AssetCreate")
+@Schema(name = "AssetUpdate")
 public class AssetUpdateEO {
     @NotNull
     @Schema(description = "Resource version, must always match current version when updating", example = VERSION_EXAMPLE, requiredMode = Schema.RequiredMode.REQUIRED)

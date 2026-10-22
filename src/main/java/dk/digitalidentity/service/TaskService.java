@@ -34,6 +34,9 @@ import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -171,6 +174,14 @@ public class TaskService implements TagableService<Task> {
     public List<Task> findAllYearWheelTasksWithDeadlineAfter(final LocalDate date) {
         return taskDao.findTaskForYearWheel(date);
     }
+
+	public Page<Task> getPagedNonDeleted(final TaskType taskType, final int pageSize, final int page) {
+		final Pageable pageable = PageRequest.of(page, pageSize, Sort.by("id"));
+		if (taskType == null) {
+			return taskDao.findNonDeleted(pageable);
+		}
+		return taskDao.findNonDeletedByTaskType(taskType, pageable);
+	}
 
     /**
      * If this task has an associated inspection asset it, find it
