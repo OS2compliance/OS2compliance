@@ -3,6 +3,7 @@ package dk.digitalidentity.controller.mvc;
 import dk.digitalidentity.dao.StandardSectionDao;
 import dk.digitalidentity.dao.StandardTemplateDao;
 import dk.digitalidentity.dao.StandardTemplateSectionDao;
+import dk.digitalidentity.exception.StandardStructureException;
 import dk.digitalidentity.model.dto.RelatedDTO;
 import dk.digitalidentity.model.dto.StandardTemplateDTO;
 import dk.digitalidentity.model.dto.enums.AllowedAction;
@@ -18,17 +19,15 @@ import dk.digitalidentity.security.annotations.crud.RequireUpdateAll;
 import dk.digitalidentity.security.annotations.sections.RequireStandard;
 import dk.digitalidentity.service.RelationService;
 import dk.digitalidentity.service.StandardSectionService;
+import dk.digitalidentity.service.StandardStructureService;
 import dk.digitalidentity.service.StandardsService;
 import dk.digitalidentity.service.SupportingStandardService;
-import dk.digitalidentity.util.StandardSectionNumbering;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
-import org.springframework.transaction.interceptor.TransactionAspectSupport;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
@@ -46,15 +45,11 @@ import java.text.DecimalFormat;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 @Slf4j
 @Controller
@@ -62,10 +57,6 @@ import java.util.stream.Collectors;
 @RequireStandard
 @RequiredArgsConstructor
 public class StandardController {
-	private static final Pattern TRAILING_NUMBER = Pattern.compile("(\\d+)$");
-	// Sektionsnumre kan kun kollidere nogle faa gange (counter der haltede); rammes loftet
-	// signalerer det datakorruption snarere end en gendannelig tilstand.
-	private static final int MAX_SECTION_NUMBER_ATTEMPTS = 100;
     private final StandardsService standardsService;
     private final RelationService relationService;
     private final StandardSectionDao standardSectionDao;
@@ -73,6 +64,7 @@ public class StandardController {
     private final SupportingStandardService supportingStandardService;
 	private final StandardTemplateSectionDao standardTemplateSectionDao;
 	private final StandardSectionService standardSectionService;
+	private final StandardStructureService standardStructureService;
 
 	record StandardSectionDTO(StandardSection standardSection,
                               List<Relatable> relatedDocuments,
@@ -349,7 +341,7 @@ public class StandardController {
 		if (section.getParent() == null || !section.getParent().getStandardTemplate().getIdentifier().equals(identifier)) {
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
 		}
-		section.setDescription(standardTemplateSection.getDescription());
+		standardStructureService.changeText(section, standardTemplateSection.getDescription());
 		standardTemplateSectionDao.save(section);
 		redirectAttributes.addFlashAttribute("successMessage", "Krav opdateret!");
 		return "redirect:/standards/supporting/" + identifier;
@@ -369,57 +361,15 @@ public class StandardController {
 				.findAny()
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST));
 
-		String oldSection = header.getSection().trim();
-		String newSection = standardTemplateSection.getSection().trim();
-
-		if (!Objects.equals(oldSection, newSection)) {
-			boolean existsAlready = template.getStandardTemplateSections().stream()
-					.anyMatch(section -> section.getSection().equals(standardTemplateSection.getSection()));
-
-			if (existsAlready) {
-				result.rejectValue("section", "section.duplicate", "Du skal angive et unikt sektionsnummer");
-				redirectAttributes.addFlashAttribute("headerModalError", result.getFieldErrors("section"));
-				return "redirect:/standards/supporting/" + id;
-			}
-
-			String newSectionPrefix = newSection + ".";
-
-			header.setSection(newSection);
-			header.setSortKey(Integer.parseInt(newSection.replace(".", "")));
-
-			List<StandardTemplateSection> children = header.getChildren().stream()
-					.sorted(Comparator.comparing(StandardTemplateSection::getSortKey).reversed())
-					.collect(Collectors.toList());
-			List<StandardSection> childStandardSections = new ArrayList<>();
-			for (StandardTemplateSection child : children) {
-				String childSection = child.getSection().trim();
-				String[] split = childSection.split("\\.");
-				// Bevar kravets eget nummer (sidste segment) og udled baade section og sortKey af
-				// samme vaerdi, saa de ikke kan divergere.
-				String trailing = split[split.length - 1];
-				String newChildSection = newSectionPrefix + trailing;
-				child.setSection(newChildSection);
-				child.setSortKey(Integer.parseInt(newChildSection.replaceAll("[^0-9]", "")));
-				// Hold StandardSection.name konsistent - det er navnet der bruges i global soegning,
-				// relationer, opgaver og rapporter, ikke templateSection.section.
-				StandardSection childStandardSection = child.getStandardSection();
-				if (childStandardSection != null && childStandardSection.getName() != null) {
-					String title = childStandardSection.getName().replaceFirst("^\\S+\\s*", "");
-					childStandardSection.setName(title.isEmpty() ? newChildSection : newChildSection + " " + title);
-					childStandardSections.add(childStandardSection);
-				}
-			}
-
-			standardTemplateSectionDao.saveAll(children);
-			standardTemplateSectionDao.save(header);
-			if (!childStandardSections.isEmpty()) {
-				standardSectionDao.saveAll(childStandardSections);
-			}
+		final boolean descriptionChanged = !Objects.equals(header.getDescription(), standardTemplateSection.getDescription());
+		try {
+			standardStructureService.updateGroup(template, header, standardTemplateSection.getSection(), standardTemplateSection.getDescription());
+		} catch (final StandardStructureException e) {
+			result.rejectValue("section", "section.duplicate", groupNumberMessage(e));
+			redirectAttributes.addFlashAttribute("headerModalError", result.getFieldErrors("section"));
+			return "redirect:/standards/supporting/" + id;
 		}
-
-		if (!Objects.equals(header.getDescription(), standardTemplateSection.getDescription())) {
-			header.setDescription(standardTemplateSection.getDescription());
-			standardTemplateSectionDao.save(header);
+		if (descriptionChanged) {
 			redirectAttributes.addFlashAttribute("successMessage", "Gruppe opdateret!");
 		}
 
@@ -430,56 +380,14 @@ public class StandardController {
 	@Transactional
 	@PostMapping("/sections/create/{identifier}")
 	public String createSection(@Valid @ModelAttribute final StandardSection standardSection, @PathVariable(name = "identifier") final String identifier, RedirectAttributes redirectAttributes) {
-		StandardTemplateSection parentsTemplateSection = standardSection.getTemplateSection();
-		Set<StandardTemplateSection> existingChildren = parentsTemplateSection.getChildren();
-
-		// Vist nummer og identifier har hver sin taeller. Blev de udledt af samme vaerdi, slog en
-		// noeglekollision med en anden standard igennem som huller i nummereringen (fx 1.5, 1.10).
-		String displaySection = StandardSectionNumbering.nextFreeDisplaySection(parentsTemplateSection.getSection(), existingChildren);
-
-		// Praefikset med gruppens identifier ("cis18_1.3") som createHeader og de indlaeste
-		// standarder ("iso27001_4.1"), saa to standarder med en gruppe "1" ikke kappes om noeglerne.
-		String sectionIdentifier = getHighestVersionNumberBasedOnIds(parentsTemplateSection.getIdentifier(), existingChildren);
-		int attempts = 0;
-		while (standardTemplateSectionDao.existsById(sectionIdentifier)) {
-			if (++attempts > MAX_SECTION_NUMBER_ATTEMPTS) {
-				log.error("Fandt intet ledigt sektionsnummer under {} efter {} forsoeg",
-						parentsTemplateSection.getIdentifier(), MAX_SECTION_NUMBER_ATTEMPTS);
-				redirectAttributes.addFlashAttribute("errorMessage", "Kravet kunne ikke oprettes - kontakt support.");
-				return "redirect:/standards/supporting/" + identifier;
-			}
-			// save() ville merge/overskrive den eksisterende raekke og efterlade to
-			// StandardSections paa samme identifier, hvilket faar /standards til at crashe.
-			sectionIdentifier = bumpTrailingNumber(sectionIdentifier);
-		}
-
-		standardSection.setSelected(true);
-		standardSection.setStatus(StandardSectionStatus.IN_PROGRESS);
-
-		StandardTemplateSection newSection = new StandardTemplateSection();
-		newSection.setIdentifier(sectionIdentifier);
-		newSection.setSection(displaySection);
-		newSection.setDescription(standardSection.getName());
-		newSection.setParent(parentsTemplateSection);
-		newSection.setSortKey(StandardSectionNumbering.sortKeyOf(parentsTemplateSection.getSection(), StandardSectionNumbering.trailingNumberOf(displaySection)));
-
-		final StandardTemplateSection save;
 		try {
-			// saveAndFlush saa en samtidig oprettelse (TOCTOU mellem existsById og save) fanges her
-			// som constraint-violation i stedet for at boble op som et uhaandteret 500 ved commit.
-			save = standardTemplateSectionDao.saveAndFlush(newSection);
-		} catch (DataIntegrityViolationException e) {
-			// Markér transaktionen til rollback, ellers forsoeger Spring at committe en transaktion
-			// hvis statement allerede fejlede - flash-attributten ligger i sessionen og overlever.
-			TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
-			log.warn("Kunne ikke oprette sektion {} - findes sandsynligvis allerede (samtidig oprettelse?)", sectionIdentifier, e);
-			redirectAttributes.addFlashAttribute("errorMessage", "Kravet kunne ikke oprettes - prøv igen.");
+			standardStructureService.createSection(standardSection.getTemplateSection(), standardSection.getName());
+		} catch (final StandardStructureException e) {
+			redirectAttributes.addFlashAttribute("errorMessage", e.getReason() == StandardStructureException.Reason.NO_FREE_IDENTIFIER
+					? "Kravet kunne ikke oprettes - kontakt support."
+					: "Kravet kunne ikke oprettes - prøv igen.");
 			return "redirect:/standards/supporting/" + identifier;
 		}
-
-		standardSection.setName(displaySection + " " + standardSection.getName());
-		standardSection.setTemplateSection(save);
-		standardSectionService.save(standardSection);
 
 		redirectAttributes.addFlashAttribute("successMessage", "Krav gemt!");
 		return "redirect:/standards/supporting/" + identifier;
@@ -492,25 +400,20 @@ public class StandardController {
 		StandardTemplate template = supportingStandardService.lookup(id)
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 
-		boolean existsAlready = template.getStandardTemplateSections().stream().anyMatch(section -> section.getSection().equals(standardTemplateSection.getSection()));
-
-		if (existsAlready) {
-			result.rejectValue("section", "section.duplicate", "Du skal angive et unikt sektionsnummer");
+		try {
+			standardStructureService.createGroup(template, standardTemplateSection.getSection(), standardTemplateSection.getDescription());
+		} catch (final StandardStructureException e) {
+			result.rejectValue("section", "section.duplicate", groupNumberMessage(e));
 			redirectAttributes.addFlashAttribute("headerModalError", result.getFieldErrors("section"));
 			return "redirect:/standards/supporting/" + id;
 		}
-		String identifier = id.toLowerCase() + "_" + standardTemplateSection.getSection();
-		String sortKey = standardTemplateSection.getSection().replace(".", "").replaceAll("[^0-9]", "");
-		standardTemplateSection.setSortKey(Integer.parseInt(sortKey));
-		standardTemplateSection.setIdentifier(identifier);
-		standardTemplateSection.setStandardTemplate(template);
-		standardTemplateSectionDao.save(standardTemplateSection);
 
 		redirectAttributes.addFlashAttribute("successMessage", "Gruppe gemt!");
 		return "redirect:/standards/supporting/" + id;
 	}
 
-    private Map<Long, List<RelatedDTO>> buildRelationsMap(final StandardTemplate template) {
+
+	private Map<Long, List<RelatedDTO>> buildRelationsMap(final StandardTemplate template) {
         final Map<Long, List<RelatedDTO>> result = new HashMap<>();
 
         for (final StandardTemplateSection standardTemplateSection : template.getStandardTemplateSections()) {
@@ -543,43 +446,6 @@ public class StandardController {
             .toList();
     }
 
-	private static String getHighestVersionNumberBasedOnIds(String parentSection, Set<StandardTemplateSection> allSections) {
-		String prefix = parentSection + ".";
-		int max = 0;
-
-		for (StandardTemplateSection section : allSections) {
-			String identifier = section.getIdentifier();
-
-			// Matching the last number, to figure out the highest number we can take
-			Matcher matcher = TRAILING_NUMBER.matcher(identifier);
-			if (matcher.find()) {
-				try {
-					int number = Integer.parseInt(matcher.group(1));
-					if (number > max) {
-						max = number;
-					}
-				} catch (NumberFormatException e) {
-					// Et lagret identifier hvis sidste tal-segment ikke kan parses er en
-					// data-integritetsfejl, ikke et daarligt request.
-					throw new IllegalStateException("Kunne ikke parse sektionsnummer i identifier: " + identifier, e);
-				}
-			}
-		}
-
-		return prefix + (max + 1);
-	}
-
-	private static String bumpTrailingNumber(String identifier) {
-		Matcher matcher = TRAILING_NUMBER.matcher(identifier);
-		if (!matcher.find()) {
-			// Intern invariant: identifieren kommer altid fra getHighestVersionNumberBasedOnIds,
-			// som altid slutter paa et tal. Sker dette er systemet i en uventet tilstand.
-			throw new IllegalStateException("Identifier mangler et afsluttende nummer: " + identifier);
-		}
-		int next = Integer.parseInt(matcher.group(1)) + 1;
-		return identifier.substring(0, matcher.start()) + next;
-	}
-
 	private Map<StandardSectionStatus, Integer> getProgressBarValues(final StandardTemplate template) {
 		Map<StandardSectionStatus, Integer> result = new HashMap<>();
 		for (StandardTemplateSection standardTemplateSection : template.getStandardTemplateSections()) {
@@ -588,6 +454,12 @@ public class StandardController {
 			});
 		}
 		return result;
+	}
+
+	private static String groupNumberMessage(final StandardStructureException e) {
+		return e.getReason() == StandardStructureException.Reason.INVALID_NUMBER
+				? "Sektionsnummeret skal indeholde mellem 1 og 9 cifre"
+				: "Du skal angive et unikt sektionsnummer";
 	}
 
 }

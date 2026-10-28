@@ -1,6 +1,5 @@
 package dk.digitalidentity.controller.api;
 
-import dk.digitalidentity.event.ThreatAssessmentUpdatedEvent;
 import dk.digitalidentity.mapping.RiskAssessmentApiMapper;
 import dk.digitalidentity.model.api.AssetReferenceEO;
 import dk.digitalidentity.model.api.EntityReferenceEO;
@@ -15,7 +14,6 @@ import dk.digitalidentity.model.api.UserWriteEO;
 import dk.digitalidentity.model.entity.Asset;
 import dk.digitalidentity.model.entity.OrganisationUnit;
 import dk.digitalidentity.model.entity.Register;
-import dk.digitalidentity.model.entity.Relatable;
 import dk.digitalidentity.model.entity.Relation;
 import dk.digitalidentity.model.entity.Supplier;
 import dk.digitalidentity.model.entity.Task;
@@ -48,7 +46,6 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.PositiveOrZero;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -86,7 +83,6 @@ public class RiskAssessmentApiController {
 	private final TagService tagService;
 	private final CatalogService catalogService;
 	private final TaskService taskService;
-	private final ApplicationEventPublisher eventPublisher;
 	private final EntityManager entityManager;
 
 	// What a risk assessment is about, resolved from the references sent by the client
@@ -156,9 +152,8 @@ public class RiskAssessmentApiController {
 		applyCommonFields(riskAssessmentCreateEO, assessment);
 
 		final ThreatAssessment saved = threatAssessmentService.save(assessment);
-		relateNewSubject(saved, subject);
-		threatAssessmentService.setThreatAssessmentColor(saved);
-		eventPublisher.publishEvent(ThreatAssessmentUpdatedEvent.builder().threatAssessmentId(saved.getId()).build());
+		threatAssessmentService.relateSubject(saved, subject.assets(), subject.register(), subject.supplier());
+		threatAssessmentService.saveAndRecalculate(saved);
 		// Calculating the colour saves the assessment again, so its version has to settle before it is returned
 		entityManager.flush();
 		entityManager.refresh(saved);
@@ -199,10 +194,8 @@ public class RiskAssessmentApiController {
 			entityManager.refresh(assessment);
 		}
 		applyCommonFields(riskAssessmentUpdateEO, assessment);
-		replaceSubject(assessment, subject);
-		threatAssessmentService.save(assessment);
-		threatAssessmentService.setThreatAssessmentColor(assessment);
-		eventPublisher.publishEvent(ThreatAssessmentUpdatedEvent.builder().threatAssessmentId(id).build());
+		threatAssessmentService.replaceSubject(assessment, subject.assets(), subject.register(), subject.supplier());
+		threatAssessmentService.saveAndRecalculate(assessment);
 	}
 
 	@Operation(summary = "Delete a risk assessment", description = "Deletes the risk assessment, its answers and the controls related to it or to its answers")
@@ -295,38 +288,6 @@ public class RiskAssessmentApiController {
 				hasAssets ? findAssets(eo.getAssets()) : List.of(),
 				hasRegister ? findRegister(eo.getRegister()) : null,
 				hasSupplier ? findSupplier(eo.getSupplier()) : null);
-	}
-
-	private void relateNewSubject(final ThreatAssessment assessment, final Subject subject) {
-		subject.assets().forEach(asset -> relationService.addRelation(assessment, asset));
-		if (assessment.isInherit() && !subject.assets().isEmpty()) {
-			threatAssessmentService.inheritRisk(assessment, subject.assets());
-		}
-		if (subject.register() != null) {
-			relationService.addRelation(assessment, subject.register());
-		}
-		if (subject.supplier() != null) {
-			relationService.addRelation(assessment, subject.supplier());
-		}
-	}
-
-	// Only the relations to assets, the register and the supplier are replaced, other relations such as controls are left alone
-	private void replaceSubject(final ThreatAssessment assessment, final Subject subject) {
-		replaceRelations(assessment, RelationType.ASSET, new ArrayList<>(subject.assets()));
-		replaceRelations(assessment, RelationType.REGISTER, subject.register() == null ? List.of() : List.of(subject.register()));
-		replaceRelations(assessment, RelationType.SUPPLIER, subject.supplier() == null ? List.of() : List.of(subject.supplier()));
-	}
-
-	private void replaceRelations(final ThreatAssessment assessment, final RelationType relationType, final List<? extends Relatable> wanted) {
-		final Set<Long> wantedIds = wanted.stream().map(Relatable::getId).collect(Collectors.toSet());
-		final List<Relation> existing = relationService.findRelatedToWithType(assessment, relationType);
-		relationService.deleteAll(existing.stream()
-				.filter(relation -> !wantedIds.contains(otherId(relation, relationType)))
-				.toList());
-		final Set<Long> existingIds = existing.stream().map(relation -> otherId(relation, relationType)).collect(Collectors.toSet());
-		wanted.stream()
-				.filter(relatable -> !existingIds.contains(relatable.getId()))
-				.forEach(relatable -> relationService.addRelation(assessment, relatable));
 	}
 
 	private List<Long> relatedIds(final ThreatAssessment assessment, final RelationType relationType) {

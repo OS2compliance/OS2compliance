@@ -3,6 +3,9 @@ package dk.digitalidentity.service;
 import dk.digitalidentity.dao.PrecautionDao;
 import dk.digitalidentity.model.entity.Precaution;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -35,5 +38,9 @@ public class PrecautionService {
 
 	public List<Precaution> findByIds(List<Long> ids) {
 		return precautionDao.findAllById(ids);
+	}
+
+	public Page<Precaution> getPaged(final int pageSize, final int page) {
+		return precautionDao.findAll(PageRequest.of(page, pageSize, Sort.by("id")));
 	}
 }

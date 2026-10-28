@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -97,6 +98,106 @@ public class CatalogService {
     public boolean inUse(final ThreatCatalog threatCatalog) {
         return threatAssessmentDao.countByThreatCatalogsContains(threatCatalog) > 0;
     }
+
+	@Transactional
+	public ThreatCatalog createCatalog(final String identifier, final String name, final boolean hidden) {
+		final ThreatCatalog catalog = new ThreatCatalog();
+		catalog.setIdentifier(identifier == null ? UUID.randomUUID().toString() : identifier);
+		catalog.setName(name);
+		catalog.setHidden(hidden);
+		catalog.setThreats(new ArrayList<>());
+		return threatCatalogDao.save(catalog);
+	}
+
+	@Transactional
+	public void updateCatalog(final ThreatCatalog catalog, final String name, final boolean hidden) {
+		catalog.setName(name);
+		catalog.setHidden(hidden);
+		threatCatalogDao.save(catalog);
+	}
+
+	/**
+	 * A threat of the catalog, so a threat of another catalog cannot be changed through this one.
+	 */
+	public Optional<ThreatCatalogThreat> getThreat(final ThreatCatalog catalog, final String identifier) {
+		return catalog.getThreats().stream()
+				.filter(threat -> threat.getIdentifier().equals(identifier))
+				.findAny();
+	}
+
+	/**
+	 * Creates a threat last among the threats of the same type in the catalog. The identifier is generated when it is null.
+	 */
+	@Transactional
+	public ThreatCatalogThreat createThreat(final ThreatCatalog catalog, final String identifier, final String threatType, final String description) {
+		final ThreatCatalogThreat threat = new ThreatCatalogThreat();
+		threat.setIdentifier(identifier == null ? UUID.randomUUID().toString() : identifier);
+		threat.setThreatCatalog(catalog);
+		threat.setThreatType(threatType);
+		threat.setDescription(description);
+		threat.setSortKey(maxSortKeyInType(catalog, threatType) + 1);
+		final ThreatCatalogThreat saved = saveThreat(threat);
+		catalog.getThreats().add(saved);
+		return saved;
+	}
+
+	/**
+	 * A threat that changes type is placed last among the threats of the new type.
+	 */
+	@Transactional
+	public void updateThreat(final ThreatCatalog catalog, final ThreatCatalogThreat threat, final String threatType, final String description) {
+		if (!sameType(threat.getThreatType(), threatType)) {
+			threat.setSortKey(maxSortKeyInType(catalog, threatType) + 1);
+		}
+		threat.setThreatType(threatType);
+		threat.setDescription(description);
+		saveThreat(threat);
+	}
+
+	@Transactional
+	public void deleteThreat(final ThreatCatalog catalog, final ThreatCatalogThreat threat) {
+		catalog.getThreats().remove(threat);
+		deleteThreat(threat);
+	}
+
+	/**
+	 * Swaps places with the threat above it, or the one below it. Threats are only ordered among threats of the same type,
+	 * and nothing happens at the ends.
+	 */
+	@Transactional
+	public void moveThreat(final ThreatCatalog catalog, final ThreatCatalogThreat threat, final boolean down) {
+		final Comparator<ThreatCatalogThreat> bySortKey = Comparator.comparingLong(CatalogService::sortKeyOf);
+		final List<ThreatCatalogThreat> sameType = catalog.getThreats().stream()
+				.filter(other -> sameType(threat.getThreatType(), other.getThreatType()))
+				.sorted(down ? bySortKey.reversed() : bySortKey)
+				.toList();
+		ThreatCatalogThreat previous = null;
+		for (final ThreatCatalogThreat current : sameType) {
+			if (previous != null && current.getIdentifier().equals(threat.getIdentifier())) {
+				final long newKey = sortKeyOf(previous);
+				previous.setSortKey(sortKeyOf(current));
+				current.setSortKey(newKey);
+				break;
+			}
+			previous = current;
+		}
+	}
+
+	private static long maxSortKeyInType(final ThreatCatalog catalog, final String threatType) {
+		return catalog.getThreats().stream()
+				.filter(threat -> sameType(threat.getThreatType(), threatType))
+				.mapToLong(CatalogService::sortKeyOf)
+				.max()
+				.orElse(0L);
+	}
+
+	private static boolean sameType(final String first, final String second) {
+		return first == null ? second == null : first.equalsIgnoreCase(second);
+	}
+
+	private static long sortKeyOf(final ThreatCatalogThreat threat) {
+		return threat.getSortKey() == null ? 0L : threat.getSortKey();
+	}
 
     @Transactional
     public void deleteThreat(final ThreatCatalogThreat threat) {
