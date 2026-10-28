@@ -1,8 +1,10 @@
 package dk.digitalidentity.controller.mvc;
 
-import dk.digitalidentity.Constants;
+import dk.digitalidentity.exception.TaskCompletionException;
+import dk.digitalidentity.exception.TaskUpdateException;
 import dk.digitalidentity.model.entity.ChoiceList;
 import dk.digitalidentity.model.entity.ChoiceValue;
+import dk.digitalidentity.model.entity.Document;
 import dk.digitalidentity.model.entity.Relatable;
 import dk.digitalidentity.model.entity.SubTask;
 import dk.digitalidentity.model.entity.Task;
@@ -27,6 +29,8 @@ import dk.digitalidentity.service.RelationService;
 import dk.digitalidentity.service.TaskService;
 import dk.digitalidentity.service.ThreatAssessmentService;
 import dk.digitalidentity.service.UserService;
+import dk.digitalidentity.service.model.TaskCompletion;
+import dk.digitalidentity.service.model.TaskInput;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
@@ -53,14 +57,9 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
-import java.util.stream.Collectors;
 
-import static dk.digitalidentity.util.LinkHelper.linkify;
-import static dk.digitalidentity.util.NullSafe.nullSafe;
 import static java.time.temporal.ChronoUnit.DAYS;
 
 @Slf4j
@@ -146,105 +145,69 @@ public class TasksController {
         return "tasks/form";
     }
 
-    @RequireCreateOwnerOnly
-    @Transactional
-    @PostMapping("create")
-    public String formCreate(@Valid @ModelAttribute final Task task,
-                           @RequestParam(name = "relations", required = false) final Set<Long> relations,
-                           @RequestParam(name = "taskRiskId", required = false) final Long riskId,
-                           @RequestParam(name = "riskCustomId", required = false) final Long riskCustomId,
-                           @RequestParam(name = "riskCatalogIdentifier", required = false) final String riskCatalogIdentifier) {
-		List<TaskLink> links = new ArrayList<>();
-		for (TaskLink link : task.getLinks()) {
-			links.add(new TaskLink(null, linkify(link.getUrl()), task));
+	@RequireCreateOwnerOnly
+	@Transactional
+	@PostMapping("create")
+	public String formCreate(@Valid @ModelAttribute final Task task,
+			@RequestParam(name = "relations", required = false) final Set<Long> relations,
+			@RequestParam(name = "taskRiskId", required = false) final Long riskId,
+			@RequestParam(name = "riskCustomId", required = false) final Long riskCustomId,
+			@RequestParam(name = "riskCatalogIdentifier", required = false) final String riskCatalogIdentifier) {
+		final Task savedTask;
+		try {
+			savedTask = taskService.createTask(task.getTaskType(), toInput(task));
+		} catch (final TaskUpdateException e) {
+			throw toBadRequest(e);
 		}
-		defaultAndValidateStartDate(task);
-		List<SubTask> subTasks = new ArrayList<>();
-		for (SubTask subTask : task.getSubTasks()) {
-			subTasks.add(new SubTask(null, subTask.getName(), subTask.isCompleted(), task));
+		relationService.setRelationsAbsolute(savedTask, relations);
+
+		if (riskId != null) {
+			threatAssessmentService.handleTaskRiskAssociation(savedTask, riskId, riskCustomId, riskCatalogIdentifier);
 		}
-		task.setSubTasks(subTasks);
-		task.setLinks(links);
-		final Task savedTask = taskService.saveTask(task);
-        relationService.setRelationsAbsolute(savedTask, relations);
 
-        if (riskId != null) {
-            threatAssessmentService.handleTaskRiskAssociation(savedTask, riskId, riskCustomId, riskCatalogIdentifier);
-        }
+		notifyService.notifyTaskResponsible(savedTask);
 
-        notifyService.notifyTaskResponsible(savedTask);
-
-        return "redirect:/tasks/"+savedTask.getId();
-    }
+		return "redirect:/tasks/"+savedTask.getId();
+	}
 
 	@RequireUpdateOwnerOnly
-    @Transactional
-    @PostMapping("edit")
-    public String formEdit(@ModelAttribute final Task task, @RequestParam(value = "showIndex", required = false, defaultValue = "false") final Boolean showIndex) {
-        final Task existingTask = taskService.findById(task.getId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+	@Transactional
+	@PostMapping("edit")
+	public String formEdit(@ModelAttribute final Task task, @RequestParam(value = "showIndex", required = false, defaultValue = "false") final Boolean showIndex) {
+		final Task existingTask = taskService.findById(task.getId())
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 
 		if (!SecurityUtil.isOperationAllowed(Roles.UPDATE_ALL) && !taskService.isResponsibleFor(task)) {
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
 		}
-        if (calculateCompleted(task)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Opgaven er allerede udført");
-        }
-
-        if (task.getResponsibleUsers() == null || task.getResponsibleUsers().isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Der skal vælges en ansvarlig bruger");
-        }
-        if (task.getName() != null) {
-            existingTask.setName(task.getName());
-        }
-        existingTask.setNotifyResponsible(task.getNotifyResponsible());
-        existingTask.setIncludeInReport(task.getIncludeInReport());
-        final boolean inProgress = Boolean.TRUE.equals(task.getInProgress());
-        existingTask.setInProgress(inProgress);
-        existingTask.setNote(inProgress ? task.getNote() : null);
-		existingTask.setTaskDescriptionTemplate(task.getTaskDescriptionTemplate());
-        // en valgt skabelon låser beskrivelsesfeltet, og låste felter sendes slet ikke med
-        if (task.getOwnDescription() != null) {
-            existingTask.setDescription(task.getOwnDescription());
-        }
-        defaultAndValidateStartDate(task);
-        existingTask.setNextDeadline(task.getNextDeadline());
-        existingTask.setStartDate(task.getStartDate());
-        existingTask.setResponsibleOu(task.getResponsibleOu());
-        existingTask.setDepartment(task.getDepartment());
-        existingTask.setResponsibleUsers(task.getResponsibleUsers());
-		existingTask.getNotificationReminders().clear();
-		existingTask.getNotificationReminders().addAll(task.getNotificationReminders());
-		existingTask.getSubTasks().clear();
-		final Set<String> documentGeneratedUrls = existingTask.getLinks().stream()
-			.filter(TaskLink::isDocumentGenerated)
-			.map(TaskLink::getUrl)
-			.collect(Collectors.toSet());
-		existingTask.getLinks().clear();
-		for (TaskLink link : task.getLinks()) {
-			if (link.getUrl() != null && !link.getUrl().isBlank()) {
-				final String url = linkify(link.getUrl());
-				link.setTask(existingTask);
-				link.setUrl(url);
-				link.setDocumentGenerated(documentGeneratedUrls.contains(url));
-				existingTask.getLinks().add(link);
-			}
-		}
-		for (SubTask subTask : task.getSubTasks()) {
-			if (subTask.getName() != null && !subTask.getName().isBlank()) {
-				subTask.setTask(existingTask);
-				existingTask.getSubTasks().add(subTask);
-			}
+		if (task.getResponsibleUsers() == null || task.getResponsibleUsers().isEmpty()) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Der skal vælges en ansvarlig bruger");
 		}
 
-        if (existingTask.getTaskType().equals(TaskType.CHECK)) {
-            existingTask.setRepetition(task.getRepetition());
-        }
+		try {
+			taskService.updateTask(existingTask, toInput(task));
+		} catch (final TaskUpdateException e) {
+			throw toBadRequest(e);
+		}
 
-        taskService.saveTask(existingTask);
+		return showIndex ? "redirect:/tasks" : "redirect:/tasks/" + existingTask.getId();
+	}
 
-        return showIndex ? "redirect:/tasks" : "redirect:/tasks/" + existingTask.getId();
-    }
+	private TaskInput toInput(final Task form) {
+		return new TaskInput(form.getName(), form.getResponsibleUsers(), form.getResponsibleOu(), form.getDepartment(),
+				form.getStartDate(), form.getNextDeadline(), form.getRepetition(), form.getTaskDescriptionTemplate(),
+				form.getOwnDescription(), form.getNotifyResponsible(), form.getIncludeInReport(), form.getInProgress(),
+				form.getNote(), form.getNotificationReminders(),
+				form.getLinks().stream().map(TaskLink::getUrl).toList(),
+				form.getSubTasks().stream().map(subTask -> new TaskInput.SubTaskInput(subTask.getName(), subTask.isCompleted())).toList());
+	}
+
+	private ResponseStatusException toBadRequest(final TaskUpdateException e) {
+		return new ResponseStatusException(HttpStatus.BAD_REQUEST, switch (e.getReason()) {
+			case ALREADY_COMPLETED -> "Opgaven er allerede udført";
+			case START_DATE_AFTER_DEADLINE -> "Startdato kan ikke være efter deadline";
+		});
+	}
 
     record LogDTO(String comment, String description, String documentationLink, String documentName, Long documentId, String performedBy, LocalDate completedDate, LocalDate deadline, long daysAfterDeadline, ChoiceValue taskResult) {}
     record CompletionFormDTO(@NotNull Long taskId, @NotNull String comment, @DateTimeFormat(pattern = "dd/MM-yyyy") LocalDate dateOfCompletion, @DateTimeFormat(pattern = "dd/MM-yyyy") LocalDate nextDeadline, String documentLink, Long documentRelation, Long resultId, List<Long> subTasksCompleted) {}
@@ -270,7 +233,7 @@ public class TasksController {
 		model.addAttribute("possibleResults", choiceService.findChoiceValuesForListIdentifier("control-result"));
 
         if (task.getTaskType().equals(TaskType.TASK)) {
-            final boolean completed = calculateCompleted(task);
+            final boolean completed = taskService.isCompleted(task);
             model.addAttribute("completed", completed);
             // only tasks of type TASK can be completed and that type will always only have one tasklog as they can only be completed once
             if (completed) {
@@ -378,62 +341,31 @@ public class TasksController {
         };
     }
 
-    private Task completeTaskInternal(final CompletionFormDTO dto) {
-        final Task task = taskService.findById(dto.taskId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+	private Task completeTaskInternal(final CompletionFormDTO dto) {
+		final Task task = taskService.findById(dto.taskId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 
 		if (!SecurityUtil.isOperationAllowed(Roles.UPDATE_ALL) && !taskService.isResponsibleFor(task)) {
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
 		}
-        if (calculateCompleted(task)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Opgaven er allerede udført");
-        }
 
-        final String userUuid = SecurityUtil.getLoggedInUserUuid();
-        final User user = userService.findByUuid(userUuid).orElse(null);
-        if (user == null) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Ingen bruger logget ind");
-        }
+		final User user = userService.findByUuid(SecurityUtil.getLoggedInUserUuid())
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Ingen bruger logget ind"));
+		final ChoiceValue result = dto.resultId() == null ? null : choiceValueService.findById(dto.resultId())
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid result"));
+		final Document document = dto.documentRelation() == null ? null : documentService.get(dto.documentRelation())
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Det valgte dokument kunne ikke findes."));
 
-		ChoiceValue result = null;
-		if (dto.resultId() != null) {
-			result = choiceValueService.findById(dto.resultId())
-					.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid result"));
+		try {
+			taskService.completeTask(task, new TaskCompletion(user, dto.comment(), result, dto.dateOfCompletion(),
+					dto.nextDeadline(), dto.documentLink(), document, dto.subTasksCompleted()));
+		} catch (final TaskCompletionException e) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, switch (e.getReason()) {
+				case ALREADY_COMPLETED -> "Opgaven er allerede udført";
+				case COMMENT_REQUIRED -> "Der skal angives en kommentar ved udførsel.";
+			});
 		}
-
-		if (StringUtils.isEmpty(dto.comment().trim()) && !Objects.equals(result.getIdentifier(), Constants.CHOICE_LIST_TASK_RESULT_NO_ERROR_ID)) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Der skal angives en kommentar ved udførsel.");
-		}
-
-        final TaskLog taskLog = new TaskLog();
-        taskLog.setName(task.getName());
-        taskLog.setCompleted(dto.dateOfCompletion == null ? LocalDate.now() : dto.dateOfCompletion);
-        taskLog.setDeadline(task.getNextDeadline());
-        taskLog.setTask(task);
-        taskLog.setCurrentDescription(task.getDescription());
-        taskLog.setComment(dto.comment());
-        taskLog.setResponsibleOUName(nullSafe(() -> task.getResponsibleOu().getName()));
-        taskLog.setResponsibleUserName(user.getName());
-        taskLog.setResponsibleUserUserId(user.getUserId());
-        taskLog.setTaskResult(result);
-		if (task.getSubTasks() != null && !task.getSubTasks().isEmpty()) {
-			boolean isCheckType = task.getTaskType().equals(TaskType.CHECK);
-			Set<Long> completedIds = isCheckType || dto.subTasksCompleted() == null ? Collections.emptySet() : new HashSet<>(dto.subTasksCompleted());
-
-			for (SubTask subTask : task.getSubTasks()) {
-				subTask.setCompleted(!isCheckType && completedIds.contains(subTask.getId()));
-			}
-		}
-
-        if (!StringUtils.isEmpty(dto.documentLink().trim())) {
-            taskLog.setDocumentationLink(dto.documentLink());
-        }
-        if (dto.documentRelation() != null) {
-            taskLog.setDocument(documentService.get(dto.documentRelation()).orElseThrow(() ->
-                new ResponseStatusException(HttpStatus.BAD_REQUEST, "Det valgte dokument kunne ikke findes.")));
-        }
-        taskService.completeTask(task, taskLog, dto.nextDeadline());
-        return task;
-    }
+		return task;
+	}
 
     @RequireReadOwnerOnly
     @GetMapping("{id}/next-deadline-preview")
@@ -495,17 +427,6 @@ public class TasksController {
     private void setupRelations(final Task task, final List<Long> relations) {
         final List<Relatable> relatables = relatableService.findAllById(relations);
         relatables.forEach(r -> relationService.addRelation(r, task));
-    }
-
-    private boolean calculateCompleted(final Task task) {
-        boolean completedTask = false;
-        if (task.getTaskType().equals(TaskType.TASK)) {
-            if (!task.getLogs().isEmpty()) {
-                completedTask = true;
-            }
-        }
-
-        return completedTask;
     }
 
     private long calculateDaysAfterDeadline(final LocalDate deadline, final LocalDate completed) {

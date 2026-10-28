@@ -1,6 +1,5 @@
 package dk.digitalidentity.controller.api;
 
-import dk.digitalidentity.event.ThreatAssessmentUpdatedEvent;
 import dk.digitalidentity.mapping.RiskThreatApiMapper;
 import dk.digitalidentity.model.api.ErrorEO;
 import dk.digitalidentity.model.api.RiskThreatEO;
@@ -23,7 +22,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -51,7 +49,6 @@ public class RiskThreatsApiController {
 	private final RiskThreatApiMapper threatMapper;
 	private final RelationService relationService;
 	private final ScaleService scaleService;
-	private final ApplicationEventPublisher eventPublisher;
 
 	@Operation(summary = "Fetch the threats of a risk assessment", description = "The threats of the selected catalogs followed by the custom threats, each with the answer that has been given to it. External risk assessments have no threats.")
 	@ApiResponses(value = {
@@ -104,14 +101,11 @@ public class RiskThreatsApiController {
 				throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A threat is sent more than once");
 			}
 			validateValues(eo, assessment, scale);
-			final ThreatAssessmentResponse response = catalogThreat
-					? findOrCreateResponse(assessment, findCatalogThreat(assessment, eo.getCatalogThreatIdentifier()), null)
-					: findOrCreateResponse(assessment, null, findCustomThreat(assessment, eo.getCustomThreatId()));
-			apply(eo, response);
+			apply(eo, eo.getCatalogThreatIdentifier() != null
+					? threatAssessmentService.findOrCreateCatalogResponse(assessment, eo.getCatalogThreatIdentifier())
+					: threatAssessmentService.findOrCreateCustomResponse(assessment, eo.getCustomThreatId()));
 		}
-		threatAssessmentService.save(assessment);
-		threatAssessmentService.setThreatAssessmentColor(assessment);
-		eventPublisher.publishEvent(ThreatAssessmentUpdatedEvent.builder().threatAssessmentId(id).build());
+		threatAssessmentService.saveAndRecalculate(assessment);
 	}
 
 	private ThreatAssessment findInternalAssessment(final Long id) {
@@ -124,46 +118,9 @@ public class RiskThreatsApiController {
 		return assessment;
 	}
 
-	private ThreatCatalogThreat findCatalogThreat(final ThreatAssessment assessment, final String identifier) {
-		return assessment.getThreatCatalogs().stream()
-				.flatMap(catalog -> catalog.getThreats().stream())
-				.filter(threat -> threat.getIdentifier().equals(identifier))
-				.findAny()
-				.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Threat " + identifier + " does not belong to a selected catalog"));
-	}
-
-	private CustomThreat findCustomThreat(final ThreatAssessment assessment, final Long threatId) {
-		return assessment.getCustomThreats().stream()
-				.filter(threat -> threat.getId().equals(threatId))
-				.findAny()
-				.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Custom threat " + threatId + " does not exist"));
-	}
-
-	// The user interface creates the answer the first time a value is set
-	private ThreatAssessmentResponse findOrCreateResponse(final ThreatAssessment assessment, final ThreatCatalogThreat catalogThreat, final CustomThreat customThreat) {
-		return assessment.getThreatAssessmentResponses().stream()
-				.filter(response -> catalogThreat != null
-						? response.getThreatCatalogThreat() != null && response.getThreatCatalogThreat().getIdentifier().equals(catalogThreat.getIdentifier())
-						: response.getCustomThreat() != null && response.getCustomThreat().getId().equals(customThreat.getId()))
-				.findAny()
-				.orElseGet(() -> threatAssessmentService.createResponse(assessment, catalogThreat, customThreat));
-	}
-
-	private static void apply(final RiskThreatEO eo, final ThreatAssessmentResponse response) {
-		response.setNotRelevant(eo.isNotRelevant());
-		if (eo.isNotRelevant()) {
-			response.setProbability(null);
-			response.setConfidentialityRegistered(null);
-			response.setIntegrityRegistered(null);
-			response.setAvailabilityRegistered(null);
-			response.setConfidentialityOrganisation(null);
-			response.setIntegrityOrganisation(null);
-			response.setAvailabilityOrganisation(null);
-			response.setConfidentialitySociety(null);
-			response.setIntegritySociety(null);
-			response.setAvailabilitySociety(null);
-			response.setAuthenticitySociety(null);
-		} else {
+	private void apply(final RiskThreatEO eo, final ThreatAssessmentResponse response) {
+		threatAssessmentService.setNotRelevant(response, eo.isNotRelevant());
+		if (!eo.isNotRelevant()) {
 			response.setProbability(eo.getProbability());
 			response.setConfidentialityRegistered(eo.getConfidentialityRegistered());
 			response.setIntegrityRegistered(eo.getIntegrityRegistered());
@@ -179,12 +136,9 @@ public class RiskThreatsApiController {
 		response.setProblem(eo.getProblem());
 		response.setAdditionalMeasures(eo.getAdditionalMeasures());
 		final ThreatMethod method = eo.getMethod() == null ? ThreatMethod.NONE : ThreatMethod.valueOf(eo.getMethod().name());
-		response.setMethod(method);
+		threatAssessmentService.setMethod(response, method);
 		response.setElaboration(eo.getElaboration());
-		if (method == ThreatMethod.NONE || method == ThreatMethod.ACCEPT) {
-			response.setResidualRiskProbability(null);
-			response.setResidualRiskConsequence(null);
-		} else {
+		if (method != ThreatMethod.NONE && method != ThreatMethod.ACCEPT) {
 			response.setResidualRiskProbability(eo.getResidualRiskProbability());
 			response.setResidualRiskConsequence(eo.getResidualRiskConsequence());
 		}

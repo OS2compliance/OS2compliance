@@ -5,6 +5,9 @@ import dk.digitalidentity.model.dto.TagDTO;
 import dk.digitalidentity.model.entity.Tag;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.util.Arrays;
@@ -117,5 +120,13 @@ public class TagService {
 
 	public List<Tag> findByIds(List<Long> selectedIds) {
 		return tagDao.findAllById(selectedIds);
+	}
+
+	public Optional<Tag> findByValue(final String value) {
+		return tagDao.findByValue(value);
+	}
+
+	public Page<Tag> getPaged(final int pageSize, final int page) {
+		return tagDao.findAll(PageRequest.of(page, pageSize, Sort.by("id")));
 	}
 }

@@ -131,22 +131,15 @@ public class RiskController {
             threatAssessment.setThreatAssessmentResponses(new ArrayList<>());
         }
 
-        final ThreatAssessment savedThreatAssessment = threatAssessmentService.save(threatAssessment);
-        savedThreatAssessment.setPresentAtMeeting(userService.findAllByUuids(presentUserUuids));
-        if (threatAssessment.getThreatAssessmentType().equals(ThreatAssessmentType.ASSET)) {
-            relateAssets(selectedAsset, savedThreatAssessment);
-        } else if (threatAssessment.getThreatAssessmentType().equals(ThreatAssessmentType.REGISTER)) {
-            relateRegister(selectedRegister, savedThreatAssessment);
-        } else if (threatAssessment.getThreatAssessmentType().equals(ThreatAssessmentType.SUPPLIER)) {
-			relateSupplier(selectedSupplier, savedThreatAssessment);
+		final ThreatAssessment savedThreatAssessment = threatAssessmentService.save(threatAssessment);
+		savedThreatAssessment.setPresentAtMeeting(userService.findAllByUuids(presentUserUuids));
+		threatAssessmentService.relateSubjectOfType(savedThreatAssessment, threatAssessment.getThreatAssessmentType(), selectedAsset, selectedRegister, selectedSupplier);
+		if (sendEmail) {
+			createTaskAndSendMail(savedThreatAssessment);
 		}
-        if (sendEmail) {
-            createTaskAndSendMail(savedThreatAssessment);
-        }
-        threatAssessmentService.setThreatAssessmentColor(savedThreatAssessment);
-        eventPublisher.publishEvent(ThreatAssessmentUpdatedEvent.builder().threatAssessmentId(savedThreatAssessment.getId()).build());
+		threatAssessmentService.saveAndRecalculate(savedThreatAssessment);
 
-        return "redirect:/risks/" + savedThreatAssessment.getId();
+		return "redirect:/risks/" + savedThreatAssessment.getId();
     }
 
 	@RequireUpdateOwnerOnly
@@ -192,17 +185,8 @@ public class RiskController {
 			editedAssessment.setThreatAssessmentType(assessment.getThreatAssessmentType());
 		}
 		threatAssessmentService.validateRiskType(assessment, selectedAssets, selectedRegister, selectedSupplier);
-
-		if (editedAssessment.getThreatAssessmentType().equals(ThreatAssessmentType.ASSET)) {
-			relationService.setRelationsAbsolute(editedAssessment, selectedAssets);
-		}
-		if (editedAssessment.getThreatAssessmentType().equals(ThreatAssessmentType.REGISTER)) {
-			relateRegister(selectedRegister, editedAssessment);
-		}
-	 	if (assessment.getThreatAssessmentType().equals(ThreatAssessmentType.SUPPLIER)) {
-			relateSupplier(selectedSupplier, editedAssessment);
-		}
-        editedAssessment.setName(assessment.getName());
+		threatAssessmentService.replaceSubjectOfType(editedAssessment, editedAssessment.getThreatAssessmentType(), selectedAssets, selectedRegister, selectedSupplier);
+		editedAssessment.setName(assessment.getName());
         editedAssessment.setPresentAtMeeting(userService.findAllByUuids(presentUserUuids));
         editedAssessment.setResponsibleOu(assessment.getResponsibleOu());
 
@@ -281,11 +265,7 @@ public class RiskController {
 		if (presentUserUuids != null && !presentUserUuids.isEmpty()) {
 			savedThreatAssessment.setPresentAtMeeting(userService.findAllByUuids(presentUserUuids));
 		}
-        if (assessment.getThreatAssessmentType().equals(ThreatAssessmentType.ASSET)) {
-            relateAssets(selectedAsset, savedThreatAssessment);
-        } else if (assessment.getThreatAssessmentType().equals(ThreatAssessmentType.REGISTER)) {
-            relateRegister(selectedRegister, savedThreatAssessment);
-        }
+		threatAssessmentService.relateSubjectOfType(savedThreatAssessment, assessment.getThreatAssessmentType(), selectedAsset, selectedRegister, null);
         if (sendEmail) {
             createTaskAndSendMail(savedThreatAssessment);
         }
@@ -585,26 +565,6 @@ public class RiskController {
 				log.info("Email template with type " + template.getTemplateType() + " is disabled. Email was not sent.");
 			}
 		}
-	}
-
-    private void relateAssets(final Set<Long> selectedAsset, final ThreatAssessment savedThreatAssessment) {
-        final List<Asset> relatedAssets = assetService.findAllById(selectedAsset);
-        relatedAssets.forEach(asset -> relationService.addRelation(savedThreatAssessment, asset));
-        if (savedThreatAssessment.isInherit()) {
-            threatAssessmentService.inheritRisk(savedThreatAssessment, relatedAssets);
-        }
-    }
-
-    private void relateRegister(final Long selectedRegister, final ThreatAssessment savedThreatAssessment) {
-        final Register register = registerService.findById(selectedRegister).orElseThrow(
-            () -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Der skal vælges en behandlingsaktivitet, når typen behandlingsaktivitet er valgt."));
-        relationService.addRelation(savedThreatAssessment, register);
-    }
-
-	private void relateSupplier(final Long selectedSupplier, final ThreatAssessment savedThreatAssessment) {
-		final Supplier supplier = supplierService.findById(selectedSupplier).orElseThrow(
-				() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Der skal vælges en leverandør, når typen leverandør er valgt."));
-		relationService.addRelation(savedThreatAssessment, supplier);
 	}
 
     private User getFirstRelatedResponsible(final ThreatAssessment threatAssessment) {

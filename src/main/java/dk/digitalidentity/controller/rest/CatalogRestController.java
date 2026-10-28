@@ -20,7 +20,6 @@ import dk.digitalidentity.service.ExcelExportHelperService;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -36,7 +35,6 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -98,15 +96,15 @@ public class CatalogRestController {
 	@RequireDeleteAll
     @Transactional
     @DeleteMapping(value = "{catalogIdentifier}/{identifier}", consumes = "application/json", produces = "application/json")
-    public ResponseEntity<?> delete(@PathVariable("catalogIdentifier") final String catalogIdentifier,
-                                    @PathVariable("identifier") final String identifier) {
-        final ThreatCatalog catalog = catalogService.get(catalogIdentifier)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        final ThreatCatalogThreat threat = catalogService.getThreat(identifier)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        catalogService.deleteThreat(threat);
-        return new ResponseEntity<>(HttpStatus.NO_CONTENT);
-    }
+	public ResponseEntity<?> delete(@PathVariable("catalogIdentifier") final String catalogIdentifier,
+			@PathVariable("identifier") final String identifier) {
+		final ThreatCatalog catalog = catalogService.get(catalogIdentifier)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+		final ThreatCatalogThreat threat = catalogService.getThreat(catalog, identifier)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+		catalogService.deleteThreat(catalog, threat);
+		return new ResponseEntity<>(HttpStatus.NO_CONTENT);
+	}
 
 	@RequireUpdateAll
     @Transactional
@@ -126,35 +124,13 @@ public class CatalogRestController {
         return new ResponseEntity<>(HttpStatus.NO_CONTENT);
     }
 
-    private void reorder(final String catalogIdentifier, final String identifier, final boolean backwards) {
-        final ThreatCatalog catalog = catalogService.get(catalogIdentifier)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        final ThreatCatalogThreat threat = catalogService.getThreat(identifier)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        // Threats an only be reordered between threats of same type
-        final List<ThreatCatalogThreat> threatsWithSameType = catalog.getThreats().stream()
-            .filter(t -> StringUtils.equalsIgnoreCase(threat.getThreatType(), t.getThreatType()))
-            .sorted(sortCatalogThreatsComparator(backwards))
-            .toList();
-        if (!threatsWithSameType.isEmpty()) {
-            // Lowest is ordered on top
-            ThreatCatalogThreat last = null;
-            for (final ThreatCatalogThreat currentThreat : threatsWithSameType) {
-                if (last != null && currentThreat.getIdentifier().equals(identifier)) {
-                    final Long newKey = last.getSortKey();
-                    last.setSortKey(currentThreat.getSortKey());
-                    currentThreat.setSortKey(newKey);
-                    break;
-                }
-                last = currentThreat;
-            }
-        }
-    }
-
-    private static Comparator<ThreatCatalogThreat> sortCatalogThreatsComparator(final boolean backwards) {
-        final Comparator<ThreatCatalogThreat> comparator = Comparator.comparing(ThreatCatalogThreat::getSortKey);
-        return backwards ? comparator.reversed() : comparator;
-    }
+	private void reorder(final String catalogIdentifier, final String identifier, final boolean backwards) {
+		final ThreatCatalog catalog = catalogService.get(catalogIdentifier)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+		final ThreatCatalogThreat threat = catalogService.getThreat(catalog, identifier)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+		catalogService.moveThreat(catalog, threat, backwards);
+	}
 
 	record CatalogExportDTO(
 			@ExcludeFromExport

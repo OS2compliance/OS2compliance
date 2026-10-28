@@ -12,9 +12,7 @@ import dk.digitalidentity.model.api.UserWriteEO;
 import dk.digitalidentity.model.entity.ChoiceList;
 import dk.digitalidentity.model.entity.ChoiceValue;
 import dk.digitalidentity.model.entity.OrganisationUnit;
-import dk.digitalidentity.model.entity.SubTask;
 import dk.digitalidentity.model.entity.Task;
-import dk.digitalidentity.model.entity.TaskLink;
 import dk.digitalidentity.model.entity.User;
 import dk.digitalidentity.model.entity.enums.NotificationSetting;
 import dk.digitalidentity.model.entity.enums.TaskRepetition;
@@ -24,6 +22,7 @@ import dk.digitalidentity.service.NotifyService;
 import dk.digitalidentity.service.OrganisationService;
 import dk.digitalidentity.service.TaskService;
 import dk.digitalidentity.service.UserService;
+import dk.digitalidentity.service.model.TaskInput;
 import dk.digitalidentity.service.tag.TagService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -58,7 +57,6 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import static dk.digitalidentity.Constants.*;
-import static dk.digitalidentity.util.LinkHelper.linkify;
 
 @RestController
 @RequestMapping(value = "/api/v1/tasks")
@@ -116,10 +114,8 @@ public class TaskApiController {
 	@Transactional
 	@ResponseStatus(HttpStatus.CREATED)
 	public TaskEO create(@Valid @RequestBody final TaskCreateEO taskCreateEO) {
-		final Task task = new Task();
-		task.setTaskType(TaskType.valueOf(taskCreateEO.getTaskType().name()));
-		apply(taskCreateEO, task);
-		final Task saved = taskService.saveTask(task);
+		final Task saved = taskService.createTask(TaskType.valueOf(taskCreateEO.getTaskType().name()), toInput(taskCreateEO));
+		applyTagsAndProperties(taskCreateEO, saved);
 		// The deadline status is calculated by the database, so the entity has to be reloaded to carry it
 		entityManager.flush();
 		entityManager.refresh(saved);
@@ -146,11 +142,8 @@ public class TaskApiController {
 		if (!task.getTaskType().name().equals(taskUpdateEO.getTaskType().name())) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The task type cannot be changed");
 		}
-		if (task.getTaskType() == TaskType.TASK && !task.getLogs().isEmpty()) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The task is already completed");
-		}
-		apply(taskUpdateEO, task);
-		taskService.saveTask(task);
+		taskService.updateTask(task, toInput(taskUpdateEO));
+		applyTagsAndProperties(taskUpdateEO, task);
 	}
 
 	@Operation(summary = "Delete a task or control", description = "Deletes the task, including its relations and completion log")
@@ -172,60 +165,36 @@ public class TaskApiController {
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Task not found"));
 	}
 
-	private void apply(final TaskCreateEO eo, final Task task) {
-		task.setName(eo.getName());
-		task.setResponsibleUsers(findUsers(eo.getResponsibleUsers()));
-		task.setResponsibleOu(findOrganisationUnit(eo.getResponsibleOu(), "Responsible organisation unit not found"));
-		task.setDepartment(findOrganisationUnit(eo.getDepartment(), "Department not found"));
-		task.setStartDate(eo.getStartDate());
-		task.setNextDeadline(eo.getNextDeadline());
-		if (taskService.defaultStartDateAndCheckAfterDeadline(task)) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Start date cannot be after the deadline");
-		}
-		task.setRepetition(task.getTaskType() == TaskType.CHECK ? toRepetition(eo.getRepetition()) : null);
+	private TaskInput toInput(final TaskCreateEO eo) {
+		return new TaskInput(
+				eo.getName(),
+				findUsers(eo.getResponsibleUsers()),
+				findOrganisationUnit(eo.getResponsibleOu(), "Responsible organisation unit not found"),
+				findOrganisationUnit(eo.getDepartment(), "Department not found"),
+				eo.getStartDate(),
+				eo.getNextDeadline(),
+				toRepetition(eo.getRepetition()),
+				findDescriptionTemplate(eo.getDescriptionTemplate()),
+				eo.getDescription(),
+				!Boolean.FALSE.equals(eo.getNotifyResponsible()),
+				Boolean.TRUE.equals(eo.getIncludeInReport()),
+				Boolean.TRUE.equals(eo.getInProgress()),
+				eo.getNote(),
+				eo.getNotificationReminders() == null ? List.of()
+						: eo.getNotificationReminders().stream().map(reminder -> NotificationSetting.valueOf(reminder.name())).toList(),
+				eo.getLinks() == null ? List.of() : eo.getLinks().stream().map(link -> link.getUrl()).toList(),
+				eo.getSubTasks() == null ? List.of()
+						: eo.getSubTasks().stream().map(subTask -> new TaskInput.SubTaskInput(subTask.getName(), subTask.isCompleted())).toList());
+	}
 
-		final ChoiceValue descriptionTemplate = findDescriptionTemplate(eo.getDescriptionTemplate());
-		task.setTaskDescriptionTemplate(descriptionTemplate);
-		// A chosen template locks the description, as it does in the user interface
-		if (descriptionTemplate == null) {
-			task.setDescription(eo.getDescription());
-		}
-
-		task.setNotifyResponsible(!Boolean.FALSE.equals(eo.getNotifyResponsible()));
-		task.setIncludeInReport(Boolean.TRUE.equals(eo.getIncludeInReport()));
-		final boolean inProgress = Boolean.TRUE.equals(eo.getInProgress());
-		task.setInProgress(inProgress);
-		task.setNote(inProgress ? eo.getNote() : null);
-
-		task.getNotificationReminders().clear();
-		if (eo.getNotificationReminders() != null) {
-			eo.getNotificationReminders().forEach(reminder -> task.getNotificationReminders().add(NotificationSetting.valueOf(reminder.name())));
-		}
-		replaceLinks(eo, task);
-		task.getSubTasks().clear();
-		if (eo.getSubTasks() != null) {
-			eo.getSubTasks().forEach(subTask -> task.getSubTasks().add(new SubTask(null, subTask.getName(), subTask.isCompleted(), task)));
-		}
+	// Tags and properties are only part of the API, the user interface handles them on their own
+	private void applyTagsAndProperties(final TaskCreateEO eo, final Task task) {
 		task.getTags().clear();
 		if (eo.getTags() != null) {
 			eo.getTags().forEach(tag -> task.getTags().add(tagService.findById(tag.getId())
 					.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tag not found"))));
 		}
 		ApiProperties.replace(task, eo.getProperties(), MANAGED_PROPERTY_KEYS);
-	}
-
-	private void replaceLinks(final TaskCreateEO eo, final Task task) {
-		final Set<String> documentGeneratedUrls = task.getLinks().stream()
-				.filter(TaskLink::isDocumentGenerated)
-				.map(TaskLink::getUrl)
-				.collect(Collectors.toSet());
-		task.getLinks().clear();
-		if (eo.getLinks() != null) {
-			eo.getLinks().forEach(link -> {
-				final String url = linkify(link.getUrl());
-				task.getLinks().add(new TaskLink(null, url, documentGeneratedUrls.contains(url), task));
-			});
-		}
 	}
 
 	private Set<User> findUsers(final List<UserWriteEO> users) {
