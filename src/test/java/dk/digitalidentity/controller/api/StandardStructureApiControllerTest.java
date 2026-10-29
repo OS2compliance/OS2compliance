@@ -196,18 +196,13 @@ public class StandardStructureApiControllerTest extends BaseIntegrationTest {
 	}
 
 	@Test
-	public void theTextOfASectionCanBeChangedOnlyInAStandardTheOrganisationOwns() throws Exception {
+	public void theTextOfASectionCanBeChangedInAStandardTheOrganisationOwns() throws Exception {
 		createStandard("test-text");
 		createGroup("test-text", "1", "Gruppe");
 		createSection("test-text", "test-text_1", "Gammel tekst");
 		flushAndClear();
-		final int version = readVersion("test-text", "test-text_1.1");
 
-		mockMvc.perform(put(URL + "/{identifier}/sections/{sectionIdentifier}", "test-text", "test-text_1.1")
-						.header("ApiKey", "dummy")
-						.contentType(MediaType.APPLICATION_JSON)
-						.content("{ \"version\": %d, \"status\": \"IN_PROGRESS\", \"selected\": true, \"text\": \"Ny tekst\" }".formatted(version)))
-				.andDo(print()).andExpect(status().isNoContent());
+		putText("test-text", "test-text_1.1", "{ \"text\": \"Ny tekst\" }", 204);
 		flushAndClear();
 
 		mockMvc.perform(get(URL + "/{identifier}/sections/{sectionIdentifier}", "test-text", "test-text_1.1").header("ApiKey", "dummy"))
@@ -215,16 +210,15 @@ public class StandardStructureApiControllerTest extends BaseIntegrationTest {
 				.andExpect(jsonPath("$.text").value("Ny tekst"))
 				.andExpect(jsonPath("$.name").value("1.1 Ny tekst"));
 
-		final int nextVersion = readVersion("test-text", "test-text_1.1");
-		mockMvc.perform(put(URL + "/{identifier}/sections/{sectionIdentifier}", "test-text", "test-text_1.1")
-						.header("ApiKey", "dummy")
-						.contentType(MediaType.APPLICATION_JSON)
-						.content("{ \"version\": %d, \"status\": \"IN_PROGRESS\", \"selected\": true, \"text\": \" \" }".formatted(nextVersion)))
-				.andDo(print()).andExpect(status().isBadRequest());
+		putText("test-text", "test-text_1.1", "{ \"text\": \" \" }", 400);
+		putText("test-text", "test-text_1.1", "{ }", 400);
+		// The text of a group is changed through the group
+		putText("test-text", "test-text_1", "{ \"text\": \"Gruppen ændres et andet sted\" }", 400);
+		putText("test-text", "findes-ikke", "{ \"text\": \"Ukendt\" }", 404);
 	}
 
 	@Test
-	public void aSectionOfAStandardThatComesWithOS2complianceKeepsItsText() throws Exception {
+	public void theTextOfASectionOfAStandardThatComesWithOS2complianceCannotBeChanged() throws Exception {
 		standardTemplateDao.save(StandardTemplate.builder()
 				.identifier("test-fixed-text").name("Indbygget").supporting(false).standardTemplateSections(new ArrayList<>()).build());
 		final StandardTemplateSection group = standardTemplateSectionDao.save(StandardTemplateSection.builder()
@@ -238,19 +232,12 @@ public class StandardStructureApiControllerTest extends BaseIntegrationTest {
 		instance.setStatus(StandardSectionStatus.NOT_STARTED);
 		standardSectionDao.save(instance);
 		flushAndClear();
-		final int version = readVersion("test-fixed-text", "test-fixed-text_1.1");
 
-		mockMvc.perform(put(URL + "/{identifier}/sections/{sectionIdentifier}", "test-fixed-text", "test-fixed-text_1.1")
-						.header("ApiKey", "dummy")
-						.contentType(MediaType.APPLICATION_JSON)
-						.content("{ \"version\": %d, \"status\": \"READY\", \"selected\": true, \"text\": \"Ændret tekst\" }".formatted(version)))
-				.andDo(print()).andExpect(status().isBadRequest());
-		// The same text can be sent back unchanged, like when a read is sent back as an update
-		mockMvc.perform(put(URL + "/{identifier}/sections/{sectionIdentifier}", "test-fixed-text", "test-fixed-text_1.1")
-						.header("ApiKey", "dummy")
-						.contentType(MediaType.APPLICATION_JSON)
-						.content("{ \"version\": %d, \"status\": \"READY\", \"selected\": true, \"text\": \"Krav\" }".formatted(version)))
-				.andDo(print()).andExpect(status().isNoContent());
+		putText("test-fixed-text", "test-fixed-text_1.1", "{ \"text\": \"Ændret tekst\" }", 400);
+
+		mockMvc.perform(get(URL + "/{identifier}/sections/{sectionIdentifier}", "test-fixed-text", "test-fixed-text_1.1").header("ApiKey", "dummy"))
+				.andDo(print()).andExpect(status().isOk())
+				.andExpect(jsonPath("$.text").value("Krav"));
 	}
 
 	@Test
@@ -363,11 +350,12 @@ public class StandardStructureApiControllerTest extends BaseIntegrationTest {
 		return JsonPath.read(response, "$.identifier");
 	}
 
-	private int readVersion(final String standard, final String section) throws Exception {
-		final String response = mockMvc.perform(get(URL + "/{identifier}/sections/{sectionIdentifier}", standard, section).header("ApiKey", "dummy"))
-				.andExpect(status().isOk())
-				.andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-		return JsonPath.read(response, "$.version");
+	private void putText(final String standard, final String section, final String body, final int expected) throws Exception {
+		mockMvc.perform(put(URL + "/{identifier}/sections/{sectionIdentifier}/text", standard, section)
+						.header("ApiKey", "dummy")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(body))
+				.andDo(print()).andExpect(status().is(expected));
 	}
 
 	private void assertGroupStatus(final String standard, final String body, final int expected) throws Exception {

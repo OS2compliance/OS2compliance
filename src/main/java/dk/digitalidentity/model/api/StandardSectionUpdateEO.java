@@ -4,7 +4,6 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -43,7 +42,4 @@ public class StandardSectionUpdateEO {
 	private String nsisSmart;
 	@Schema(description = "Custom properties that can be set on the section, can be external identifier flags etc.")
 	private Set<PropertyEO> properties;
-	@Size(max = 200)
-	@Schema(description = "The text of the section in the standard. Only the sections of standards that the organisation has made can be changed. Left out means unchanged")
-	private String text;
 }

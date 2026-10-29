@@ -72,7 +72,7 @@ public class DpiaSectionsApiController {
 		return DpiaSectionsEO.builder().sections(sections).build();
 	}
 
-	@Operation(summary = "Update the sections of a DPIA", description = "Only the sections and answers that are sent are changed, the others are left as they are, because the answers are long texts that are normally edited one at a time. An empty response removes an answer. Answers are cleaned to XHTML like in the user interface.")
+	@Operation(summary = "Replace the sections of a DPIA", description = "Replaces all sections, so a section that is left out is deselected and emptied, like a section nobody has filled in, and an answer that is left out is emptied. selected is required for every section. Use the resource of a single section to change one section. An empty response removes an answer. Answers are cleaned to XHTML like in the user interface.")
 	@ApiResponses(value = {
 			@ApiResponse(responseCode = "204", description = "No content", content = @Content(mediaType = "application/json", schema = @Schema())),
 			@ApiResponse(responseCode = "400", description = "Invalid request", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorEO.class))),
@@ -86,17 +86,93 @@ public class DpiaSectionsApiController {
 		final DPIA dpia = findInternalDpia(id);
 		final Set<Long> sectionIds = new HashSet<>();
 		for (final DpiaSectionEO section : dpiaSectionsEO.getSections() == null ? List.<DpiaSectionEO>of() : dpiaSectionsEO.getSections()) {
+			if (section.getSectionId() == null) {
+				throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A section needs a sectionId");
+			}
 			if (!sectionIds.add(section.getSectionId())) {
 				throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Section " + section.getSectionId() + " is sent more than once");
 			}
 			final DPIATemplateSection template = templateSectionService.findById(section.getSectionId())
 					.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown section " + section.getSectionId()));
-			final DPIAResponseSection responseSection = findOrCreateResponseSection(dpia, template);
-			if (section.getSelected() != null) {
-				responseSection.setSelected(section.getSelected());
-			}
-			applyAnswers(section, template, responseSection);
+			replaceSection(dpia, template, section);
 		}
+		dpia.getDpiaResponseSections().stream()
+				.filter(responseSection -> !sectionIds.contains(responseSection.getDpiaTemplateSection().getId()))
+				.forEach(this::clearSection);
+	}
+
+	@Operation(summary = "Fetch a section of a DPIA", description = "The section of the template with the answers the DPIA has given")
+	@ApiResponses(value = {
+			@ApiResponse(responseCode = "200", description = "Get a section"),
+			@ApiResponse(responseCode = "404", description = "DPIA or section not found, or the DPIA is external", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorEO.class))),
+			@ApiResponse(responseCode = "401", description = "Unauthorized", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorEO.class)))
+	})
+	@GetMapping(value = "{sectionId}", produces = "application/json")
+	public DpiaSectionEO readSection(@PathVariable final Long id, @PathVariable final Long sectionId) {
+		final DPIA dpia = findInternalDpia(id);
+		final DPIATemplateSection template = findTemplateSection(sectionId);
+		return toEO(template, dpia.getDpiaResponseSections().stream()
+				.filter(responseSection -> responseSection.getDpiaTemplateSection().getId() == template.getId())
+				.findAny()
+				.orElse(null));
+	}
+
+	@Operation(summary = "Replace a section of a DPIA", description = "Replaces one section, so selected is required and an answer that is left out is emptied. The sectionId can be left out of the body, since the path gives it. The other sections are not touched. An empty response removes an answer. Answers are cleaned to XHTML like in the user interface.")
+	@ApiResponses(value = {
+			@ApiResponse(responseCode = "204", description = "No content", content = @Content(mediaType = "application/json", schema = @Schema())),
+			@ApiResponse(responseCode = "400", description = "Invalid request", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorEO.class))),
+			@ApiResponse(responseCode = "404", description = "DPIA or section not found, or the DPIA is external", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorEO.class))),
+			@ApiResponse(responseCode = "401", description = "Unauthorized", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorEO.class)))
+	})
+	@PutMapping(value = "{sectionId}", consumes = "application/json")
+	@Transactional
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void updateSection(@PathVariable final Long id, @PathVariable final Long sectionId, @Valid @RequestBody final DpiaSectionEO sectionEO) throws IOException {
+		final DPIA dpia = findInternalDpia(id);
+		final DPIATemplateSection template = findTemplateSection(sectionId);
+		if (sectionEO.getSectionId() != null && !sectionEO.getSectionId().equals(sectionId)) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The section in the body is not the one in the path");
+		}
+		replaceSection(dpia, template, sectionEO);
+	}
+
+	private void replaceSection(final DPIA dpia, final DPIATemplateSection template, final DpiaSectionEO section) throws IOException {
+		if (section.getSelected() == null) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "selected is required for section " + template.getId());
+		}
+		final DPIAResponseSection responseSection = findOrCreateResponseSection(dpia, template);
+		responseSection.setSelected(section.getSelected());
+		replaceAnswers(section, template, responseSection);
+	}
+
+	private void replaceAnswers(final DpiaSectionEO section, final DPIATemplateSection template, final DPIAResponseSection responseSection) throws IOException {
+		final Set<Long> questionIds = new HashSet<>();
+		for (final DpiaAnswerEO answer : section.getAnswers() == null ? List.<DpiaAnswerEO>of() : section.getAnswers()) {
+			if (!questionIds.add(answer.getQuestionId())) {
+				throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Question " + answer.getQuestionId() + " is answered more than once");
+			}
+			final DPIATemplateQuestion question = templateQuestionService.findById(answer.getQuestionId())
+					.filter(found -> !found.isDeleted() && found.getDpiaTemplateSection().getId() == template.getId())
+					.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST,
+							"Question " + answer.getQuestionId() + " does not exist in section " + template.getId()));
+			final DPIAResponseSectionAnswer stored = findOrCreateAnswer(responseSection, question);
+			stored.setResponse(StringUtils.hasText(answer.getResponse()) ? dpiaService.toXHTML(answer.getResponse()) : null);
+		}
+		// An answer that is left out is emptied
+		responseSection.getDpiaResponseSectionAnswers().stream()
+				.filter(stored -> !questionIds.contains(stored.getDpiaTemplateQuestion().getId()))
+				.forEach(stored -> stored.setResponse(null));
+	}
+
+	// A section that has not been filled in is deselected and has no answers
+	private void clearSection(final DPIAResponseSection responseSection) {
+		responseSection.setSelected(false);
+		responseSection.getDpiaResponseSectionAnswers().forEach(answer -> answer.setResponse(null));
+	}
+
+	private DPIATemplateSection findTemplateSection(final Long sectionId) {
+		return templateSectionService.findById(sectionId)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Section not found"));
 	}
 
 	private void applyAnswers(final DpiaSectionEO section, final DPIATemplateSection template, final DPIAResponseSection responseSection) throws IOException {

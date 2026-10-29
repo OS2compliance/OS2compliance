@@ -146,16 +146,37 @@ public class DpiaApiControllerTest extends BaseIntegrationTest {
 		mockMvc.perform(put(URL + "/{id}", id)
 						.header("ApiKey", "dummy")
 						.contentType(MediaType.APPLICATION_JSON)
-						.content("{ \"version\": %d, \"conclusion\": \"Ny konklusion\" }".formatted(version)))
+						.content("{ \"version\": %d, \"name\": \"Nyt navn\", \"conclusion\": \"Ny konklusion\" }".formatted(version)))
 				.andDo(print()).andExpect(status().isNoContent());
 
 		flushAndClear();
 		mockMvc.perform(get(URL + "/{id}", id).header("ApiKey", "dummy"))
 				.andDo(print()).andExpect(status().isOk())
-				.andExpect(jsonPath("$.name").value("Gammelt navn"))
+				.andExpect(jsonPath("$.name").value("Nyt navn"))
 				.andExpect(jsonPath("$.conclusion").value("Ny konklusion"))
 				.andExpect(jsonPath("$.comment").doesNotExist())
 				.andExpect(jsonPath("$.responsibleUser").doesNotExist());
+	}
+
+	@Test
+	public void updateRequiresAName() throws Exception {
+		final int id = createDpia("Intern");
+		flushAndClear();
+		final String response = mockMvc.perform(get(URL + "/{id}", id).header("ApiKey", "dummy"))
+				.andExpect(status().isOk())
+				.andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+		final int version = JsonPath.read(response, "$.version");
+
+		mockMvc.perform(put(URL + "/{id}", id)
+						.header("ApiKey", "dummy")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{ \"version\": %d }".formatted(version)))
+				.andDo(print()).andExpect(status().isBadRequest());
+		mockMvc.perform(put(URL + "/{id}", id)
+						.header("ApiKey", "dummy")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{ \"version\": %d, \"name\": \" \" }".formatted(version)))
+				.andDo(print()).andExpect(status().isBadRequest());
 	}
 
 	@Test
@@ -173,7 +194,7 @@ public class DpiaApiControllerTest extends BaseIntegrationTest {
 		mockMvc.perform(put(URL + "/{id}", id)
 						.header("ApiKey", "dummy")
 						.contentType(MediaType.APPLICATION_JSON)
-						.content("{ \"version\": %d, \"externalLink\": \"https://confluence/dpia\" }".formatted(version)))
+						.content("{ \"version\": %d, \"name\": \"Intern\", \"externalLink\": \"https://confluence/dpia\" }".formatted(version)))
 				.andDo(print()).andExpect(status().isBadRequest());
 	}
 

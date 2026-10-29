@@ -21,7 +21,7 @@ import static dk.digitalidentity.model.api.Examples.TASK_DATE_EXAMPLE;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @Schema(name = "DpiaCreate")
 public class DpiaCreateEO {
-	@Schema(description = "Name of the DPIA. Defaults to a name made from the assets when creating, and is kept when left out on update")
+	@Schema(description = "Name of the DPIA. Defaults to a name made from the assets when creating, and is required when updating")
 	private String name;
 	@Schema(description = "Link to an analysis made elsewhere. Sending a link when creating makes the DPIA external, and the type cannot be changed afterwards")
 	private String externalLink;

@@ -7,6 +7,7 @@ import dk.digitalidentity.model.api.ErrorEO;
 import dk.digitalidentity.model.api.StandardCreateEO;
 import dk.digitalidentity.model.api.StandardEO;
 import dk.digitalidentity.model.api.StandardSectionEO;
+import dk.digitalidentity.model.api.StandardSectionTextEO;
 import dk.digitalidentity.model.api.StandardSectionUpdateEO;
 import dk.digitalidentity.model.api.StandardUpdateEO;
 import dk.digitalidentity.model.entity.StandardSection;
@@ -26,7 +27,6 @@ import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -171,7 +171,6 @@ public class StandardApiController {
 		if (section.getVersion() != sectionUpdateEO.getVersion()) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "Version mismatch");
 		}
-		applyText(findStandard(identifier), templateSection, sectionUpdateEO.getText());
 		section.setStatus(StandardSectionStatus.valueOf(sectionUpdateEO.getStatus().name()));
 		section.setSelected(sectionUpdateEO.getSelected());
 		section.setResponsibleUser(sectionUpdateEO.getResponsibleUser() == null ? null : Optional.ofNullable(sectionUpdateEO.getResponsibleUser().getUuid())
@@ -183,6 +182,28 @@ public class StandardApiController {
 		section.setNsisSmart(sectionUpdateEO.getNsisSmart());
 		ApiProperties.replace(section, sectionUpdateEO.getProperties(), java.util.Set.of());
 		standardSectionService.save(section);
+	}
+
+	@Operation(summary = "Change the text of a section", description = "Replaces the text of a section of a standard that the organisation has made, and the name of the section follows its text. The text of the sections of the standards that come with OS2compliance cannot be changed, and neither can the text of a group, which is changed through the group.")
+	@ApiResponses(value = {
+			@ApiResponse(responseCode = "204", description = "No content", content = @Content(mediaType = "application/json", schema = @Schema())),
+			@ApiResponse(responseCode = "400", description = "Invalid request, or the text cannot be changed", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorEO.class))),
+			@ApiResponse(responseCode = "404", description = "Standard or section not found", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorEO.class))),
+			@ApiResponse(responseCode = "401", description = "Unauthorized", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorEO.class)))
+	})
+	@PutMapping(value = "{identifier}/sections/{sectionIdentifier}/text", consumes = "application/json")
+	@Transactional
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void updateSectionText(@PathVariable final String identifier, @PathVariable final String sectionIdentifier, @Valid @RequestBody final StandardSectionTextEO textEO) {
+		final StandardTemplate standard = findStandard(identifier);
+		final StandardTemplateSection templateSection = findSection(identifier, sectionIdentifier);
+		if (!standard.isSupporting()) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The text of the sections of a standard that comes with OS2compliance cannot be changed");
+		}
+		if (templateSection.getStandardSection() == null) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The text of a group is changed through the group");
+		}
+		standardStructureService.changeText(templateSection, textEO.getText());
 	}
 
 	private StandardTemplate findStandard(final String identifier) {
@@ -243,19 +264,5 @@ public class StandardApiController {
 		eo.setSecurityLevel(templateSection.getSecurityLevel());
 		eo.setSortKey(templateSection.getSortKey());
 		return eo;
-	}
-
-	// The name of the section is its number and its text, so both change together
-	private void applyText(final StandardTemplate standard, final StandardTemplateSection templateSection, final String text) {
-		if (text == null || text.equals(templateSection.getDescription())) {
-			return;
-		}
-		if (!StringUtils.hasText(text)) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The text cannot be empty");
-		}
-		if (!standard.isSupporting()) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The text of the sections of a standard that comes with OS2compliance cannot be changed");
-		}
-		standardStructureService.changeText(templateSection, text);
 	}
 }

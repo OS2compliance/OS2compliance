@@ -30,6 +30,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.hamcrest.Matchers.hasItem;
 
 /**
  * Integration tests for {@link RiskThreatsApiController}
@@ -126,7 +127,7 @@ public class RiskThreatsApiControllerTest extends BaseIntegrationTest {
 	}
 
 	@Test
-	public void onlyTheThreatsThatAreSentAreChanged() throws Exception {
+	public void threatsThatAreLeftOutAreResetToUnanswered() throws Exception {
 		final int id = createAssessment("\"registered\": true");
 		flushAndClear();
 
@@ -144,8 +145,69 @@ public class RiskThreatsApiControllerTest extends BaseIntegrationTest {
 				.andDo(print()).andExpect(status().isOk())
 				.andExpect(jsonPath("$.threats[0].problem").value("Rettet"))
 				.andExpect(jsonPath("$.threats[0].probability").doesNotExist())
+				.andExpect(jsonPath("$.threats[1].problem").doesNotExist())
+				.andExpect(jsonPath("$.threats[1].probability").doesNotExist());
+	}
+
+	@Test
+	public void aSingleThreatCanBeReplacedWithoutTouchingTheOthers() throws Exception {
+		final int id = createAssessment("\"registered\": true");
+		flushAndClear();
+		putThreats(id, """
+            { "threats": [ { "catalogThreatIdentifier": "test-threat-1", "probability": 2, "problem": "Første" },
+                           { "catalogThreatIdentifier": "test-threat-2", "probability": 3, "problem": "Anden" } ] }
+            """);
+		flushAndClear();
+
+		putThreat(id, "catalog/test-threat-1", "{ \"problem\": \"Rettet\" }", 204);
+		flushAndClear();
+
+		mockMvc.perform(get(URL, id).header("ApiKey", "dummy"))
+				.andDo(print()).andExpect(status().isOk())
+				.andExpect(jsonPath("$.threats[0].problem").value("Rettet"))
+				.andExpect(jsonPath("$.threats[0].probability").doesNotExist())
 				.andExpect(jsonPath("$.threats[1].problem").value("Anden"))
 				.andExpect(jsonPath("$.threats[1].probability").value(3));
+	}
+
+	@Test
+	public void aCustomThreatCanBeReplacedThroughItsOwnResource() throws Exception {
+		final int id = createAssessment("\"registered\": true");
+		final String response = mockMvc.perform(post(ASSESSMENTS_URL + "/{id}/custom-threats", id)
+						.header("ApiKey", "dummy")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{ \"description\": \"Egen trussel\" }"))
+				.andExpect(status().isCreated())
+				.andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+		final int threatId = JsonPath.read(response, "$.id");
+		flushAndClear();
+
+		putThreat(id, "custom/" + threatId, "{ \"probability\": 2, \"problem\": \"Eget problem\" }", 204);
+		flushAndClear();
+
+		mockMvc.perform(get(URL, id).header("ApiKey", "dummy"))
+				.andDo(print()).andExpect(status().isOk())
+				.andExpect(jsonPath("$.threats[?(@.customThreatId == " + threatId + ")].problem").value(hasItem("Eget problem")))
+				.andExpect(jsonPath("$.threats[?(@.customThreatId == " + threatId + ")].probability").value(hasItem(2)));
+	}
+
+	@Test
+	public void theResourceOfASingleThreatRejectsWhatDoesNotFit() throws Exception {
+		final int id = createAssessment("\"registered\": true");
+		flushAndClear();
+
+		putThreat(id, "catalog/unknown", "{ }", 404);
+		putThreat(id, "catalog/other-threat-1", "{ }", 404);
+		putThreat(id, "custom/999999999", "{ }", 404);
+		putThreat(id, "catalog/test-threat-1", "{ \"catalogThreatIdentifier\": \"test-threat-2\" }", 400);
+		putThreat(id, "catalog/test-threat-1", "{ \"customThreatId\": 1 }", 400);
+		putThreat(id, "catalog/test-threat-1", "{ \"probability\": 9 }", 400);
+		putThreat(id, "catalog/test-threat-1", "{ \"catalogThreatIdentifier\": \"test-threat-1\", \"probability\": 2 }", 204);
+		mockMvc.perform(put(URL + "/catalog/test-threat-1", 999999999L)
+						.header("ApiKey", "dummy")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{ }"))
+				.andDo(print()).andExpect(status().isNotFound());
 	}
 
 	@Test
@@ -252,5 +314,13 @@ public class RiskThreatsApiControllerTest extends BaseIntegrationTest {
 	private void flushAndClear() {
 		entityManager.flush();
 		entityManager.clear();
+	}
+
+	private void putThreat(final int id, final String path, final String body, final int expected) throws Exception {
+		mockMvc.perform(put(URL + "/" + path, id)
+						.header("ApiKey", "dummy")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(body))
+				.andDo(print()).andExpect(status().is(expected));
 	}
 }

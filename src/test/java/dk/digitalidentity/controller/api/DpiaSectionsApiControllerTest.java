@@ -91,37 +91,113 @@ public class DpiaSectionsApiControllerTest extends BaseIntegrationTest {
 	}
 
 	@Test
-	public void sectionsThatAreLeftOutAreUnchangedAndAnEmptyResponseRemovesTheAnswer() throws Exception {
+	public void sectionsThatAreLeftOutAreDeselectedAndEmptied() throws Exception {
 		final DPIATemplateSection sectionA = createSection("test-section-a", "Første", 1000L, 1);
 		final DPIATemplateSection sectionB = createSection("test-section-b", "Anden", 1001L, 1);
 		final int dpiaId = createDpia();
 		flushAndClear();
 		final long questionA = sectionA.getDpiaTemplateQuestions().getFirst().getId();
+		final long questionB = sectionB.getDpiaTemplateQuestions().getFirst().getId();
 
 		putSections(dpiaId, """
-            { "sections": [ { "sectionId": %d, "selected": true, "answers": [ { "questionId": %d, "response": "Svar A" } ] } ] }
-            """.formatted(sectionA.getId(), questionA));
+            { "sections": [ { "sectionId": %d, "selected": true, "answers": [ { "questionId": %d, "response": "Svar A" } ] },
+                            { "sectionId": %d, "selected": true, "answers": [ { "questionId": %d, "response": "Svar B" } ] } ] }
+            """.formatted(sectionA.getId(), questionA, sectionB.getId(), questionB));
 		flushAndClear();
 		putSections(dpiaId, """
-            { "sections": [ { "sectionId": %d, "selected": true } ] }
-            """.formatted(sectionB.getId()));
-		flushAndClear();
-
-		mockMvc.perform(get(URL, dpiaId).header("ApiKey", "dummy"))
-				.andDo(print()).andExpect(status().isOk())
-				.andExpect(jsonPath(sectionPath(sectionA, "selected")).value(hasItem(true)))
-				.andExpect(jsonPath(sectionPath(sectionA, "answers[0].response")).value(hasItem(containsString("Svar A"))))
-				.andExpect(jsonPath(sectionPath(sectionB, "selected")).value(hasItem(true)));
-
-		putSections(dpiaId, """
-            { "sections": [ { "sectionId": %d, "answers": [ { "questionId": %d, "response": "" } ] } ] }
-            """.formatted(sectionA.getId(), questionA));
+            { "sections": [ { "sectionId": %d, "selected": true, "answers": [ { "questionId": %d, "response": "Svar B" } ] } ] }
+            """.formatted(sectionB.getId(), questionB));
 		flushAndClear();
 
 		mockMvc.perform(get(URL, dpiaId).header("ApiKey", "dummy"))
 				.andDo(print()).andExpect(status().isOk())
-				.andExpect(jsonPath(sectionPath(sectionA, "selected")).value(hasItem(true)))
-				.andExpect(jsonPath(sectionPath(sectionA, "answers[0].response")).isEmpty());
+				.andExpect(jsonPath(sectionPath(sectionA, "selected")).value(hasItem(false)))
+				.andExpect(jsonPath(sectionPath(sectionA, "answers[0].response")).isEmpty())
+				.andExpect(jsonPath(sectionPath(sectionB, "selected")).value(hasItem(true)))
+				.andExpect(jsonPath(sectionPath(sectionB, "answers[0].response")).value(hasItem(containsString("Svar B"))));
+	}
+
+	@Test
+	public void answersThatAreLeftOutAreEmptiedAndAnEmptyResponseRemovesTheAnswer() throws Exception {
+		// Three questions where the last one is deleted, so two are active
+		final DPIATemplateSection section = createSection("test-section-a", "Indledning", 1000L, 3);
+		final int dpiaId = createDpia();
+		flushAndClear();
+		final long first = section.getDpiaTemplateQuestions().get(0).getId();
+		final long second = section.getDpiaTemplateQuestions().get(1).getId();
+
+		putSections(dpiaId, """
+            { "sections": [ { "sectionId": %d, "selected": true, "answers": [ { "questionId": %d, "response": "Svar 1" }, { "questionId": %d, "response": "Svar 2" } ] } ] }
+            """.formatted(section.getId(), first, second));
+		flushAndClear();
+		putSections(dpiaId, """
+            { "sections": [ { "sectionId": %d, "selected": true, "answers": [ { "questionId": %d, "response": "Nyt svar 1" } ] } ] }
+            """.formatted(section.getId(), first));
+		flushAndClear();
+
+		mockMvc.perform(get(URL, dpiaId).header("ApiKey", "dummy"))
+				.andDo(print()).andExpect(status().isOk())
+				.andExpect(jsonPath(sectionPath(section, "answers[0].response")).value(hasItem(containsString("Nyt svar 1"))))
+				.andExpect(jsonPath(sectionPath(section, "answers[1].response")).isEmpty());
+
+		putSections(dpiaId, """
+            { "sections": [ { "sectionId": %d, "selected": true, "answers": [ { "questionId": %d, "response": "" } ] } ] }
+            """.formatted(section.getId(), first));
+		flushAndClear();
+		mockMvc.perform(get(URL, dpiaId).header("ApiKey", "dummy"))
+				.andDo(print()).andExpect(status().isOk())
+				.andExpect(jsonPath(sectionPath(section, "answers[0].response")).isEmpty());
+	}
+
+	@Test
+	public void aSingleSectionCanBeReadAndReplacedWithoutTouchingTheOthers() throws Exception {
+		final DPIATemplateSection sectionA = createSection("test-section-a", "Første", 1000L, 1);
+		final DPIATemplateSection sectionB = createSection("test-section-b", "Anden", 1001L, 1);
+		final int dpiaId = createDpia();
+		flushAndClear();
+		final long questionA = sectionA.getDpiaTemplateQuestions().getFirst().getId();
+		final long questionB = sectionB.getDpiaTemplateQuestions().getFirst().getId();
+		putSections(dpiaId, """
+            { "sections": [ { "sectionId": %d, "selected": true, "answers": [ { "questionId": %d, "response": "Svar A" } ] },
+                            { "sectionId": %d, "selected": true, "answers": [ { "questionId": %d, "response": "Svar B" } ] } ] }
+            """.formatted(sectionA.getId(), questionA, sectionB.getId(), questionB));
+		flushAndClear();
+
+		mockMvc.perform(get(URL + "/{sectionId}", dpiaId, sectionA.getId()).header("ApiKey", "dummy"))
+				.andDo(print()).andExpect(status().isOk())
+				.andExpect(jsonPath("$.sectionId").value(sectionA.getId()))
+				.andExpect(jsonPath("$.selected").value(true))
+				.andExpect(jsonPath("$.answers[0].response", containsString("Svar A")));
+
+		putSection(dpiaId, sectionA.getId(), "{ \"selected\": false }", 204);
+		flushAndClear();
+
+		mockMvc.perform(get(URL, dpiaId).header("ApiKey", "dummy"))
+				.andDo(print()).andExpect(status().isOk())
+				.andExpect(jsonPath(sectionPath(sectionA, "selected")).value(hasItem(false)))
+				.andExpect(jsonPath(sectionPath(sectionA, "answers[0].response")).isEmpty())
+				.andExpect(jsonPath(sectionPath(sectionB, "selected")).value(hasItem(true)))
+				.andExpect(jsonPath(sectionPath(sectionB, "answers[0].response")).value(hasItem(containsString("Svar B"))));
+	}
+
+	@Test
+	public void theResourceOfASingleSectionRejectsWhatDoesNotFit() throws Exception {
+		final DPIATemplateSection section = createSection("test-section-a", "Første", 1000L, 1);
+		final DPIATemplateSection other = createSection("test-section-b", "Anden", 1001L, 1);
+		final int dpiaId = createDpia();
+		flushAndClear();
+
+		putSection(dpiaId, 999999999L, "{ \"selected\": true }", 404);
+		putSection(dpiaId, section.getId(), "{ \"sectionId\": %d, \"selected\": true }".formatted(other.getId()), 400);
+		putSection(dpiaId, section.getId(), "{ }", 400);
+		putSection(dpiaId, section.getId(), "{ \"selected\": true, \"answers\": [ { \"questionId\": 999999999 } ] }", 400);
+		mockMvc.perform(get(URL + "/{sectionId}", dpiaId, 999999999L).header("ApiKey", "dummy"))
+				.andDo(print()).andExpect(status().isNotFound());
+		mockMvc.perform(put(URL + "/{sectionId}", 999999999L, section.getId())
+						.header("ApiKey", "dummy")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{ \"selected\": true }"))
+				.andDo(print()).andExpect(status().isNotFound());
 	}
 
 	@Test
@@ -134,12 +210,15 @@ public class DpiaSectionsApiControllerTest extends BaseIntegrationTest {
 		final long deletedQuestion = section.getDpiaTemplateQuestions().getLast().getId();
 		final long questionOfOtherSection = other.getDpiaTemplateQuestions().getFirst().getId();
 
-		assertUpdateIsRejected(dpiaId, "{ \"sections\": [ { \"sectionId\": 999999999 } ] }");
-		assertUpdateIsRejected(dpiaId, "{ \"sections\": [ { \"sectionId\": %d }, { \"sectionId\": %d } ] }".formatted(section.getId(), section.getId()));
-		assertUpdateIsRejected(dpiaId, "{ \"sections\": [ { \"sectionId\": %d, \"answers\": [ { \"questionId\": 999999999 } ] } ] }".formatted(section.getId()));
-		assertUpdateIsRejected(dpiaId, "{ \"sections\": [ { \"sectionId\": %d, \"answers\": [ { \"questionId\": %d } ] } ] }".formatted(section.getId(), deletedQuestion));
-		assertUpdateIsRejected(dpiaId, "{ \"sections\": [ { \"sectionId\": %d, \"answers\": [ { \"questionId\": %d } ] } ] }".formatted(section.getId(), questionOfOtherSection));
-		assertUpdateIsRejected(dpiaId, "{ \"sections\": [ { \"sectionId\": %d, \"answers\": [ { \"questionId\": %d }, { \"questionId\": %d } ] } ] }".formatted(section.getId(), question, question));
+		assertUpdateIsRejected(dpiaId, "{ \"sections\": [ { \"sectionId\": 999999999, \"selected\": true } ] }");
+		assertUpdateIsRejected(dpiaId, "{ \"sections\": [ { \"sectionId\": %d, \"selected\": true }, { \"sectionId\": %d, \"selected\": true } ] }".formatted(section.getId(), section.getId()));
+		assertUpdateIsRejected(dpiaId, "{ \"sections\": [ { \"sectionId\": %d, \"selected\": true, \"answers\": [ { \"questionId\": 999999999 } ] } ] }".formatted(section.getId()));
+		assertUpdateIsRejected(dpiaId, "{ \"sections\": [ { \"sectionId\": %d, \"selected\": true, \"answers\": [ { \"questionId\": %d } ] } ] }".formatted(section.getId(), deletedQuestion));
+		assertUpdateIsRejected(dpiaId, "{ \"sections\": [ { \"sectionId\": %d, \"selected\": true, \"answers\": [ { \"questionId\": %d } ] } ] }".formatted(section.getId(), questionOfOtherSection));
+		assertUpdateIsRejected(dpiaId, "{ \"sections\": [ { \"sectionId\": %d, \"selected\": true, \"answers\": [ { \"questionId\": %d }, { \"questionId\": %d } ] } ] }".formatted(section.getId(), question, question));
+		// selected and sectionId are required
+		assertUpdateIsRejected(dpiaId, "{ \"sections\": [ { \"sectionId\": %d } ] }".formatted(section.getId()));
+		assertUpdateIsRejected(dpiaId, "{ \"sections\": [ { \"selected\": true } ] }");
 	}
 
 	@Test
@@ -221,5 +300,13 @@ public class DpiaSectionsApiControllerTest extends BaseIntegrationTest {
 	private void flushAndClear() {
 		entityManager.flush();
 		entityManager.clear();
+	}
+
+	private void putSection(final int dpiaId, final long sectionId, final String body, final int expected) throws Exception {
+		mockMvc.perform(put(URL + "/{sectionId}", dpiaId, sectionId)
+						.header("ApiKey", "dummy")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(body))
+				.andDo(print()).andExpect(status().is(expected));
 	}
 }
