@@ -20,6 +20,7 @@ import dk.digitalidentity.security.annotations.sections.RequireStandard;
 import dk.digitalidentity.service.RelationService;
 import dk.digitalidentity.service.StandardSectionService;
 import dk.digitalidentity.service.StandardStructureService;
+import dk.digitalidentity.service.StandardStructureService;
 import dk.digitalidentity.service.StandardsService;
 import dk.digitalidentity.service.SupportingStandardService;
 import jakarta.validation.Valid;
@@ -366,7 +367,7 @@ public class StandardController {
 			standardStructureService.updateGroup(template, header, standardTemplateSection.getSection(), standardTemplateSection.getDescription());
 		} catch (final StandardStructureException e) {
 			result.rejectValue("section", "section.duplicate", groupNumberMessage(e));
-			redirectAttributes.addFlashAttribute("headerModalError", result.getFieldErrors("section"));
+			redirectAttributes.addFlashAttribute("headerModalError", "Du skal angive et unikt sektionsnummer");
 			return "redirect:/standards/supporting/" + id;
 		}
 		if (descriptionChanged) {
@@ -404,7 +405,7 @@ public class StandardController {
 			standardStructureService.createGroup(template, standardTemplateSection.getSection(), standardTemplateSection.getDescription());
 		} catch (final StandardStructureException e) {
 			result.rejectValue("section", "section.duplicate", groupNumberMessage(e));
-			redirectAttributes.addFlashAttribute("headerModalError", result.getFieldErrors("section"));
+			redirectAttributes.addFlashAttribute("headerModalError", "Du skal angive et unikt sektionsnummer");
 			return "redirect:/standards/supporting/" + id;
 		}
 
