@@ -3,6 +3,7 @@ package dk.digitalidentity.model.entity;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import dk.digitalidentity.model.entity.enums.ColorStatus;
 import jakarta.persistence.Column;
+import jakarta.validation.constraints.Size;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -34,8 +35,10 @@ public class AssetOversight {
 	private ChoiceValue supervisionModel;
     @Column
     private String conclusion;
+    @Size(max = 1024)
     @Column
     private String dbsLink;
+    @Size(max = 1024)
     @Column
     private String internalDocumentationLink;
     @Column

@@ -3,12 +3,14 @@
            th:name="${prefix} + '[' + ${index} + '].name'"
            th:value="${link?.name}"
            placeholder="Navn (valgfrit)"
+           maxlength="255"
            class="form-control editField">
     <div class="input-group">
         <input type="text"
                th:name="${prefix} + '[' + ${index} + '].url'"
                th:value="${link?.url}"
                placeholder="URL"
+               maxlength="2048"
                class="form-control editField">
         <button type="button" class="btn btn-danger editField removeLinkBtn" style="z-index: auto;">-</button>
     </div>

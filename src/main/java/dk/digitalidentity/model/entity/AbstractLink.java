@@ -2,6 +2,7 @@ package dk.digitalidentity.model.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.MappedSuperclass;
+import jakarta.validation.constraints.Size;
 import lombok.Getter;
 
 /**
@@ -12,21 +13,25 @@ import lombok.Getter;
 @Getter
 public abstract class AbstractLink {
 
-	@Column(nullable = false)
+	// column sizes: url VARCHAR(2048), name VARCHAR(255)
+	@Size(max = 2048)
+	@Column(nullable = false, length = 2048)
 	private String url;
 
+	@Size(max = 255)
 	@Column
 	private String name;
 
 	/**
-	 * Adds https:// if the link has no scheme. An empty link becomes null. Also used by entities that hold a plain
+	 * Trims the link and adds https:// if it has no scheme. A blank link becomes null. Also used by entities that hold a plain
 	 * link field instead of extending this class, so the rule exists in one place only.
 	 */
 	public static String withScheme(final String link) {
-		if (link == null || link.isEmpty()) {
+		if (link == null || link.isBlank()) {
 			return null;
 		}
-		return link.contains("://") ? link : "https://" + link;
+		final String trimmed = link.trim();
+		return trimmed.contains("://") ? trimmed : "https://" + trimmed;
 	}
 
 	public void setUrl(final String url) {
