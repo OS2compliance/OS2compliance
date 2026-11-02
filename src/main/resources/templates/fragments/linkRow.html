@@ -1,0 +1,15 @@
+<div th:fragment="linkRow(link, index, prefix)" class="mb-3">
+    <input type="text"
+           th:name="${prefix} + '[' + ${index} + '].name'"
+           th:value="${link?.name}"
+           placeholder="Navn (valgfrit)"
+           class="form-control editField">
+    <div class="input-group">
+        <input type="text"
+               th:name="${prefix} + '[' + ${index} + '].url'"
+               th:value="${link?.url}"
+               placeholder="URL"
+               class="form-control editField">
+        <button type="button" class="btn btn-danger editField removeLinkBtn" style="z-index: auto;">-</button>
+    </div>
+</div>
