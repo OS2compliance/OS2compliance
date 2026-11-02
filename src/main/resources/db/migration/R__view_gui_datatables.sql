@@ -1,6 +1,3 @@
--- Views gemmer forbindelsens collation for udtryk som GROUP_CONCAT
-SET NAMES utf8mb4 COLLATE utf8mb4_danish_ci;
-
 CREATE OR REPLACE VIEW view_gridjs_suppliers AS
 SELECT s.id,
        TRIM(s.name)                                                         AS name,
@@ -362,6 +359,14 @@ SELECT a.id,
            )                                                                as criticality_order,
        a.socially_critical,
        a.ai_status,
+       ai_assessment.ai_risk_factor,
+       (CASE
+            WHEN ai_assessment.ai_risk_factor = 'MINIMAL' THEN 1
+            WHEN ai_assessment.ai_risk_factor = 'LIMITED' THEN 2
+            WHEN ai_assessment.ai_risk_factor = 'HIGH' THEN 3
+            WHEN ai_assessment.ai_risk_factor = 'PROHIBITED' THEN 4
+           END
+           )                                                                as ai_risk_factor_order,
        a.contract_date,
        a.contract_termination,
        a.termination_notice,
@@ -406,6 +411,7 @@ SELECT a.id,
            )                                                                as tia_status_order
 FROM assets a
          LEFT JOIN suppliers s on s.id = a.supplier_id
+         LEFT JOIN ai_assessment ON ai_assessment.asset_id = a.id AND a.ai_status = 'YES'
          LEFT JOIN properties ON properties.entity_id = a.id and properties.prop_key = 'kitos_uuid'
          LEFT JOIN properties old_kitos_prop ON old_kitos_prop.entity_id = a.id AND old_kitos_prop.prop_key = 'old_kitos_usage_uuid'
          -- ranked in one pass; a correlated newest-row lookup per asset cannot use the relation indexes
@@ -737,8 +743,7 @@ FROM (SELECT u.uuid,
                LEFT JOIN assets_responsible_users_mapping ar ON u.uuid = ar.user_uuid
                LEFT JOIN assets a ON ar.asset_id = a.id and deleted = 0) AS combined_ids
 GROUP BY uuid, name, user_id, email, active
-HAVING responsible_relatable_ids IS NOT NULL
-   AND responsible_relatable_ids <> '';
+HAVING responsible_relatable_ids IS NOT NULL;
 
 CREATE OR REPLACE VIEW view_gridjs_dbs_assets AS
 SELECT a.id,
