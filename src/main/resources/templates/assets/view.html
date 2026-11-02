@@ -274,19 +274,9 @@
 
                                                     <!-- edit mode -->
                                                     <div id="productLinksEditContainer" hidden>
-                                                        <div th:each="link, iterStat : *{productLinks}" class="input-group mb-2">
-                                                            <input type="text"
-                                                                   th:name="'productLinks[' + ${iterStat.index} + '].name'"
-                                                                   th:value="${link.name}"
-                                                                   placeholder="Navn (valgfrit)"
-                                                                   class="form-control editField">
-                                                            <input type="text"
-                                                                   th:name="'productLinks[' + ${iterStat.index} + '].url'"
-                                                                   th:value="${link.url}"
-                                                                   placeholder="URL"
-                                                                   class="form-control editField">
-                                                            <button type="button" class="btn btn-danger editField" onclick="assetDetailsService.removeProductLink(this)">-</button>
-                                                        </div>
+                                                        <th:block th:each="link, iterStat : *{productLinks}">
+                                                            <th:block th:replace="~{fragments/linkRow :: linkRow(${link}, ${iterStat.index}, 'productLinks')}"></th:block>
+                                                        </th:block>
                                                     </div>
 
                                                     <button id="addProductLinkBtn" class="btn btn-secondary editField" type="button"

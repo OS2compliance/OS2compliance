@@ -156,6 +156,12 @@ public class AssetsController {
 		return "assets/index";
 	}
 
+	@RequireReadOwnerOnly
+	@GetMapping("link-row")
+	public String linkRow() {
+		return "fragments/linkRow :: linkRow(link=null, index=0, prefix='productLinks')";
+	}
+
 	@RequireUpdateOwnerOnly
 	@GetMapping("form")
 	public String form(final Model model, @RequestParam(name = "id", required = false) final Long id) {

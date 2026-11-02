@@ -7,6 +7,14 @@ window.createTaskService = createTaskService;
 window.taskLinkService = taskLinkService;
 window.subTaskLinkService = subTaskLinkService;
 
+// the remove button comes from the shared link row fragment (fragments/linkRow), so it is handled here
+document.addEventListener('click', (e) => {
+    const btn = e.target.closest('#linksEditContainer .removeLinkBtn');
+    if (btn) {
+        taskLinkService.removeLink(btn);
+    }
+});
+
 document.addEventListener('DOMContentLoaded', (e) => {
     // Find create task button ( if it exists) and add event listener
     const createTaskButton = document.getElementById('createTaskButton');
@@ -189,7 +197,6 @@ function SubTaskLinkService() {
 function TaskLinkService() {
     this.addLink = function() {
         const container = document.getElementById("linksEditContainer");
-        // the row markup comes from the server (tasks/fragments/linkRow), the same fragment the existing rows use
         fetch("/tasks/link-row")
             .then(response => {
                 if (!response.ok) {
@@ -205,7 +212,6 @@ function TaskLinkService() {
     }
 
     this.removeLink = function(btn) {
-        // the button sits inside an input-group, so remove the whole link row (name + url)
         const div = btn.closest("#linksEditContainer > div");
         div.remove();
         taskLinkService.reindexLinks();

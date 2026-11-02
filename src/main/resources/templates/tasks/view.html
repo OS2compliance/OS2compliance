@@ -196,7 +196,7 @@
                                         <!-- edit mode -->
                                         <div id="linksEditContainer" hidden>
                                             <th:block th:each="link, iterStat : *{links}">
-                                                <th:block th:replace="~{tasks/fragments/linkRow :: linkRow(${link}, ${iterStat.index})}"></th:block>
+                                                <th:block th:replace="~{fragments/linkRow :: linkRow(${link}, ${iterStat.index}, 'links')}"></th:block>
                                             </th:block>
                                         </div>
 

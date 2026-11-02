@@ -143,6 +143,7 @@ function AssetDetailsService() {
     ]);
 
     this.init = function() {
+        this.initProductLinks();
         this.updateRiskAssessmentBadge();
         this.updateTiaBadge();
         this.setTreatAssessmentVisibility(!asset.threatAssessmentOptOut);
@@ -217,41 +218,36 @@ function AssetDetailsService() {
         }
     }
 
+    this.initProductLinks = function() {
+        const container = document.getElementById("productLinksEditContainer");
+        if (container) {
+            container.addEventListener("click", (e) => {
+                const btn = e.target.closest(".removeLinkBtn");
+                if (btn) {
+                    this.removeProductLink(btn);
+                }
+            });
+        }
+    }
+
     this.addProductLink = function() {
         const container = document.getElementById("productLinksEditContainer");
-        const index = container.children.length;
-
-        const div = document.createElement("div");
-        div.className = "input-group mb-2";
-
-        const nameInput = document.createElement("input");
-        nameInput.type = "text";
-        nameInput.name = `productLinks[${index}].name`;
-        nameInput.className = "form-control editField";
-        nameInput.placeholder = "Navn (valgfrit)";
-
-        const urlInput = document.createElement("input");
-        urlInput.type = "text";
-        urlInput.name = `productLinks[${index}].url`;
-        urlInput.className = "form-control editField";
-        urlInput.placeholder = "URL";
-
-        const removeBtn = document.createElement("button");
-        removeBtn.type = "button";
-        removeBtn.className = "btn btn-danger editField";
-        removeBtn.textContent = "-";
-        removeBtn.addEventListener("click", function () {
-            assetDetailsService.removeProductLink(removeBtn);
-        });
-
-        div.appendChild(nameInput);
-        div.appendChild(urlInput);
-        div.appendChild(removeBtn);
-        container.appendChild(div);
+        fetch("/assets/link-row")
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error("Kunne ikke tilføje link");
+                }
+                return response.text();
+            })
+            .then(html => {
+                container.insertAdjacentHTML("beforeend", html);
+                assetDetailsService.reindexProductLinks();
+            })
+            .catch(error => { toastService.error(error); console.error(error); });
     }
 
     this.removeProductLink = function(btn) {
-        const div = btn.parentNode;
+        const div = btn.closest("#productLinksEditContainer > div");
         div.remove();
         assetDetailsService.reindexProductLinks();
     }

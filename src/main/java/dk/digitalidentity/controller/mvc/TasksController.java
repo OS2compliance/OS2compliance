@@ -145,14 +145,10 @@ public class TasksController {
         return "tasks/form";
     }
 
-    /**
-     * An empty link row for the task link editor. The row is renumbered client side (TaskLinkService.reindexLinks),
-     * so the index here is only a placeholder.
-     */
     @RequireReadOwnerOnly
     @GetMapping("link-row")
     public String linkRow() {
-        return "tasks/fragments/linkRow :: linkRow(link=null, index=0)";
+        return "fragments/linkRow :: linkRow(link=null, index=0, prefix='links')";
     }
 
     @RequireCreateOwnerOnly
