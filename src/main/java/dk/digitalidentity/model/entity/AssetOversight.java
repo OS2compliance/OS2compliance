@@ -51,4 +51,19 @@ public class AssetOversight {
     private LocalDate newInspectionDate;
     @Column(name = "localized_enums")
     private String localizedEnums;
+
+    public void setDbsLink(final String dbsLink) {
+        this.dbsLink = withScheme(dbsLink);
+    }
+
+    public void setInternalDocumentationLink(final String internalDocumentationLink) {
+        this.internalDocumentationLink = withScheme(internalDocumentationLink);
+    }
+
+    private static String withScheme(final String link) {
+        if (link == null || link.isEmpty()) {
+            return null;
+        }
+        return link.contains("://") ? link : "https://" + link;
+    }
 }

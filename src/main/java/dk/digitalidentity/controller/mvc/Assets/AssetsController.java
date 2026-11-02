@@ -119,8 +119,6 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import static dk.digitalidentity.integration.kitos.KitosConstants.*;
-import static dk.digitalidentity.util.LinkHelper.linkify;
-import static dk.digitalidentity.util.LinkHelper.normalizeName;
 
 @SuppressWarnings("ClassEscapesDefinedScope")
 @Slf4j
@@ -627,7 +625,6 @@ public class AssetsController {
 			for (AssetProductLink link : asset.getProductLinks()) {
 				if (link.getUrl() != null && !link.getUrl().isBlank()) {
 					link.setAsset(existingAsset);
-					link.setName(normalizeName(link.getName()));
 					existingAsset.getProductLinks().add(link);
 				}
 			}
@@ -808,8 +805,8 @@ public class AssetsController {
 				oversight.get().setSupervisionModel(supervisionModel);
 				oversight.get().setConclusion(dto.conclusion);
 				oversight.get().setStatus(dto.status);
-				oversight.get().setDbsLink(linkify(dto.dbsLink));
-				oversight.get().setInternalDocumentationLink(linkify(dto.internalDocumentationLink));
+				oversight.get().setDbsLink(dto.dbsLink);
+				oversight.get().setInternalDocumentationLink(dto.internalDocumentationLink);
 
 				if (dto.newInspectionDate == null) {
 					asset.setNextInspectionDate(assetService.getNextInspectionByInterval(asset, oversight.get().getCreationDate()));
@@ -830,8 +827,8 @@ public class AssetsController {
 				newOversight.setResponsibleUser(dto.responsibleUser);
 				newOversight.setStatus(dto.status);
 				newOversight.setSupervisionModel(supervisionModel);
-				newOversight.setDbsLink(linkify(dto.dbsLink));
-				newOversight.setInternalDocumentationLink(linkify(dto.internalDocumentationLink));
+				newOversight.setDbsLink(dto.dbsLink);
+				newOversight.setInternalDocumentationLink(dto.internalDocumentationLink);
 
 				if (dto.newInspectionDate == null) {
 					asset.setNextInspectionDate(assetService.getNextInspectionByInterval(asset, newOversight.getCreationDate()));

@@ -59,8 +59,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import static dk.digitalidentity.util.LinkHelper.linkify;
-import static dk.digitalidentity.util.LinkHelper.normalizeName;
 import static dk.digitalidentity.util.NullSafe.nullSafe;
 import static java.time.temporal.ChronoUnit.DAYS;
 
@@ -147,6 +145,16 @@ public class TasksController {
         return "tasks/form";
     }
 
+    /**
+     * An empty link row for the task link editor. The row is renumbered client side (TaskLinkService.reindexLinks),
+     * so the index here is only a placeholder.
+     */
+    @RequireReadOwnerOnly
+    @GetMapping("link-row")
+    public String linkRow() {
+        return "tasks/fragments/linkRow :: linkRow(link=null, index=0)";
+    }
+
     @RequireCreateOwnerOnly
     @Transactional
     @PostMapping("create")
@@ -157,7 +165,7 @@ public class TasksController {
                            @RequestParam(name = "riskCatalogIdentifier", required = false) final String riskCatalogIdentifier) {
 		List<TaskLink> links = new ArrayList<>();
 		for (TaskLink link : task.getLinks()) {
-			links.add(new TaskLink(null, linkify(link.getUrl()), normalizeName(link.getName()), task));
+			links.add(new TaskLink(null, link.getUrl(), link.getName(), task));
 		}
 		defaultAndValidateStartDate(task);
 		List<SubTask> subTasks = new ArrayList<>();
@@ -224,11 +232,8 @@ public class TasksController {
 		existingTask.getLinks().clear();
 		for (TaskLink link : task.getLinks()) {
 			if (link.getUrl() != null && !link.getUrl().isBlank()) {
-				final String url = linkify(link.getUrl());
 				link.setTask(existingTask);
-				link.setUrl(url);
-				link.setName(normalizeName(link.getName()));
-				link.setDocumentGenerated(documentGeneratedUrls.contains(url));
+				link.setDocumentGenerated(documentGeneratedUrls.contains(link.getUrl()));
 				existingTask.getLinks().add(link);
 			}
 		}

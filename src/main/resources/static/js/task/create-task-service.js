@@ -189,39 +189,19 @@ function SubTaskLinkService() {
 function TaskLinkService() {
     this.addLink = function() {
         const container = document.getElementById("linksEditContainer");
-        const index = container.children.length;
-
-        const div = document.createElement("div");
-        div.className = "mb-3";
-
-        const nameInput = document.createElement("input");
-        nameInput.type = "text";
-        nameInput.name = `links[${index}].name`;
-        nameInput.className = "form-control editField";
-        nameInput.placeholder = "Navn (valgfrit)";
-
-        const urlInput = document.createElement("input");
-        urlInput.type = "text";
-        urlInput.name = `links[${index}].url`;
-        urlInput.className = "form-control editField";
-        urlInput.placeholder = "URL";
-
-        const removeBtn = document.createElement("button");
-        removeBtn.type = "button";
-        removeBtn.className = "btn btn-danger editField";
-        removeBtn.textContent = "-";
-        removeBtn.addEventListener("click", function () {
-            taskLinkService.removeLink(removeBtn);
-        });
-
-        const urlGroup = document.createElement("div");
-        urlGroup.className = "input-group";
-        urlGroup.appendChild(urlInput);
-        urlGroup.appendChild(removeBtn);
-
-        div.appendChild(nameInput);
-        div.appendChild(urlGroup);
-        container.appendChild(div);
+        // the row markup comes from the server (tasks/fragments/linkRow), the same fragment the existing rows use
+        fetch("/tasks/link-row")
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error("Kunne ikke tilføje link");
+                }
+                return response.text();
+            })
+            .then(html => {
+                container.insertAdjacentHTML("beforeend", html);
+                taskLinkService.reindexLinks();
+            })
+            .catch(error => { toastService.error(error); console.error(error); });
     }
 
     this.removeLink = function(btn) {

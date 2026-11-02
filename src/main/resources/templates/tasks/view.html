@@ -195,19 +195,9 @@
 
                                         <!-- edit mode -->
                                         <div id="linksEditContainer" hidden>
-                                            <div th:each="link, iterStat : *{links}" class="input-group mb-2">
-                                                <input type="text"
-                                                       th:name="'links[' + ${iterStat.index} + '].name'"
-                                                       th:value="${link.name}"
-                                                       placeholder="Navn (valgfrit)"
-                                                       class="form-control editField">
-                                                <input type="text"
-                                                       th:name="'links[' + ${iterStat.index} + '].url'"
-                                                       th:value="${link.url}"
-                                                       placeholder="URL"
-                                                       class="form-control editField">
-                                                <button type="button" class="btn btn-danger editField" onclick="taskLinkService.removeLink(this)">-</button>
-                                            </div>
+                                            <th:block th:each="link, iterStat : *{links}">
+                                                <th:block th:replace="~{tasks/fragments/linkRow :: linkRow(${link}, ${iterStat.index})}"></th:block>
+                                            </th:block>
                                         </div>
 
                                         <button id="addLinkBtn" class="btn btn-secondary editField" type="button"
