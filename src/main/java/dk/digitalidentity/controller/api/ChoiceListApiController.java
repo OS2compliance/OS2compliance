@@ -106,7 +106,7 @@ public class ChoiceListApiController {
 		return toEO(choiceService.createValue(list, valueIdentifier, valueEO.getCaption(), valueEO.getDescription()));
 	}
 
-	@Operation(summary = "Update a value of a choice list", description = "Replaces the caption and the description, so a description that is left out is cleared. Only editable values in customizable lists can be changed. The identifier cannot be changed, so it is either left out or the same as before.")
+	@Operation(summary = "Update a value of a choice list", description = "Replaces the caption and the description, so a description that is left out is cleared. Every value in a customizable list can be changed, also the ones that come with OS2compliance, like on the admin page. The identifier cannot be changed, so it is either left out or the same as before.")
 	@ApiResponses(value = {
 			@ApiResponse(responseCode = "204", description = "No content", content = @Content(mediaType = "application/json", schema = @Schema())),
 			@ApiResponse(responseCode = "400", description = "Invalid request, or the value cannot be changed", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorEO.class))),

@@ -5,6 +5,7 @@ import dk.digitalidentity.exception.DpiaTemplateException;
 import dk.digitalidentity.exception.StandardStructureException;
 import dk.digitalidentity.exception.TaskCompletionException;
 import dk.digitalidentity.exception.TaskUpdateException;
+import dk.digitalidentity.exception.ThreatInUseException;
 import dk.digitalidentity.exception.ThreatNotFoundException;
 import dk.digitalidentity.model.api.ErrorEO;
 import dk.digitalidentity.model.entity.enums.ThreatDatabaseType;
@@ -106,11 +107,17 @@ public class ApiExceptionHandler {
 		};
 		final String message = switch (e.getReason()) {
 			case LIST_NOT_CUSTOMIZABLE -> "The choice list is not customizable";
-			case VALUE_NOT_EDITABLE -> "The value comes with OS2compliance and cannot be changed or deleted";
+			case VALUE_NOT_EDITABLE -> "The value comes with OS2compliance and cannot be deleted";
 			case DUPLICATE_IDENTIFIER -> "A value with the identifier '" + e.getDetail() + "' already exists";
 			case IN_USE -> "The value is in use and cannot be deleted";
 		};
 		return ResponseEntity.status(status).body(errorEO(status.value(), message, request));
+	}
+
+	@ExceptionHandler(ThreatInUseException.class)
+	public ResponseEntity<ErrorEO> handleThreatInUseException(final ThreatInUseException e, final HttpServletRequest request) {
+		return ResponseEntity.status(HttpStatus.CONFLICT)
+				.body(errorEO(HttpStatus.CONFLICT.value(), "The threat has been answered in a risk assessment and cannot be deleted", request));
 	}
 
     private static ErrorEO errorEO(final int status, final String message, final HttpServletRequest request) {

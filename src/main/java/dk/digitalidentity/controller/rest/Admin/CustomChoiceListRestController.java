@@ -144,7 +144,7 @@ public class CustomChoiceListRestController {
 	private static String message(final ChoiceValueException e) {
 		return switch (e.getReason()) {
 			case LIST_NOT_CUSTOMIZABLE -> "Listen kan ikke tilpasses";
-			case VALUE_NOT_EDITABLE -> "Værdien kommer med OS2compliance og kan ikke ændres eller slettes";
+			case VALUE_NOT_EDITABLE -> "Værdien kommer med OS2compliance og kan ikke slettes";
 			case DUPLICATE_IDENTIFIER -> "Der findes allerede en værdi med samme identifier";
 			case IN_USE -> "Værdien er i brug og kan ikke slettes";
 		};

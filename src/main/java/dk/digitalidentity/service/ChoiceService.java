@@ -145,12 +145,12 @@ public class ChoiceService {
 	}
 
 	/**
-	 * Only values that were made by users can be changed, and not the ones that come with OS2compliance.
+	 * Every value of a list that can be customized can be renamed, also the ones that come with OS2compliance, which is what
+	 * the admin page allows. Only values users have made can be deleted.
 	 */
 	@Transactional
 	public void updateValue(final ChoiceList list, final ChoiceValue value, final String caption, final String description) {
 		requireCustomizable(list);
-		requireEditable(value);
 		value.setCaption(caption);
 		value.setDescription(description);
 		choiceValueDao.save(value);

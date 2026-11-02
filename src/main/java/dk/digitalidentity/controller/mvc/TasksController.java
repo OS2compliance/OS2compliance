@@ -155,7 +155,7 @@ public class TasksController {
 			@RequestParam(name = "riskCatalogIdentifier", required = false) final String riskCatalogIdentifier) {
 		final Task savedTask;
 		try {
-			savedTask = taskService.createTask(task.getTaskType(), toInput(task));
+			savedTask = taskService.createTask(task.getTaskType(), toInput(task, true));
 		} catch (final TaskUpdateException e) {
 			throw toBadRequest(e);
 		}
@@ -185,7 +185,7 @@ public class TasksController {
 		}
 
 		try {
-			taskService.updateTask(existingTask, toInput(task));
+			taskService.updateTask(existingTask, toInput(task, false));
 		} catch (final TaskUpdateException e) {
 			throw toBadRequest(e);
 		}
@@ -193,13 +193,15 @@ public class TasksController {
 		return showIndex ? "redirect:/tasks" : "redirect:/tasks/" + existingTask.getId();
 	}
 
-	private TaskInput toInput(final Task form) {
+	private TaskInput toInput(final Task form, final boolean includeTags) {
 		return new TaskInput(form.getName(), form.getResponsibleUsers(), form.getResponsibleOu(), form.getDepartment(),
 				form.getStartDate(), form.getNextDeadline(), form.getRepetition(), form.getTaskDescriptionTemplate(),
 				form.getOwnDescription(), form.getNotifyResponsible(), form.getIncludeInReport(), form.getInProgress(),
 				form.getNote(), form.getNotificationReminders(),
 				form.getLinks().stream().map(TaskLink::getUrl).toList(),
-				form.getSubTasks().stream().map(subTask -> new TaskInput.SubTaskInput(subTask.getName(), subTask.isCompleted())).toList());
+				form.getSubTasks().stream().map(subTask -> new TaskInput.SubTaskInput(subTask.getName(), subTask.isCompleted())).toList(),
+				// The edit form leaves the tags alone, they are changed on their own
+				includeTags ? form.getTags() : null);
 	}
 
 	private ResponseStatusException toBadRequest(final TaskUpdateException e) {

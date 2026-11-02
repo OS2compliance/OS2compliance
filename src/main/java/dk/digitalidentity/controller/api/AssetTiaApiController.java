@@ -27,7 +27,6 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.time.LocalDate;
 import java.util.Optional;
 
 @RestController
@@ -71,14 +70,7 @@ public class AssetTiaApiController {
 		final User user = Optional.ofNullable(acceptEO.getAcceptedBy().getUuid())
 				.flatMap(userService::findByUuid)
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "The user who accepts the TIA was not found"));
-		if (tia.isAccepted()) {
-			return;
-		}
-		tia.setAccepted(true);
-		tia.setAcceptedDate(LocalDate.now());
-		tia.setAcceptedByUuid(user.getUuid());
-		tia.setAcceptedByName(user.getName());
-		tia.setAcceptedComment(acceptEO.getComment());
+		assetService.acceptTia(tia, user, acceptEO.getComment());
 	}
 
 	@Operation(summary = "Remove the acceptance of the TIA of an asset", description = "The TIA can be edited again. It can be sent again without changing anything.")

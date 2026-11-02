@@ -10,6 +10,7 @@ import dk.digitalidentity.model.entity.StandardTemplateSection;
 import dk.digitalidentity.model.entity.enums.StandardSectionStatus;
 import dk.digitalidentity.util.StandardSectionNumbering;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.interceptor.TransactionAspectSupport;
@@ -39,6 +40,8 @@ public class StandardStructureService {
 	// Identifiers can only clash a few times (a counter that stopped), so hitting the limit means the data is corrupt
 	private static final int MAX_IDENTIFIER_ATTEMPTS = 100;
 	private static final Pattern TRAILING_NUMBER = Pattern.compile("(\\d+)$");
+
+	private static final int MAX_NAME_LENGTH = 150;
 
 	private final StandardTemplateSectionDao standardTemplateSectionDao;
 	private final StandardSectionDao standardSectionDao;
@@ -139,7 +142,7 @@ public class StandardStructureService {
 		}
 
 		final StandardSection section = new StandardSection();
-		section.setName(displaySection + " " + text);
+		section.setName(nameOf(displaySection, text));
 		section.setTemplateSection(saved);
 		section.setSelected(true);
 		section.setStatus(StandardSectionStatus.IN_PROGRESS);
@@ -185,7 +188,7 @@ public class StandardStructureService {
 		section.setDescription(text);
 		final StandardSection instance = section.getStandardSection();
 		if (instance != null) {
-			instance.setName(section.getSection() + " " + text);
+			instance.setName(nameOf(section.getSection(), text));
 		}
 	}
 
@@ -222,7 +225,7 @@ public class StandardStructureService {
 		final StandardSection instance = section.getStandardSection();
 		if (instance != null) {
 			final String title = instance.getName() == null ? "" : instance.getName().replaceFirst("^\\S+\\s*", "");
-			instance.setName(title.isEmpty() ? number : number + " " + title);
+			instance.setName(title.isEmpty() ? number : nameOf(number, title));
 			standardSectionDao.save(instance);
 		}
 	}
@@ -232,6 +235,11 @@ public class StandardStructureService {
 			relationService.deleteRelatedTo(instance.getId());
 			standardSectionDao.delete(instance);
 		});
+	}
+
+	// The importer cuts the name at 150 characters, so a name that is built from a long text has to be cut too
+	private static String nameOf(final String number, final String title) {
+		return StringUtils.truncate(number + " " + title, MAX_NAME_LENGTH);
 	}
 
 	private static String nextIdentifier(final String parentIdentifier, final Set<StandardTemplateSection> siblings) {

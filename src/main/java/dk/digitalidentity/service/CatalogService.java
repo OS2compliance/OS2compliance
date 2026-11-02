@@ -5,6 +5,7 @@ import dk.digitalidentity.dao.ThreatAssessmentResponseDao;
 import dk.digitalidentity.dao.ThreatCatalogDao;
 import dk.digitalidentity.dao.ThreatCatalogThreatDao;
 import dk.digitalidentity.dao.grid.ThreatCatalogGridDao;
+import dk.digitalidentity.exception.ThreatInUseException;
 import dk.digitalidentity.model.entity.ThreatAssessment;
 import dk.digitalidentity.model.entity.ThreatCatalog;
 import dk.digitalidentity.model.entity.ThreatCatalogThreat;
@@ -156,6 +157,9 @@ public class CatalogService {
 
 	@Transactional
 	public void deleteThreat(final ThreatCatalog catalog, final ThreatCatalogThreat threat) {
+		if (threatInUse(threat)) {
+			throw new ThreatInUseException(threat.getIdentifier());
+		}
 		catalog.getThreats().remove(threat);
 		deleteThreat(threat);
 	}

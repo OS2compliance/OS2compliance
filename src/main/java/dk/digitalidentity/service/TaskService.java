@@ -275,7 +275,9 @@ public class TaskService implements TagableService<Task> {
 		if (defaultStartDateAndCheckAfterDeadline(task)) {
 			throw new TaskUpdateException(TaskUpdateException.Reason.START_DATE_AFTER_DEADLINE);
 		}
-		task.setRepetition(task.getTaskType() == TaskType.CHECK ? input.repetition() : null);
+		if (task.getTaskType() == TaskType.CHECK) {
+			task.setRepetition(input.repetition());
+		}
 
 		task.setTaskDescriptionTemplate(input.descriptionTemplate());
 		// A chosen template locks the description, so the task's own text is only changed when there is no template
@@ -299,6 +301,11 @@ public class TaskService implements TagableService<Task> {
 			input.subTasks().stream()
 					.filter(subTask -> StringUtils.hasText(subTask.name()))
 					.forEach(subTask -> task.getSubTasks().add(new SubTask(null, subTask.name(), subTask.completed(), task)));
+		}
+
+		if (input.tags() != null) {
+			task.getTags().clear();
+			task.getTags().addAll(input.tags());
 		}
 	}
 

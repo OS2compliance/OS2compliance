@@ -28,7 +28,7 @@ public class ChoiceListValueEO {
 	private String caption;
 	@Schema(description = "Description of the value")
 	private String description;
-	@Schema(description = "Whether the value was made by a user and can be changed and deleted. Values that come with OS2compliance cannot", accessMode = Schema.AccessMode.READ_ONLY)
+	@Schema(description = "Whether the value was made by a user and can be deleted. Values that come with OS2compliance cannot be deleted, but they can be renamed", accessMode = Schema.AccessMode.READ_ONLY)
 	private boolean editable;
 	@Schema(description = "Identifier of a list of sub choices, used by some built-in values", accessMode = Schema.AccessMode.READ_ONLY)
 	private String childListIdentifier;

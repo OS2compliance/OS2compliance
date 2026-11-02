@@ -51,7 +51,7 @@ public class ResponsibilityApiController {
 				.toList();
 	}
 
-	@Operation(summary = "Transfer responsibility from one user to another", description = "The same transfer as in the user interface. The user who gives up the responsibility is replaced by the user who takes it over, and nobody else loses it, also for tasks. Everything the user is responsible for is transferred unless relatableIds says which. The answer shows what was transferred and what was skipped and why, for example resources the user is not responsible for.")
+	@Operation(summary = "Transfer responsibility from one user to another", description = "The same transfer as in the user interface. The user who gives up the responsibility is replaced by the user who takes it over, and nobody else loses it, also for tasks. Everything the user is responsible for is transferred unless relatableIds says which. The answer shows what was transferred and what was skipped and why, for example resources the user is not responsible for. Left out means everything the user is responsible for. An empty list transfers nothing")
 	@ApiResponses(value = {
 			@ApiResponse(responseCode = "200", description = "What was transferred and what was skipped"),
 			@ApiResponse(responseCode = "400", description = "Invalid request", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorEO.class))),
@@ -67,7 +67,8 @@ public class ResponsibilityApiController {
 		final User target = userService.findByUuid(transferEO.getTransferTo())
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "The user to transfer to was not found or is not active"));
 
-		final boolean everything = transferEO.getRelatableIds() == null || transferEO.getRelatableIds().isEmpty();
+		// Only a missing list means everything, so an empty list is not a way to transfer everything by accident
+		final boolean everything = transferEO.getRelatableIds() == null;
 		final List<Long> ids = everything
 				? responsibilityTransferService.findTransferable(transferEO.getTransferFrom()).stream().map(Relatable::getId).toList()
 				: transferEO.getRelatableIds();

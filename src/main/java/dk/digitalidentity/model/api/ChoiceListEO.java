@@ -22,7 +22,7 @@ public class ChoiceListEO {
 	private String name;
 	@Schema(description = "Whether more than one value can be chosen from the list")
 	private Boolean multiSelect;
-	@Schema(description = "Whether values can be added to the list, and changed and deleted if they are editable")
+	@Schema(description = "Whether values can be added to the list and renamed. Only the values that were made by a user can be deleted")
 	private boolean customizable;
 	@Schema(description = "The values of the list ordered by identifier. Only included when fetching a single list")
 	private List<ChoiceListValueEO> values;

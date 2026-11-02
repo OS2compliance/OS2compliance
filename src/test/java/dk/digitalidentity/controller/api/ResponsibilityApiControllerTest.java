@@ -141,6 +141,25 @@ public class ResponsibilityApiControllerTest extends BaseIntegrationTest {
 		assertTransferStatus("{ \"transferFrom\": \"%s\" }".formatted(FROM), 400);
 	}
 
+	@Test
+	public void anEmptyListTransfersNothing() throws Exception {
+		final int task = createTask("Min opgave", FROM);
+		flushAndClear();
+
+		mockMvc.perform(post("/api/v1/responsibilities/transfer")
+						.header("ApiKey", "dummy")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{ \"transferFrom\": \"%s\", \"transferTo\": \"%s\", \"relatableIds\": [ ] }".formatted(FROM, TO)))
+				.andDo(print()).andExpect(status().isOk())
+				.andExpect(jsonPath("$.transferred").isEmpty())
+				.andExpect(jsonPath("$.skipped").isEmpty());
+		flushAndClear();
+
+		mockMvc.perform(get("/api/v1/tasks/{id}", task).header("ApiKey", "dummy"))
+				.andDo(print()).andExpect(status().isOk())
+				.andExpect(jsonPath("$.responsibleUsers[*].uuid", containsInAnyOrder(FROM)));
+	}
+
 	private int createTask(final String name, final String... responsible) throws Exception {
 		final StringBuilder users = new StringBuilder();
 		for (final String uuid : responsible) {

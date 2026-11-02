@@ -884,13 +884,17 @@ public class ThreatAssessmentService implements TagableService<ThreatAssessment>
 	}
 
 	/**
-	 * Makes the risk assessment about exactly this. Only the relations to assets, the register and the supplier are
-	 * replaced, so other relations, such as its controls and documents, are left alone.
+	 * Makes the risk assessment about exactly this. Only the relations of the kind its type is about are replaced, so other
+	 * relations are left alone, such as its controls and documents, and an asset that is related to a register assessment.
 	 */
-	public void replaceSubject(final ThreatAssessment assessment, final Collection<Asset> assets, final Register register, final Supplier supplier) {
-		replaceRelations(assessment, RelationType.ASSET, assets);
-		replaceRelations(assessment, RelationType.REGISTER, register == null ? List.of() : List.of(register));
-		replaceRelations(assessment, RelationType.SUPPLIER, supplier == null ? List.of() : List.of(supplier));
+	public void replaceSubject(final ThreatAssessment assessment, final ThreatAssessmentType type, final Collection<Asset> assets, final Register register, final Supplier supplier) {
+		switch (type) {
+			case ASSET -> replaceRelations(assessment, RelationType.ASSET, assets);
+			case REGISTER -> replaceRelations(assessment, RelationType.REGISTER, register == null ? List.of() : List.of(register));
+			case SUPPLIER -> replaceRelations(assessment, RelationType.SUPPLIER, supplier == null ? List.of() : List.of(supplier));
+			default -> {
+			}
+		}
 	}
 
 	/**
@@ -907,7 +911,7 @@ public class ThreatAssessmentService implements TagableService<ThreatAssessment>
 	 */
 	public void replaceSubjectOfType(final ThreatAssessment assessment, final ThreatAssessmentType type, final Set<Long> assetIds, final Long registerId, final Long supplierId) {
 		final Subject subject = subjectOfType(type, assetIds, registerId, supplierId);
-		replaceSubject(assessment, subject.assets(), subject.register(), subject.supplier());
+		replaceSubject(assessment, type, subject.assets(), subject.register(), subject.supplier());
 	}
 
 	private Subject subjectOfType(final ThreatAssessmentType type, final Set<Long> assetIds, final Long registerId, final Long supplierId) {

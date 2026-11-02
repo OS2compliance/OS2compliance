@@ -1,14 +1,12 @@
 package dk.digitalidentity.controller.api;
 
 import dk.digitalidentity.dao.RelationDao;
-import dk.digitalidentity.event.RelationUpdatedEvent;
 import dk.digitalidentity.model.api.ErrorEO;
 import dk.digitalidentity.model.api.RelationCreateEO;
 import dk.digitalidentity.model.api.RelationEO;
 import dk.digitalidentity.model.api.RelationUpdateEO;
 import dk.digitalidentity.model.entity.Relatable;
 import dk.digitalidentity.model.entity.Relation;
-import dk.digitalidentity.model.entity.RelationProperty;
 import dk.digitalidentity.model.entity.enums.RelationType;
 import dk.digitalidentity.service.RelatableService;
 import dk.digitalidentity.service.RelationService;
@@ -22,7 +20,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -68,7 +65,6 @@ public class RelationApiController {
 	private final RelationDao relationDao;
 	private final RelationService relationService;
 	private final RelatableService relatableService;
-	private final ApplicationEventPublisher eventPublisher;
 
 	@Operation(summary = "List the relations of a resource", description = "Lists what the resource is related to, whichever side of the relation it is on. Relations to deleted resources are left out. Any kind of resource has an ID that is unique across all kinds, so the ID of a task, an asset or a document can be used directly.")
 	@ApiResponses(value = {
@@ -112,10 +108,7 @@ public class RelationApiController {
 
 		final boolean existed = relationDao.findAllRelatedTo(relatable.getId()).stream()
 				.anyMatch(relation -> Objects.equals(otherId(relation, relatable.getId()), related.getId()));
-		final Relation relation = relationService.addRelation(relatable, related);
-		if (relationCreateEO.getProperties() != null) {
-			setProperties(relation, relationCreateEO.getProperties());
-		}
+		final Relation relation = relationService.relate(relatable, related, relationCreateEO.getProperties());
 		return ResponseEntity.status(existed ? HttpStatus.OK : HttpStatus.CREATED).body(toEO(relation, related));
 	}
 
@@ -131,8 +124,7 @@ public class RelationApiController {
 	public void update(@PathVariable final Long relationId, @RequestBody final RelationUpdateEO relationUpdateEO) {
 		final Relation relation = findRelation(relationId);
 		requireManualRelation(relation.getRelationAType(), relation.getRelationBType());
-		setProperties(relation, relationUpdateEO.getProperties() == null ? Map.of() : relationUpdateEO.getProperties());
-		eventPublisher.publishEvent(new RelationUpdatedEvent(relation.getId()));
+		relationService.updateRelationProperties(relation, relationUpdateEO.getProperties() == null ? Map.of() : relationUpdateEO.getProperties());
 	}
 
 	@Operation(summary = "Delete a relation", description = "Removes the relation between the two resources, and nothing else. Relations that OS2compliance keeps up itself cannot be deleted, and neither can the relation between a generated task and the document, risk assessment, DPIA or asset it was generated for.")
@@ -189,15 +181,6 @@ public class RelationApiController {
 		return task.getRelationType() == RelationType.TASK
 				&& SOURCES_OF_A_GENERATED_TASK.contains(source.getRelationType())
 				&& task.getProperties().stream().anyMatch(property -> GENERATED_TASK_PROPERTIES.contains(property.getKey()));
-	}
-
-	private static void setProperties(final Relation relation, final Map<String, String> properties) {
-		relation.getProperties().clear();
-		properties.forEach((key, value) -> relation.getProperties().add(RelationProperty.builder()
-				.relation(relation)
-				.key(key)
-				.value(value)
-				.build()));
 	}
 
 	private static Long otherId(final Relation relation, final Long id) {

@@ -178,10 +178,6 @@ public class ThreatCatalogApiController {
 	public void deleteThreat(@PathVariable final String identifier, @PathVariable final String threatIdentifier) {
 		final ThreatCatalog catalog = findCatalog(identifier);
 		final ThreatCatalogThreat threat = findThreat(catalog, threatIdentifier);
-		// The user interface hides the button for a threat that has been answered, but the API has no button to hide
-		if (catalogService.threatInUse(threat)) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT, "The threat has been answered in a risk assessment and cannot be deleted");
-		}
 		catalogService.deleteThreat(catalog, threat);
 	}
 

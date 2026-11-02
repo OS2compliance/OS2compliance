@@ -2,6 +2,7 @@ package dk.digitalidentity.service.model;
 
 import dk.digitalidentity.model.entity.ChoiceValue;
 import dk.digitalidentity.model.entity.OrganisationUnit;
+import dk.digitalidentity.model.entity.Tag;
 import dk.digitalidentity.model.entity.User;
 import dk.digitalidentity.model.entity.enums.NotificationSetting;
 import dk.digitalidentity.model.entity.enums.TaskRepetition;
@@ -21,13 +22,14 @@ import java.util.List;
  * @param note                  only kept while the task is in progress
  * @param links                 URLs, blank ones are skipped
  * @param subTasks              blank names are skipped
+ * @param tags                  null leaves the tags as they are, a list replaces them
  */
 public record TaskInput(String name, Collection<User> responsibleUsers, OrganisationUnit responsibleOu,
 						OrganisationUnit department, LocalDate startDate, LocalDate nextDeadline,
 						TaskRepetition repetition, ChoiceValue descriptionTemplate, String description,
 						Boolean notifyResponsible, Boolean includeInReport, Boolean inProgress, String note,
 						Collection<NotificationSetting> notificationReminders, List<String> links,
-						List<SubTaskInput> subTasks) {
+						List<SubTaskInput> subTasks, Collection<Tag> tags) {
 
 	public record SubTaskInput(String name, boolean completed) {
 	}

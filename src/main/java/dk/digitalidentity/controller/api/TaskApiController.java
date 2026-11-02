@@ -4,6 +4,7 @@ import dk.digitalidentity.mapping.TaskApiMapper;
 import dk.digitalidentity.model.api.ErrorEO;
 import dk.digitalidentity.model.api.OrganisationUnitEO;
 import dk.digitalidentity.model.api.PageEO;
+import dk.digitalidentity.model.api.TagEO;
 import dk.digitalidentity.model.api.TaskCreateEO;
 import dk.digitalidentity.model.api.TaskDescriptionTemplateEO;
 import dk.digitalidentity.model.api.TaskEO;
@@ -56,7 +57,10 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import static dk.digitalidentity.Constants.*;
+import static dk.digitalidentity.Constants.ASSOCIATED_ASSET_DPIA_PROPERTY;
+import static dk.digitalidentity.Constants.ASSOCIATED_DOCUMENT_PROPERTY;
+import static dk.digitalidentity.Constants.ASSOCIATED_INSPECTION_PROPERTY;
+import static dk.digitalidentity.Constants.ASSOCIATED_THREAT_ASSESSMENT_PROPERTY;
 
 @RestController
 @RequestMapping(value = "/api/v1/tasks")
@@ -115,7 +119,7 @@ public class TaskApiController {
 	@ResponseStatus(HttpStatus.CREATED)
 	public TaskEO create(@Valid @RequestBody final TaskCreateEO taskCreateEO) {
 		final Task saved = taskService.createTask(TaskType.valueOf(taskCreateEO.getTaskType().name()), toInput(taskCreateEO));
-		applyTagsAndProperties(taskCreateEO, saved);
+		applyProperties(taskCreateEO, saved);
 		// The deadline status is calculated by the database, so the entity has to be reloaded to carry it
 		entityManager.flush();
 		entityManager.refresh(saved);
@@ -143,7 +147,7 @@ public class TaskApiController {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The task type cannot be changed");
 		}
 		taskService.updateTask(task, toInput(taskUpdateEO));
-		applyTagsAndProperties(taskUpdateEO, task);
+		applyProperties(taskUpdateEO, task);
 	}
 
 	@Operation(summary = "Delete a task or control", description = "Deletes the task, including its relations and completion log")
@@ -184,17 +188,24 @@ public class TaskApiController {
 						: eo.getNotificationReminders().stream().map(reminder -> NotificationSetting.valueOf(reminder.name())).toList(),
 				eo.getLinks() == null ? List.of() : eo.getLinks().stream().map(link -> link.getUrl()).toList(),
 				eo.getSubTasks() == null ? List.of()
-						: eo.getSubTasks().stream().map(subTask -> new TaskInput.SubTaskInput(subTask.getName(), subTask.isCompleted())).toList());
+						: eo.getSubTasks().stream().map(subTask -> new TaskInput.SubTaskInput(subTask.getName(), subTask.isCompleted())).toList(),
+				findTags(eo.getTags()));
 	}
 
-	// Tags and properties are only part of the API, the user interface handles them on their own
-	private void applyTagsAndProperties(final TaskCreateEO eo, final Task task) {
-		task.getTags().clear();
-		if (eo.getTags() != null) {
-			eo.getTags().forEach(tag -> task.getTags().add(tagService.findById(tag.getId())
-					.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tag not found"))));
-		}
+	// The properties are only part of the API, the user interface does not have them
+	private void applyProperties(final TaskCreateEO eo, final Task task) {
 		ApiProperties.replace(task, eo.getProperties(), MANAGED_PROPERTY_KEYS);
+	}
+
+	// The tags the client sent replace the tags of the task, so no tags means that the task has none
+	private List<dk.digitalidentity.model.entity.Tag> findTags(final List<TagEO> references) {
+		if (references == null) {
+			return List.of();
+		}
+		return references.stream()
+				.map(tag -> tagService.findById(tag.getId())
+						.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tag not found")))
+				.toList();
 	}
 
 	private Set<User> findUsers(final List<UserWriteEO> users) {

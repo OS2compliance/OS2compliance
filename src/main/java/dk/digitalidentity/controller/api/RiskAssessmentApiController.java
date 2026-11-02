@@ -194,7 +194,7 @@ public class RiskAssessmentApiController {
 			entityManager.refresh(assessment);
 		}
 		applyCommonFields(riskAssessmentUpdateEO, assessment);
-		threatAssessmentService.replaceSubject(assessment, subject.assets(), subject.register(), subject.supplier());
+		threatAssessmentService.replaceSubject(assessment, assessment.getThreatAssessmentType(), subject.assets(), subject.register(), subject.supplier());
 		threatAssessmentService.saveAndRecalculate(assessment);
 	}
 

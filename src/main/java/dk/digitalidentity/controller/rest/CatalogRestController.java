@@ -1,5 +1,6 @@
 package dk.digitalidentity.controller.rest;
 
+import dk.digitalidentity.exception.ThreatInUseException;
 import dk.digitalidentity.mapping.ThreatMapper;
 import dk.digitalidentity.model.ExcelColumn;
 import dk.digitalidentity.model.ExcludeFromExport;
@@ -102,7 +103,11 @@ public class CatalogRestController {
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 		final ThreatCatalogThreat threat = catalogService.getThreat(catalog, identifier)
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-		catalogService.deleteThreat(catalog, threat);
+		try {
+			catalogService.deleteThreat(catalog, threat);
+		} catch (final ThreatInUseException e) {
+			return new ResponseEntity<>(HttpStatus.CONFLICT);
+		}
 		return new ResponseEntity<>(HttpStatus.NO_CONTENT);
 	}
 

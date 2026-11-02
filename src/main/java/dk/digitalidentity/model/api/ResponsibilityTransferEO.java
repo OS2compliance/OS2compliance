@@ -23,6 +23,6 @@ public class ResponsibilityTransferEO {
 	@NotBlank
 	@Schema(description = "The uuid of the active user who takes over the responsibility", requiredMode = Schema.RequiredMode.REQUIRED)
 	private String transferTo;
-	@Schema(description = "The IDs of the resources to transfer, see the responsibilities of the user. Left out or empty means everything the user is responsible for")
+	@Schema(description = "The IDs of the resources to transfer, see the responsibilities of the user. Left out means everything the user is responsible for. An empty list transfers nothing")
 	private List<Long> relatableIds;
 }
