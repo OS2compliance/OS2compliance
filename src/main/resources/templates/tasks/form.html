@@ -154,18 +154,20 @@
                     <label class="col-sm-4 col-form-label">Links</label>
                     <div class="col-sm-8">
                         <div id="linksEditContainer">
-                            <div th:each="link, iterStat : *{links}" class="input-group mb-2">
+                            <div th:each="link, iterStat : *{links}" class="mb-3">
                                 <input type="text"
                                        th:name="'links[' + ${iterStat.index} + '].name'"
                                        th:value="${link.name}"
                                        placeholder="Navn (valgfrit)"
                                        class="form-control">
-                                <input type="text"
-                                       th:name="'links[' + ${iterStat.index} + '].url'"
-                                       th:value="${link.url}"
-                                       placeholder="URL"
-                                       class="form-control">
-                                <button type="button" class="btn btn-danger" style="z-index: auto;" onclick="taskLinkService.removeLink(this)">-</button>
+                                <div class="input-group">
+                                    <input type="text"
+                                           th:name="'links[' + ${iterStat.index} + '].url'"
+                                           th:value="${link.url}"
+                                           placeholder="URL"
+                                           class="form-control">
+                                    <button type="button" class="btn btn-danger" style="z-index: auto;" onclick="taskLinkService.removeLink(this)">-</button>
+                                </div>
                             </div>
                         </div>
 

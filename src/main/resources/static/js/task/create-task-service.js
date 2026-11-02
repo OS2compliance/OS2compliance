@@ -192,7 +192,7 @@ function TaskLinkService() {
         const index = container.children.length;
 
         const div = document.createElement("div");
-        div.className = "input-group mb-2";
+        div.className = "mb-3";
 
         const nameInput = document.createElement("input");
         nameInput.type = "text";
@@ -214,14 +214,19 @@ function TaskLinkService() {
             taskLinkService.removeLink(removeBtn);
         });
 
+        const urlGroup = document.createElement("div");
+        urlGroup.className = "input-group";
+        urlGroup.appendChild(urlInput);
+        urlGroup.appendChild(removeBtn);
+
         div.appendChild(nameInput);
-        div.appendChild(urlInput);
-        div.appendChild(removeBtn);
+        div.appendChild(urlGroup);
         container.appendChild(div);
     }
 
     this.removeLink = function(btn) {
-        const div = btn.parentNode;
+        // the button sits inside an input-group, so remove the whole link row (name + url)
+        const div = btn.closest("#linksEditContainer > div");
         div.remove();
         taskLinkService.reindexLinks();
     }
