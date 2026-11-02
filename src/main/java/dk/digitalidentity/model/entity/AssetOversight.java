@@ -53,17 +53,10 @@ public class AssetOversight {
     private String localizedEnums;
 
     public void setDbsLink(final String dbsLink) {
-        this.dbsLink = withScheme(dbsLink);
+        this.dbsLink = AbstractLink.withScheme(dbsLink);
     }
 
     public void setInternalDocumentationLink(final String internalDocumentationLink) {
-        this.internalDocumentationLink = withScheme(internalDocumentationLink);
-    }
-
-    private static String withScheme(final String link) {
-        if (link == null || link.isEmpty()) {
-            return null;
-        }
-        return link.contains("://") ? link : "https://" + link;
+        this.internalDocumentationLink = AbstractLink.withScheme(internalDocumentationLink);
     }
 }

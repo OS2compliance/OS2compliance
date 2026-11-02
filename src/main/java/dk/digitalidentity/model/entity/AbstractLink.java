@@ -18,17 +18,19 @@ public abstract class AbstractLink {
 	@Column
 	private String name;
 
-	/** Adds https:// if the url has no scheme. An empty url is stored as null. */
+	/**
+	 * Adds https:// if the link has no scheme. An empty link becomes null. Also used by entities that hold a plain
+	 * link field instead of extending this class, so the rule exists in one place only.
+	 */
+	public static String withScheme(final String link) {
+		if (link == null || link.isEmpty()) {
+			return null;
+		}
+		return link.contains("://") ? link : "https://" + link;
+	}
+
 	public void setUrl(final String url) {
-		if (url == null || url.isEmpty()) {
-			this.url = null;
-		}
-		else if (!url.contains("://")) {
-			this.url = "https://" + url;
-		}
-		else {
-			this.url = url;
-		}
+		this.url = withScheme(url);
 	}
 
 	/** Trims the name. A blank name is stored as null. */
