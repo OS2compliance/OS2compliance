@@ -16,7 +16,6 @@ import dk.digitalidentity.model.entity.grid.DocumentGrid;
 import dk.digitalidentity.security.Roles;
 import dk.digitalidentity.security.SecurityUtil;
 import dk.digitalidentity.service.tag.TagableService;
-import dk.digitalidentity.util.LinkHelper;
 import jakarta.persistence.EntityNotFoundException;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.data.domain.Page;
@@ -111,12 +110,14 @@ public class DocumentService implements TagableService<Document> {
     }
 
 	private void syncDocumentLinkOnTask(final Document document, final Task task) {
-		final String url = LinkHelper.linkify(document.getLink());
+		// TaskLink normalizes the url (adds https:// if missing)
+		final TaskLink documentLink = new TaskLink(null, document.getLink(), null, true, task);
+		final String url = documentLink.getUrl();
 
 		task.getLinks().removeIf(l -> l.isDocumentGenerated() && !l.getUrl().equals(url));
 
 		if (StringUtils.isNotEmpty(url) && task.getLinks().stream().noneMatch(l -> l.isDocumentGenerated() && url.equals(l.getUrl()))) {
-			task.getLinks().add(new TaskLink(null, url, true, task));
+			task.getLinks().add(documentLink);
 		}
 	}
 
