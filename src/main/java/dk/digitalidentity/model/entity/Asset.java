@@ -49,6 +49,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -288,6 +289,15 @@ public class Asset extends Relatable implements HasMultipleResponsibleUsers, Has
 	@Override
 	public boolean isOwnedBy(User user) {
 		return this.responsibleUsers.contains(user) || this.managers.contains(user);
+	}
+
+	/** Keeps the name of a link whose URL is still there, since the API and the KITOS sync only know the URLs. */
+	public void replaceProductLinks(final List<String> urls) {
+		final Map<String, String> namesByUrl = productLinks.stream()
+				.filter(link -> link.getName() != null)
+				.collect(Collectors.toMap(AssetProductLink::getUrl, AssetProductLink::getName, (first, second) -> first));
+		productLinks.clear();
+		urls.forEach(url -> productLinks.add(new AssetProductLink(null, url, namesByUrl.get(AbstractLink.withScheme(url)), this)));
 	}
 
 	@StatisticLabel("Status for konsekvensanalyse")
