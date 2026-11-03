@@ -59,7 +59,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import static dk.digitalidentity.util.LinkHelper.linkify;
 import static dk.digitalidentity.util.NullSafe.nullSafe;
 import static java.time.temporal.ChronoUnit.DAYS;
 
@@ -92,7 +91,7 @@ public class TasksController {
 
 	@RequireUpdateOwnerOnly
     @GetMapping("form")
-    public String form(final Model model, @RequestParam(name = "id", required = false) final Long id) {
+    public String form(final Model model, @RequestParam(name = "id", required = false) final Long id, @RequestParam(name = "relatedId", required = false) final Long relatedId) {
 		ChoiceList choiceList = choiceService.findChoiceList("task-description-template")
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 		List<ChoiceValueDTO> values = new ArrayList<>();
@@ -116,12 +115,14 @@ public class TasksController {
 				);
 			}
 			model.addAttribute("responsibleChooseable", responsibleChooseable);
-
             model.addAttribute("task",task);
-            model.addAttribute("formId", "taskCreateForm");
-            model.addAttribute("formTitle", "Ny opgave");
-            model.addAttribute("action", "/tasks/create");
-            model.addAttribute("relations", Collections.emptyList());
+			model.addAttribute("formId", "taskCreateForm");
+			model.addAttribute("formTitle", "Ny opgave");
+			model.addAttribute("action", "/tasks/create");
+			List<Relatable> relations = relatedId == null
+					? Collections.emptyList()
+					: relatableService.findById(relatedId).map(List::of).orElse(Collections.emptyList());
+			model.addAttribute("relations", relations);
 			model.addAttribute("isEditing", false);
         } else {
             final Task task = taskService.findById(id)
@@ -146,6 +147,12 @@ public class TasksController {
         return "tasks/form";
     }
 
+    @RequireReadOwnerOnly
+    @GetMapping("link-row")
+    public String linkRow() {
+        return "fragments/linkRow :: linkRow(link=null, index=0, prefix='links')";
+    }
+
     @RequireCreateOwnerOnly
     @Transactional
     @PostMapping("create")
@@ -156,7 +163,7 @@ public class TasksController {
                            @RequestParam(name = "riskCatalogIdentifier", required = false) final String riskCatalogIdentifier) {
 		List<TaskLink> links = new ArrayList<>();
 		for (TaskLink link : task.getLinks()) {
-			links.add(new TaskLink(null, linkify(link.getUrl()), task));
+			links.add(new TaskLink(null, link.getUrl(), link.getName(), task));
 		}
 		defaultAndValidateStartDate(task);
 		List<SubTask> subTasks = new ArrayList<>();
@@ -223,10 +230,8 @@ public class TasksController {
 		existingTask.getLinks().clear();
 		for (TaskLink link : task.getLinks()) {
 			if (link.getUrl() != null && !link.getUrl().isBlank()) {
-				final String url = linkify(link.getUrl());
 				link.setTask(existingTask);
-				link.setUrl(url);
-				link.setDocumentGenerated(documentGeneratedUrls.contains(url));
+				link.setDocumentGenerated(documentGeneratedUrls.contains(link.getUrl()));
 				existingTask.getLinks().add(link);
 			}
 		}

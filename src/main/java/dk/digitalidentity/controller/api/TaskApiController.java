@@ -58,7 +58,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import static dk.digitalidentity.Constants.*;
-import static dk.digitalidentity.util.LinkHelper.linkify;
+import static dk.digitalidentity.model.entity.AbstractLink.withScheme;
 
 @RestController
 @RequestMapping(value = "/api/v1/tasks")
@@ -222,8 +222,8 @@ public class TaskApiController {
 		task.getLinks().clear();
 		if (eo.getLinks() != null) {
 			eo.getLinks().forEach(link -> {
-				final String url = linkify(link.getUrl());
-				task.getLinks().add(new TaskLink(null, url, documentGeneratedUrls.contains(url), task));
+				final String url = withScheme(link.getUrl());
+				task.getLinks().add(new TaskLink(null, url, link.getName(), documentGeneratedUrls.contains(url), task));
 			});
 		}
 	}

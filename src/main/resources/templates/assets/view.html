@@ -45,7 +45,7 @@
                             <p class="lead"></p>
                         </div>
                         <div class="align-self-center d-inline-flex">
-                            <div th:replace="~{fragments/component/createTaskButton :: createTaskButton}"></div>
+                            <div th:replace="~{fragments/component/createTaskButton :: createTaskButton(relatedId=${asset.id})}"></div>
                         </div>
                     </div>
                 </div>
@@ -259,7 +259,8 @@
                                                     <div id="productLinksViewContainer" class="editField">
                                                         <div th:each="link : *{productLinks}" class="mb-1">
                                                             <a th:href="${link.url}"
-                                                               th:text="${link.url}"
+                                                               th:text="${#strings.isEmpty(link.name) ? link.url : link.name}"
+                                                               th:title="${link.url}"
                                                                class="form-control-link"
                                                                target="_blank"
                                                                rel="noopener noreferrer"
@@ -276,13 +277,9 @@
 
                                                     <!-- edit mode -->
                                                     <div id="productLinksEditContainer" hidden>
-                                                        <div th:each="link, iterStat : *{productLinks}" class="input-group mb-2">
-                                                            <input type="text"
-                                                                   th:name="'productLinks[' + ${iterStat.index} + '].url'"
-                                                                   th:value="${link.url}"
-                                                                   class="form-control editField">
-                                                            <button type="button" class="btn btn-danger editField" onclick="assetDetailsService.removeProductLink(this)">-</button>
-                                                        </div>
+                                                        <th:block th:each="link, iterStat : *{productLinks}">
+                                                            <th:block th:replace="~{fragments/linkRow :: linkRow(${link}, ${iterStat.index}, 'productLinks')}"></th:block>
+                                                        </th:block>
                                                     </div>
 
                                                     <button id="addProductLinkBtn" class="btn btn-secondary editField" type="button"
@@ -722,12 +719,19 @@
                                     <textarea id="threatAssessmentOptOutText" class="form-control" onchange="assetDetailsService.updateThreatAssessmentOptOutReason(this)" th:text="${asset.threatAssessmentOptOutReason}"></textarea>
                                 </div>
                                 <div id="threatAssessmentView">
+                                    <div th:if="${canCreateThreatAssessment}" class="d-flex justify-content-end mb-3">
+                                        <button id="createThreatassessmentButton" type="button" class="btn btn-info btn-lg hstack gap-2" data-bs-toggle="modal" data-bs-target="#createModal">
+                                            <i class="ti-plus fs-4"></i>
+                                            <span class="vr"></span>
+                                            Ny risikovurdering
+                                        </button>
+                                    </div>
                                     <div th:if="${threatExists}">
                                         <div class="mb-3 col-lg-12" style="position: relative;">
                                             <div th:replace="~{risks/riskProfileTablesFragment :: riskProfileTablesFragment}"></div>
                                         </div>
                                         <div class="mb-3 col-lg-12">
-                                            <div th:replace="~{fragments/tasks :: tasksfragment(tasks=${unfinishedTasks}, relatableId=${risk.id}, hideRemove=true, customTitle='Udestående opgaver')}"></div>
+                                            <div th:replace="~{fragments/tasks :: tasksfragment(tasks=${unfinishedTasks}, relatableId=${newestRisk.id}, hideRemove=true, customTitle='Udestående opgaver')}"></div>
                                         </div>
                                         <div th:replace="~{fragments/risks :: risksfragment(threatAssessments=${threatAssessments})}"></div>
                                     </div>
@@ -828,6 +832,9 @@
     <div th:replace="~{fragments/sendReportModal :: sendReportModalFragment(onlyPdf=true, signOnlyOnce=false)}"></div>
     <div class="modal fade" id="revisionIntervalDialog" tabindex="-1" aria-hidden="true"></div>
     <div th:replace="~{assets/fragments/riskAssessmentKitosModal :: riskAssessmentKitosModalFragment}"></div>
+    <th:block th:if="${canCreateThreatAssessment}" th:with="supplier=${null}, preselectedAsset=${asset}">
+        <div th:replace="~{risks/formFragment :: form(risk = ${risk})}"></div>
+    </th:block>
     <div th:replace="~{fragments/footer :: footer (taskDialog = true, sweetalerts = true, textEditor = true, hierarchy = true)}"></div>
     <div th:replace="~{tags/fragment/related_tag_list :: add_tag_modal (targetId=${asset.id}, targetType='asset')}"></div>
 
@@ -844,8 +851,8 @@
             var threatExists = [[${threatExists}]];
             var supplierId = [[${asset.supplier?.id}]];
             let assetId = [[${asset.id}]];
-            let assessment = [[${risk?.assessment}]];
-            let newestRiskAssessmentDate = [[${risk?.createdAt}]];
+            let assessment = [[${newestRisk?.assessment}]];
+            let newestRiskAssessmentDate = [[${newestRisk?.createdAt}]];
             let asset = [[${asset}]];
         +]*/
         /*]]>*/

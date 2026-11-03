@@ -83,6 +83,7 @@ public interface Examples {
 	String TASK_NOTE_EXAMPLE = "Afventer svar fra leverandør";
 	String TASK_NOTIFICATION_EXAMPLE = "SEVENDAYSBEFORE";
 	String TASK_LINK_EXAMPLE = "https://confluence/procedure";
+	String TASK_LINK_NAME_EXAMPLE = "Procedure for adgangsstyring";
 	String TASK_TEMPLATE_IDENTIFIER_EXAMPLE = "task-description-template-123456";
 	String TASK_TEMPLATE_NAME_EXAMPLE = "Standardbeskrivelse";
 	String TAG_ID_EXAMPLE = "3";

@@ -15,6 +15,12 @@ document.addEventListener('click', async function(e) {
 
         const fd = new FormData(form);
 
+        const formId = form.getAttribute('id');
+        validateDeadlineNotBeforeStartDate(
+            form.querySelector(`#${formId}TaskStartDate`),
+            form.querySelector(`#${formId}TaskDeadline`)
+        );
+
         // Validate form first
         if (!form.checkValidity()) {
             form.classList.add('was-validated');
@@ -108,11 +114,13 @@ function extractTaskFromFormData(fd, form) {
 
 function extractLinksFromForm(form) {
     const links = [];
-    const linkInputs = form.querySelectorAll('#linksEditContainer input[type="text"]');
+    const rows = form.querySelectorAll('#linksEditContainer > div');
 
-    linkInputs.forEach(input => {
-        if (input.value.trim()) {
-            links.push({ url: input.value.trim() });
+    rows.forEach(row => {
+        const url = row.querySelector('input[name$=".url"]');
+        const name = row.querySelector('input[name$=".name"]');
+        if (url && url.value.trim()) {
+            links.push({ name: name ? name.value.trim() : '', url: url.value.trim() });
         }
     });
 
