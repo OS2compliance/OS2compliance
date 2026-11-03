@@ -1,11 +1,11 @@
 <div th:fragment="linkRow(link, index, prefix)" class="mb-3">
-    <input type="text"
-           th:name="${prefix} + '[' + ${index} + '].name'"
-           th:value="${link?.name}"
-           placeholder="Navn (valgfrit)"
-           maxlength="255"
-           class="form-control editField">
     <div class="input-group">
+        <input type="text"
+               th:name="${prefix} + '[' + ${index} + '].name'"
+               th:value="${link?.name}"
+               placeholder="Navn (valgfrit)"
+               maxlength="255"
+               class="form-control editField">
         <input type="text"
                th:name="${prefix} + '[' + ${index} + '].url'"
                th:value="${link?.url}"
