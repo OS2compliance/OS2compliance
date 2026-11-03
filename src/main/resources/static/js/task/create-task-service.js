@@ -8,6 +8,14 @@ window.createTaskService = createTaskService;
 window.taskLinkService = taskLinkService;
 window.subTaskLinkService = subTaskLinkService;
 
+// the remove button comes from the shared link row fragment (fragments/linkRow), so it is handled here
+document.addEventListener('click', (e) => {
+    const btn = e.target.closest('#linksEditContainer .removeLinkBtn');
+    if (btn) {
+        taskLinkService.removeLink(btn);
+    }
+});
+
 document.addEventListener('DOMContentLoaded', (e) => {
     // Find create task button ( if it exists) and add event listener
     const createTaskButton = document.getElementById('createTaskButton');
@@ -191,31 +199,22 @@ function SubTaskLinkService() {
 function TaskLinkService() {
     this.addLink = function() {
         const container = document.getElementById("linksEditContainer");
-        const index = container.children.length;
-
-        const div = document.createElement("div");
-        div.className = "input-group mb-2";
-
-        const input = document.createElement("input");
-        input.type = "text";
-        input.name = `links[${index}].url`;
-        input.className = "form-control editField";
-
-        const removeBtn = document.createElement("button");
-        removeBtn.type = "button";
-        removeBtn.className = "btn btn-danger editField";
-        removeBtn.textContent = "-";
-        removeBtn.addEventListener("click", function () {
-            taskLinkService.removeLink(removeBtn);
-        });
-
-        div.appendChild(input);
-        div.appendChild(removeBtn);
-        container.appendChild(div);
+        fetch("/tasks/link-row")
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error("Kunne ikke tilføje link");
+                }
+                return response.text();
+            })
+            .then(html => {
+                container.insertAdjacentHTML("beforeend", html);
+                taskLinkService.reindexLinks();
+            })
+            .catch(error => { toastService.error(error); console.error(error); });
     }
 
     this.removeLink = function(btn) {
-        const div = btn.parentNode;
+        const div = btn.closest("#linksEditContainer > div");
         div.remove();
         taskLinkService.reindexLinks();
     }
@@ -225,9 +224,13 @@ function TaskLinkService() {
         const children = container.children;
 
         for (let i = 0; i < children.length; i++) {
-            const input = children[i].querySelector('input[name^="links"]');
-            if (input) {
-                input.name = `links[${i}].url`;
+            const nameInput = children[i].querySelector('input[name$=".name"]');
+            if (nameInput) {
+                nameInput.name = `links[${i}].name`;
+            }
+            const urlInput = children[i].querySelector('input[name$=".url"]');
+            if (urlInput) {
+                urlInput.name = `links[${i}].url`;
             }
         }
     }
