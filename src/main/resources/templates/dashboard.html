@@ -32,31 +32,32 @@
         <div th:if="${T(dk.digitalidentity.security.SecurityUtil).isAuthenticated()}" sec:authorize="hasRole('ROLE_s_dashboard')" class="content__boxed">
             <div class="content__wrap">
 
-                <div class="tab-base">
+                <div class="tab-base"
+                     th:with="dashTab=${@accessEvaluator.task() ? 'task' : (@accessEvaluator.asset() ? 'assets' : (@accessEvaluator.register() ? 'registers' : 'documents'))}">
                     <ul class="nav nav-tabs" role="tablist">
-                        <li class="nav-item" role="presentation">
-                            <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#_dm-tabsTask"
-                                    type="button" role="tab" aria-controls="task" aria-selected="true">Mine Opgaver
+                        <li class="nav-item" role="presentation" th:if="${@accessEvaluator.task()}">
+                            <button class="nav-link" th:classappend="${dashTab == 'task'} ? 'active'" data-bs-toggle="tab" data-bs-target="#_dm-tabsTask"
+                                    type="button" role="tab" aria-controls="task" th:aria-selected="${dashTab == 'task'}">Mine Opgaver
                             </button>
                         </li>
-                        <li class="nav-item" role="presentation">
-                            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#_dm-tabsAssets"
-                                    type="button" role="tab" aria-controls="assets" aria-selected="false">Mine Aktiver
+                        <li class="nav-item" role="presentation" th:if="${@accessEvaluator.asset()}">
+                            <button class="nav-link" th:classappend="${dashTab == 'assets'} ? 'active'" data-bs-toggle="tab" data-bs-target="#_dm-tabsAssets"
+                                    type="button" role="tab" aria-controls="assets" th:aria-selected="${dashTab == 'assets'}">Mine Aktiver
                             </button>
                         </li>
-                        <li class="nav-item" role="presentation">
-                            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#_dm-tabsRegisters"
-                                    type="button" role="tab" aria-controls="registers" aria-selected="false">Mine Fortegnelser
+                        <li class="nav-item" role="presentation" th:if="${@accessEvaluator.register()}">
+                            <button class="nav-link" th:classappend="${dashTab == 'registers'} ? 'active'" data-bs-toggle="tab" data-bs-target="#_dm-tabsRegisters"
+                                    type="button" role="tab" aria-controls="registers" th:aria-selected="${dashTab == 'registers'}">Mine Fortegnelser
                             </button>
                         </li>
-                        <li class="nav-item" role="presentation">
-                            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#_dm-tabsDocuments"
-                                    type="button" role="tab" aria-controls="documents" aria-selected="false">Mine Dokumenter
+                        <li class="nav-item" role="presentation" th:if="${@accessEvaluator.document()}">
+                            <button class="nav-link" th:classappend="${dashTab == 'documents'} ? 'active'" data-bs-toggle="tab" data-bs-target="#_dm-tabsDocuments"
+                                    type="button" role="tab" aria-controls="documents" th:aria-selected="${dashTab == 'documents'}">Mine Dokumenter
                             </button>
                         </li>
                     </ul>
                     <div class="tab-content">
-                        <div id="_dm-tabsTask" class="tab-pane fade active show" role="tabpanel" aria-labelledby="task-tab">
+                        <div id="_dm-tabsTask" th:if="${@accessEvaluator.task()}" class="tab-pane fade" th:classappend="${dashTab == 'task'} ? 'active show'" role="tabpanel" aria-labelledby="task-tab">
                             <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
                                 <div class="taskTableOptionsContainer d-flex align-items-center gap-2">
                                     <div th:replace="~{statistic/fragment/toggleButton :: toggleStatisticButton}"></div>
@@ -131,7 +132,7 @@
                             </div>
 
                         </div>
-                        <div id="_dm-tabsAssets" class="tab-pane fade" role="tabpanel" aria-labelledby="assets-tab">
+                        <div id="_dm-tabsAssets" th:if="${@accessEvaluator.asset()}" class="tab-pane fade" th:classappend="${dashTab == 'assets'} ? 'active show'" role="tabpanel" aria-labelledby="assets-tab">
                             <div id="assetsDatatable"></div>
                             <!-- Custom search selectors-->
                             <select class="form-control form-select editField" data-trigger="" name="assetAssessmentSearchSelector" id="assetAssessmentSearchSelector" tabindex="-1" required >
@@ -146,7 +147,7 @@
                                         th:value="${option}" th:text="${option.message}"></option>
                             </select>
                         </div>
-                        <div id="_dm-tabsRegisters" class="tab-pane fade" role="tabpanel"
+                        <div id="_dm-tabsRegisters" th:if="${@accessEvaluator.register()}" class="tab-pane fade" th:classappend="${dashTab == 'registers'} ? 'active show'" role="tabpanel"
                              aria-labelledby="registers-tab">
                             <div id="registersDatatable"></div>
                             <!-- Custom search selectors-->
@@ -163,7 +164,7 @@
                                         th:value="${option}" th:text="${option.message}"></option>
                             </select>
                         </div>
-                        <div id="_dm-tabsDocuments" class="tab-pane fade" role="tabpanel"
+                        <div id="_dm-tabsDocuments" th:if="${@accessEvaluator.document()}" class="tab-pane fade" th:classappend="${dashTab == 'documents'} ? 'active show'" role="tabpanel"
                              aria-labelledby="documents-tab">
                             <div id="documentsDatatable"></div>
                             <!-- Custom search selectors-->

@@ -1,5 +1,6 @@
 package dk.digitalidentity.security;
 
+import dk.digitalidentity.model.entity.enums.RelationType;
 import dk.digitalidentity.samlmodule.model.SamlGrantedAuthority;
 import dk.digitalidentity.samlmodule.model.TokenUser;
 import org.springframework.http.HttpStatus;
@@ -122,6 +123,44 @@ public class SecurityUtil {
 			case Roles.READ_OWNER_ONLY -> authorities.stream().anyMatch(a -> a.getAuthority().equals(Roles.READ_OWNER_ONLY) || a.getAuthority().equals(Roles.READ_ALL));
 			default -> authorities.stream().anyMatch(a -> a.getAuthority().equals(role));
 		};
+	}
+
+	public static Set<String> getSectionRoles() {
+		return Set.of(
+				Roles.SECTION_DASHBOARD,
+				Roles.SECTION_STANDARD,
+				Roles.SECTION_REGISTER,
+				Roles.SECTION_ASSET,
+				Roles.SECTION_DBS,
+				Roles.SECTION_SUPPLIER,
+				Roles.SECTION_RISK_ASSESSMENT,
+				Roles.SECTION_DPIA,
+				Roles.SECTION_DOCUMENT,
+				Roles.SECTION_TASK,
+				Roles.SECTION_INCIDENT,
+				Roles.SECTION_CONFIGURATION,
+				Roles.SECTION_REPORT,
+				Roles.SECTION_ADMIN,
+				Roles.SECTION_SETTINGS
+		);
+	}
+
+	/** Om den indloggede bruger har adgang til modulet som entiteter af den givne type hører til. */
+	public static boolean hasSectionFor(final RelationType type) {
+		final String section = switch (type) {
+			case SUPPLIER -> Roles.SECTION_SUPPLIER;
+			case TASK, TASK_LOG -> Roles.SECTION_TASK;
+			case DOCUMENT -> Roles.SECTION_DOCUMENT;
+			case REGISTER -> Roles.SECTION_REGISTER;
+			case ASSET -> Roles.SECTION_ASSET;
+			case STANDARD_SECTION -> Roles.SECTION_STANDARD;
+			case THREAT_ASSESSMENT, THREAT_ASSESSMENT_RESPONSE -> Roles.SECTION_RISK_ASSESSMENT;
+			case DBSASSET, DBSOVERSIGHT -> Roles.SECTION_DBS;
+			case INCIDENT -> Roles.SECTION_INCIDENT;
+			case DPIA -> Roles.SECTION_DPIA;
+			case CONTACT, PRECAUTION -> null; // fælles kataloger, ikke modul-afgrænsede
+		};
+		return section == null || isOperationAllowed(section);
 	}
 
 	public static Set<String> getAdminRoles () {

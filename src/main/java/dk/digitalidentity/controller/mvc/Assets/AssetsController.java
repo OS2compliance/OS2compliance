@@ -1,5 +1,7 @@
 package dk.digitalidentity.controller.mvc.Assets;
 
+import dk.digitalidentity.security.annotations.sections.RequireDPIA;
+import dk.digitalidentity.security.annotations.sections.RequireConfiguration;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import dk.digitalidentity.Constants;
 import dk.digitalidentity.config.OS2complianceConfiguration;
@@ -578,6 +580,8 @@ public class AssetsController {
 
 	@RequireUpdateOwnerOnly
     @Transactional
+    @RequireAsset
+    @RequireDPIA
     @PostMapping("dpia")
     public String dpia(@ModelAttribute final AssetDPIAPageDTO dpiaForm) {
         final Asset asset = assetService.get(dpiaForm.getAssetId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
@@ -950,6 +954,7 @@ public class AssetsController {
 	}
 
 	@RequireReadOwnerOnly
+    @RequireConfiguration
     @GetMapping("dpia/schema")
     public String dpiaSchema(final Model model) {
         return "dpia/schema";
@@ -958,6 +963,7 @@ public class AssetsController {
 
     record TemplateSectionDTO(long id, Long sortKey, String identifier, String heading, String explainer, boolean canOptOut, boolean hasOptedOut, List<DPIATemplateQuestion> dpiaTemplateQuestions, long minQuestionSortKey, long maxQuestionSortKey) {}
 	@RequireReadOwnerOnly
+	@RequireConfiguration
 	@GetMapping("dpia/schema/fragment")
     @Transactional
     public String editRelation(final Model model) {
@@ -984,6 +990,7 @@ public class AssetsController {
 
     record DPIATemplateQuestionForm(Long id, String title, String instructions, Long sectionId) {}
 	@RequireReadOwnerOnly
+    @RequireConfiguration
     @GetMapping("dpia/schema/question/form")
     public String questionForm(final Model model, @RequestParam(name = "id", required = false) final Long id) {
         model.addAttribute("action", "schema/question/form");
@@ -1010,6 +1017,7 @@ public class AssetsController {
     }
 
     @RequireUpdateAll
+    @RequireConfiguration
     @PostMapping("dpia/schema/question/form")
     public String formPost(@ModelAttribute final DPIATemplateQuestionForm dpiaTemplateQuestionForm) throws IOException {
         DPIATemplateSection section = dpiaTemplateSectionService.findById(dpiaTemplateQuestionForm.sectionId).orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST));

@@ -30,13 +30,13 @@
                             <i class="pli-address-book-2 fs-5 me-2 nav-icons"></i> <span class="nav-label mininav-content ms-1">Fortegnelse</span>
                         </a>
                     </li>
-                    <li class="nav-item has-sub" sec:authorize="@accessEvaluator.asset()">
+                    <li class="nav-item has-sub" sec:authorize="@accessEvaluator.asset() || @accessEvaluator.dbs() || @accessEvaluator.configuration()">
                         <a href="#" class="nav-link mininav-toggle collapsed"
                            th:classappend="${page == 'aktiver' || page == 'dbs_oversight' || page == 'dbs_aktiver' || page == 'asset.security'  ? 'active' : ''}">
                             <i class="pli-crane fs-5 me-2 nav-icons"></i> <span class="nav-label ms-1">Aktiver</span>
                         </a>
                         <ul class="mininav-content nav collapse">
-                            <li class="nav-item">
+                            <li class="nav-item" sec:authorize="@accessEvaluator.asset()">
                                 <a th:href="@{/assets}" class="nav-link"
                                    th:classappend="${page} == 'aktiver' ? 'active' : ''">Aktiver</a>
                             </li>
@@ -60,18 +60,18 @@
                             <i class="pli-office fs-5 me-2 nav-icons"></i> <span class="nav-label mininav-content ms-1">Leverandører</span>
                         </a>
                     </li>
-                    <li class="nav-item has-sub" sec:authorize="@accessEvaluator.risk()">
+                    <li class="nav-item has-sub" sec:authorize="@accessEvaluator.risk() || @accessEvaluator.dpia() || @accessEvaluator.configuration()">
                         <a href="#" class="mininav-toggle nav-link collapsed"
                            th:classappend="${page == 'risikovurderinger' || page == 'riskDashboard' || page == 'catalogs' || page == 'dpia_template' || page == 'dpia' || page == 'precautions' ? 'active' : ''}">
                             <i class="pli-flashlight fs-5 me-2 nav-icons"></i> <span class="nav-label ms-1">Risikostyring</span>
                         </a>
                         <ul class="mininav-content nav collapse">
-                            <li class="nav-item">
+                            <li class="nav-item" sec:authorize="@accessEvaluator.risk()">
                                 <a th:href="@{/risks}" class="nav-link"
                                    th:classappend="${page} == 'risikovurderinger' ? 'active' : ''">Risikovurderinger</a>
                             </li>
-                            <li class="nav-item">
-                                <a th:href="@{/risks/dashboard}" sec:authorize="@accessEvaluator.configuration()" class="nav-link"
+                            <li class="nav-item" sec:authorize="@accessEvaluator.risk() && @accessEvaluator.configuration()">
+                                <a th:href="@{/risks/dashboard}" class="nav-link"
                                    th:classappend="${page} == 'riskDashboard' ? 'active' : ''">Risikobillede</a>
                             </li>
                             <li class="nav-item" sec:authorize="@accessEvaluator.dpia()">

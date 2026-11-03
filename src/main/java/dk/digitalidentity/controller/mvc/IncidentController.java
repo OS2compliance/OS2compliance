@@ -1,5 +1,7 @@
 package dk.digitalidentity.controller.mvc;
 
+import dk.digitalidentity.security.annotations.sections.RequireIncident;
+import dk.digitalidentity.security.annotations.sections.RequireConfiguration;
 import dk.digitalidentity.event.IncidentFieldsUpdatedEvent;
 import dk.digitalidentity.model.entity.Incident;
 import dk.digitalidentity.model.entity.IncidentField;
@@ -8,7 +10,6 @@ import dk.digitalidentity.security.SecurityUtil;
 import dk.digitalidentity.security.annotations.crud.RequireCreateAll;
 import dk.digitalidentity.security.annotations.crud.RequireReadAll;
 import dk.digitalidentity.security.annotations.crud.RequireUpdateAll;
-import dk.digitalidentity.security.annotations.sections.RequireConfiguration;
 import dk.digitalidentity.service.IncidentService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -32,7 +33,7 @@ import java.util.UUID;
 @Slf4j
 @Controller
 @RequestMapping("incidents")
-@RequireConfiguration
+@RequireIncident
 @RequiredArgsConstructor
 public class IncidentController {
     private final IncidentService incidentService;
@@ -47,12 +48,14 @@ public class IncidentController {
     }
 
     @RequireReadAll
+    @RequireConfiguration
     @GetMapping("questions")
     public String incidentQuestions() {
         return "incidents/questions/index";
     }
 
     @RequireCreateAll
+    @RequireConfiguration
     @GetMapping("questionForm")
     public String questionForm(final Model model, @RequestParam(name = "id", required = false) Long questionId) {
         if (questionId != null) {
@@ -69,6 +72,7 @@ public class IncidentController {
     }
 
     @RequireUpdateAll
+    @RequireConfiguration
     @PostMapping("questionForm")
     public String questionForm(@Valid @ModelAttribute final IncidentField form) {
         if (form.getId() != null) {

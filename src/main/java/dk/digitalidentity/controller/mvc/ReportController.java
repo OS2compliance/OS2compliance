@@ -1,5 +1,6 @@
 package dk.digitalidentity.controller.mvc;
 
+import dk.digitalidentity.security.annotations.sections.RequireDPIA;
 import dk.digitalidentity.Constants;
 
 import com.lowagie.text.DocumentException;
@@ -420,6 +421,8 @@ public class ReportController {
     }
 
 	@RequireReadOwnerOnly
+    @RequireReport
+    @RequireDPIA
     @GetMapping("dpia")
     public @ResponseBody ResponseEntity<StreamingResponseBody> dpiaReport(@RequestParam(name = "dpiaId") final Long dpiaId,
                                                                           @RequestParam(name = "type", required = false, defaultValue = "PDF") String type,
@@ -491,6 +494,8 @@ public class ReportController {
     }
 
 	@RequireReadOwnerOnly
+    @RequireReport
+    @RequireDPIA
     @GetMapping("dpia/screening")
     public @ResponseBody ResponseEntity<StreamingResponseBody> dpiaScreeningReport(@RequestParam(name = "dpiaId") final Long dpiaId,
                                                                           @RequestParam(name = "type", required = false, defaultValue = "PDF") String type,

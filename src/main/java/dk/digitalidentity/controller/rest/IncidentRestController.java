@@ -1,5 +1,7 @@
 package dk.digitalidentity.controller.rest;
 
+import dk.digitalidentity.security.annotations.sections.RequireIncident;
+import dk.digitalidentity.security.annotations.sections.RequireConfiguration;
 import dk.digitalidentity.mapping.IncidentMapper;
 import dk.digitalidentity.model.dto.IncidentDTO;
 import dk.digitalidentity.model.dto.IncidentFieldDTO;
@@ -15,7 +17,6 @@ import dk.digitalidentity.security.annotations.crud.RequireDeleteAll;
 import dk.digitalidentity.security.annotations.crud.RequireReadAll;
 import dk.digitalidentity.security.annotations.crud.RequireReadOwnerOnly;
 import dk.digitalidentity.security.annotations.crud.RequireUpdateAll;
-import dk.digitalidentity.security.annotations.sections.RequireConfiguration;
 import dk.digitalidentity.service.ExcelExportHelperService;
 import dk.digitalidentity.service.IncidentService;
 import jakarta.servlet.http.HttpServletResponse;
@@ -47,7 +48,7 @@ import static dk.digitalidentity.service.FilterService.buildPageable;
 @Slf4j
 @RestController
 @RequestMapping("rest/incidents")
-@RequireConfiguration
+@RequireIncident
 @RequiredArgsConstructor
 public class IncidentRestController {
     private static final String DEFAULT_SORT_COLUMN = "createdAt";
@@ -57,12 +58,14 @@ public class IncidentRestController {
 	private final ExcelExportHelperService excelExportHelperService;
 
     @RequireReadAll
+    @RequireConfiguration
     @GetMapping("questions")
     public List<IncidentFieldDTO> list() {
         return incidentMapper.toFieldDTOs(incidentService.getAllFields());
     }
 
 	@RequireDeleteAll
+    @RequireConfiguration
     @DeleteMapping("questions/{id}")
     @Transactional
     public ResponseEntity<?> deleteQuestion(@PathVariable final Long id) {
@@ -74,6 +77,7 @@ public class IncidentRestController {
 
 	@RequireUpdateAll
     @Transactional
+    @RequireConfiguration
     @PostMapping("questions/{id}/up")
     public ResponseEntity<?> questionReorderUp(@PathVariable("id") final Long id) {
         final IncidentField fieldToReorder = incidentService.findField(id)
@@ -84,6 +88,7 @@ public class IncidentRestController {
 
 	@RequireUpdateAll
     @Transactional
+    @RequireConfiguration
     @PostMapping("questions/{id}/down")
     public ResponseEntity<?> questionReorderDown(@PathVariable("id") final Long id) {
         final IncidentField fieldToReorder = incidentService.findField(id)

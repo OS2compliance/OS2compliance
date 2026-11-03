@@ -1,5 +1,7 @@
 package dk.digitalidentity.controller.rest;
 
+import dk.digitalidentity.security.SecurityUtil;
+
 import dk.digitalidentity.dao.RelatableDao;
 import dk.digitalidentity.dao.TagDao;
 import dk.digitalidentity.mapping.RelatableMapper;
@@ -41,6 +43,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -70,22 +73,18 @@ public class RelatableRestController {
                                               @RequestParam(value = "dir", defaultValue = "DESC") final String direction) {
         final Pageable page = PageRequest.of(0, 25, Sort.by(Sort.Direction.fromString(direction), orderBy));
 
-        if (types == null || types.isEmpty()) {
-            if (StringUtils.length(search) == 0) {
-                final Page<Relatable> all = relatableDao.findAllByDeletedFalse(page);
-                return mapper.toDTO(all);
-            } else {
-                return mapper.toDTO(relatableDao.searchByNameLikeIgnoreCaseAndDeletedFalse("%" + search + "%", page));
-            }
-        } else {
-            if (StringUtils.length(search) == 0) {
-                final Page<Relatable> all = relatableDao.findByRelationTypeInAndDeletedFalse(types, page);
-                return mapper.toDTO(all);
-            } else {
-                return mapper.toDTO(relatableDao.searchByRelationTypeInAndNameLikeIgnoreCaseAndDeletedFalse(types, "%" + search + "%", page));
-            }
+        // Kun typer fra moduler brugeren har adgang til
+        final List<RelationType> visibleTypes = (types == null || types.isEmpty() ? Arrays.asList(RelationType.values()) : types).stream()
+                .filter(SecurityUtil::hasSectionFor)
+                .distinct()
+                .toList();
+        if (visibleTypes.isEmpty()) {
+            return mapper.toDTO(Page.empty(page));
         }
-
+        if (StringUtils.length(search) == 0) {
+            return mapper.toDTO(relatableDao.findByRelationTypeInAndDeletedFalse(visibleTypes, page));
+        }
+        return mapper.toDTO(relatableDao.searchByRelationTypeInAndNameLikeIgnoreCaseAndDeletedFalse(visibleTypes, "%" + search + "%", page));
     }
 
 	@RequireReadOwnerOnly

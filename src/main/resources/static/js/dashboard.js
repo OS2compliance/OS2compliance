@@ -29,7 +29,8 @@ document.addEventListener("DOMContentLoaded", function (event) {
 
     initStatisticView('dashboard')
 
-    const showDashboard = document.getElementById('tasksDatatable');
+    // Fanerne vises kun for de moduler brugeren har adgang til, så hvert grid oprettes kun hvis dets element findes
+    const showDashboard = document.querySelector('#tasksDatatable, #assetsDatatable, #registersDatatable, #documentsDatatable');
     if (showDashboard) {
         const today = new Date();
         let gridConfigTasks = {
@@ -204,30 +205,32 @@ document.addEventListener("DOMContentLoaded", function (event) {
         };
 
         const taskDatatableId = "tasksDatatable";
-        const gridTasks = new gridjs.Grid(gridConfigTasks)
-            .render(document.getElementById(taskDatatableId));
+        if (document.getElementById(taskDatatableId)) {
+            const gridTasks = new gridjs.Grid(gridConfigTasks)
+                .render(document.getElementById(taskDatatableId));
 
-        //Enables custom column search, serverside sorting and pagination
-        const customGridFunctionsTasks = new CustomGridFunctions(gridTasks, gridTasksUrl + "/" + userId, 'tasksDatatable');
+            //Enables custom column search, serverside sorting and pagination
+            const customGridFunctionsTasks = new CustomGridFunctions(gridTasks, gridTasksUrl + "/" + userId, 'tasksDatatable');
 
-        const taskDateFieldSelect = document.getElementById('taskDateFieldSelectDashboard');
-        if (taskDateFieldSelect) {
-            initTaskDateFilter(customGridFunctionsTasks, {
-                fromInput: '#taskFilterFromDashboard',
-                fromBtn: '#taskFilterFromBtnDashboard',
-                toInput: '#taskFilterToDashboard',
-                toBtn: '#taskFilterToBtnDashboard',
-                dateFieldSelect: taskDateFieldSelect
-            });
+            const taskDateFieldSelect = document.getElementById('taskDateFieldSelectDashboard');
+            if (taskDateFieldSelect) {
+                initTaskDateFilter(customGridFunctionsTasks, {
+                    fromInput: '#taskFilterFromDashboard',
+                    fromBtn: '#taskFilterFromBtnDashboard',
+                    toInput: '#taskFilterToDashboard',
+                    toBtn: '#taskFilterToBtnDashboard',
+                    dateFieldSelect: taskDateFieldSelect
+                });
+            }
+
+            new ColumnOptions(
+                taskDatatableId,
+                gridTasks,
+                ['opgavenavn'],
+                ['opgavenavn','startdato','slutdato','status', 'OpgaveType'],
+                ['id', 'completed', 'inProgress', 'note'],
+                '.taskTableOptionsContainer')
         }
-
-        new ColumnOptions(
-            taskDatatableId,
-            gridTasks,
-            ['opgavenavn'],
-            ['opgavenavn','startdato','slutdato','status', 'OpgaveType'],
-            ['id', 'completed', 'inProgress', 'note'],
-            '.taskTableOptionsContainer')
 
         let gridConfigAssets = {
             className: defaultClassName,
@@ -321,16 +324,18 @@ document.addEventListener("DOMContentLoaded", function (event) {
         };
 
         const assetDatatableId = 'assetsDatatable'
-        const gridAssets = new gridjs.Grid(gridConfigAssets).render(document.getElementById(assetDatatableId));
+        if (document.getElementById(assetDatatableId)) {
+            const gridAssets = new gridjs.Grid(gridConfigAssets).render(document.getElementById(assetDatatableId));
 
-        //Enables custom column search, serverside sorting and pagination
-        new CustomGridFunctions(gridAssets, gridAssetsUrl + "/" + userId, 'assetsDatatable')
-        new ColumnOptions(
-            assetDatatableId,
-            gridAssets,
-            ['navn'],
-            ['navn','type','status'],
-            ['id'])
+            //Enables custom column search, serverside sorting and pagination
+            new CustomGridFunctions(gridAssets, gridAssetsUrl + "/" + userId, 'assetsDatatable')
+            new ColumnOptions(
+                assetDatatableId,
+                gridAssets,
+                ['navn'],
+                ['navn','type','status'],
+                ['id'])
+        }
 
 
         let gridConfigRegisters = {
@@ -454,16 +459,18 @@ document.addEventListener("DOMContentLoaded", function (event) {
         };
 
         const registerDatatableId ='registersDatatable'
-        const gridRegisters = new gridjs.Grid(gridConfigRegisters).render(document.getElementById(registerDatatableId));
+        if (document.getElementById(registerDatatableId)) {
+            const gridRegisters = new gridjs.Grid(gridConfigRegisters).render(document.getElementById(registerDatatableId));
 
-        //Enables custom column search, serverside sorting and pagination
-        new CustomGridFunctions(gridRegisters, gridRegistersUrl + "/" + userId, registerDatatableId)
-        new ColumnOptions(
-            registerDatatableId,
-            gridRegisters,
-            ['titel'],
-            ['titel','konsekvensVurdering','status'],
-            ['id'])
+            //Enables custom column search, serverside sorting and pagination
+            new CustomGridFunctions(gridRegisters, gridRegistersUrl + "/" + userId, registerDatatableId)
+            new ColumnOptions(
+                registerDatatableId,
+                gridRegisters,
+                ['titel'],
+                ['titel','konsekvensVurdering','status'],
+                ['id'])
+        }
 
         let gridConfigDocuments = {
             className: defaultClassName,
@@ -561,16 +568,18 @@ document.addEventListener("DOMContentLoaded", function (event) {
             }
         };
         const documentDatatableId = 'documentsDatatable'
-        const gridDocuments = new gridjs.Grid(gridConfigDocuments).render(document.getElementById(documentDatatableId));
+        if (document.getElementById(documentDatatableId)) {
+            const gridDocuments = new gridjs.Grid(gridConfigDocuments).render(document.getElementById(documentDatatableId));
 
-        //Enables custom column search, serverside sorting and pagination
-        new CustomGridFunctions(gridDocuments, gridDocumentsUrl + "/" + userId, documentDatatableId)
-        new ColumnOptions(
-            documentDatatableId,
-            gridDocuments,
-            ['titel'],
-            ['titel','dokumentType','status'],
-            ['id'])
+            //Enables custom column search, serverside sorting and pagination
+            new CustomGridFunctions(gridDocuments, gridDocumentsUrl + "/" + userId, documentDatatableId)
+            new ColumnOptions(
+                documentDatatableId,
+                gridDocuments,
+                ['titel'],
+                ['titel','dokumentType','status'],
+                ['id'])
+        }
     }
 });
 
