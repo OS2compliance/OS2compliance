@@ -20,7 +20,7 @@ import java.util.List;
  * @param descriptionTemplate   a chosen template locks the description of the task
  * @param description           the description of the task itself, not used when a template is chosen
  * @param note                  only kept while the task is in progress
- * @param links                 URLs, blank ones are skipped
+ * @param links                 blank URLs are skipped
  * @param subTasks              blank names are skipped
  * @param tags                  null leaves the tags as they are, a list replaces them
  */
@@ -28,8 +28,11 @@ public record TaskInput(String name, Collection<User> responsibleUsers, Organisa
 						OrganisationUnit department, LocalDate startDate, LocalDate nextDeadline,
 						TaskRepetition repetition, ChoiceValue descriptionTemplate, String description,
 						Boolean notifyResponsible, Boolean includeInReport, Boolean inProgress, String note,
-						Collection<NotificationSetting> notificationReminders, List<String> links,
+						Collection<NotificationSetting> notificationReminders, List<LinkInput> links,
 						List<SubTaskInput> subTasks, Collection<Tag> tags) {
+
+	public record LinkInput(String url, String name) {
+	}
 
 	public record SubTaskInput(String name, boolean completed) {
 	}

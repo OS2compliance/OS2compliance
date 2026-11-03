@@ -90,7 +90,7 @@ public class TaskApiControllerTest extends BaseIntegrationTest {
                         "repetition": "YEARLY",
                         "notificationReminders": [ "SEVENDAYSBEFORE" ],
                         "includeInReport": true,
-                        "links": [ { "url": "confluence/procedure" } ],
+                        "links": [ { "url": "confluence/procedure", "name": "Procedure" } ],
                         "subTasks": [ { "name": "Trin 1", "completed": true } ],
                         "tags": [ { "id": %d } ],
                         "properties": [ { "key": "mysystem_id", "value": "1234ABC" } ]
@@ -107,6 +107,7 @@ public class TaskApiControllerTest extends BaseIntegrationTest {
 				.andExpect(jsonPath("$.responsibleUsers[0].uuid").value(USER_UUID))
 				.andExpect(jsonPath("$.notificationReminders[0]").value("SEVENDAYSBEFORE"))
 				.andExpect(jsonPath("$.links[0].url").value("https://confluence/procedure"))
+				.andExpect(jsonPath("$.links[0].name").value("Procedure"))
 				.andExpect(jsonPath("$.subTasks[0].completed").value(true))
 				.andExpect(jsonPath("$.tags[0].value").value("GDPR"))
 				.andExpect(jsonPath("$.properties[0].key").value("mysystem_id"));

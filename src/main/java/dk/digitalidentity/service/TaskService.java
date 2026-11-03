@@ -68,7 +68,7 @@ import java.util.stream.Collectors;
 import static dk.digitalidentity.Constants.*;
 import static dk.digitalidentity.service.FilterService.buildPageable;
 import static dk.digitalidentity.service.FilterService.validateSearchFilters;
-import static dk.digitalidentity.util.LinkHelper.linkify;
+import static dk.digitalidentity.model.entity.AbstractLink.withScheme;
 
 @Service
 @Slf4j
@@ -310,17 +310,19 @@ public class TaskService implements TagableService<Task> {
 	}
 
 	// A link that was generated from a document stays marked as generated when it is sent again
-	private void replaceLinks(final Task task, final List<String> urls) {
+	private void replaceLinks(final Task task, final List<TaskInput.LinkInput> links) {
 		final Set<String> documentGeneratedUrls = task.getLinks().stream()
 				.filter(TaskLink::isDocumentGenerated)
 				.map(TaskLink::getUrl)
 				.collect(Collectors.toSet());
 		task.getLinks().clear();
-		if (urls != null) {
-			urls.stream()
-					.filter(StringUtils::hasText)
-					.map(url -> linkify(url))
-					.forEach(url -> task.getLinks().add(new TaskLink(null, url, documentGeneratedUrls.contains(url), task)));
+		if (links != null) {
+			links.stream()
+					.filter(link -> StringUtils.hasText(link.url()))
+					.forEach(link -> {
+						final String url = withScheme(link.url());
+						task.getLinks().add(new TaskLink(null, url, link.name(), documentGeneratedUrls.contains(url), task));
+					});
 		}
 	}
 

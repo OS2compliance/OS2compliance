@@ -186,7 +186,7 @@ public class TaskApiController {
 				eo.getNote(),
 				eo.getNotificationReminders() == null ? List.of()
 						: eo.getNotificationReminders().stream().map(reminder -> NotificationSetting.valueOf(reminder.name())).toList(),
-				eo.getLinks() == null ? List.of() : eo.getLinks().stream().map(link -> link.getUrl()).toList(),
+				eo.getLinks() == null ? List.of() : eo.getLinks().stream().map(link -> new TaskInput.LinkInput(link.getUrl(), link.getName())).toList(),
 				eo.getSubTasks() == null ? List.of()
 						: eo.getSubTasks().stream().map(subTask -> new TaskInput.SubTaskInput(subTask.getName(), subTask.isCompleted())).toList(),
 				findTags(eo.getTags()));

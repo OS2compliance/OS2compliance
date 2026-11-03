@@ -383,12 +383,7 @@ public class KitosSyncService {
 		if (existing.equals(desired)) {
 			return;
 		}
-		asset.getProductLinks().clear();
-		asset.getProductLinks().addAll(
-				urls.stream()
-						.map(url -> new AssetProductLink(null, url, asset))
-						.toList()
-		);
+		asset.replaceProductLinks(urls);
 	}
 
     private void setUsersWithRole(final List<User> target, final ItSystemUsageResponseDTO itSystemUsageResponseDTO, final String roleSettingKey) {
