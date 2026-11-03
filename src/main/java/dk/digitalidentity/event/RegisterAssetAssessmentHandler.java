@@ -5,9 +5,10 @@ import dk.digitalidentity.service.RegisterAssetAssessmentService;
 import dk.digitalidentity.service.RelationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 
 @Slf4j
 @Component
@@ -17,19 +18,19 @@ public class RegisterAssetAssessmentHandler {
     private final RelationService relationService;
 
     @Async
-    @EventListener
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void handleThreatAssessmentUpdated(final ThreatAssessmentUpdatedEvent event) {
         registerAssetAssessmentService.updateAllRelatedToThreatAssessment(event.getThreatAssessmentId());
     }
 
     @Async
-    @EventListener
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void handleRelationAddedEvent(final RelationAddedEvent event) {
         handleRelationEvent(event.getRelationId());
     }
 
     @Async
-    @EventListener
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void handleRelationUpdatedEvent(final RelationUpdatedEvent event) {
         handleRelationEvent(event.getRelationId());
     }

@@ -1,13 +1,10 @@
 package dk.digitalidentity.controller.api;
 
-import dk.digitalidentity.dao.ThreatAssessmentResponseDao;
 import dk.digitalidentity.event.ThreatAssessmentUpdatedEvent;
 import dk.digitalidentity.model.api.CustomThreatEO;
 import dk.digitalidentity.model.api.ErrorEO;
 import dk.digitalidentity.model.entity.CustomThreat;
 import dk.digitalidentity.model.entity.ThreatAssessment;
-import dk.digitalidentity.model.entity.ThreatAssessmentResponse;
-import dk.digitalidentity.service.RelationService;
 import dk.digitalidentity.service.ThreatAssessmentService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -31,16 +28,12 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.List;
-
 @RestController
 @RequestMapping(value = "/api/v1/risk-assessments/{id}/custom-threats")
 @Tag(name = "Risk assessment custom threats resource")
 @RequiredArgsConstructor
 public class RiskCustomThreatsApiController {
 	private final ThreatAssessmentService threatAssessmentService;
-	private final ThreatAssessmentResponseDao threatAssessmentResponseDao;
-	private final RelationService relationService;
 	private final ApplicationEventPublisher eventPublisher;
 	private final EntityManager entityManager;
 
@@ -98,21 +91,7 @@ public class RiskCustomThreatsApiController {
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	public void delete(@PathVariable final Long id, @PathVariable final Long threatId) {
 		final ThreatAssessment assessment = findInternalAssessment(id);
-		final CustomThreat threat = findThreat(assessment, threatId);
-		final List<ThreatAssessmentResponse> responses = assessment.getThreatAssessmentResponses().stream()
-				.filter(response -> response.getCustomThreat() != null && response.getCustomThreat().getId().equals(threatId))
-				.toList();
-		for (final ThreatAssessmentResponse response : responses) {
-			relationService.deleteRelatedTo(response.getId());
-			assessment.getThreatAssessmentResponses().remove(response);
-			threatAssessmentResponseDao.delete(response);
-		}
-		// The answers refer to the custom threat, so they have to be gone before it is
-		entityManager.flush();
-		assessment.getCustomThreats().remove(threat);
-		threatAssessmentService.save(assessment);
-		threatAssessmentService.setThreatAssessmentColor(assessment);
-		eventPublisher.publishEvent(ThreatAssessmentUpdatedEvent.builder().threatAssessmentId(id).build());
+		threatAssessmentService.deleteCustomThreat(assessment, findThreat(assessment, threatId));
 	}
 
 	private ThreatAssessment findInternalAssessment(final Long id) {

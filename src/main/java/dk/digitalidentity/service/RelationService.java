@@ -2,14 +2,18 @@ package dk.digitalidentity.service;
 
 import dk.digitalidentity.dao.RelatableDao;
 import dk.digitalidentity.dao.RelationDao;
+import dk.digitalidentity.event.RelationAddedEvent;
+import dk.digitalidentity.event.RelationUpdatedEvent;
 import dk.digitalidentity.model.dto.RelatedDTO;
 import dk.digitalidentity.model.dto.RelationDTO;
 import dk.digitalidentity.model.entity.Relatable;
 import dk.digitalidentity.model.entity.Relation;
+import dk.digitalidentity.model.entity.RelationProperty;
 import dk.digitalidentity.model.entity.StandardSection;
 import dk.digitalidentity.model.entity.enums.RelationType;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
@@ -20,6 +24,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -33,6 +38,7 @@ import static dk.digitalidentity.util.NullSafe.nullSafe;
 public class RelationService {
 	private final RelationDao relationDao;
 	private final RelatableDao relatableDao;
+	private final ApplicationEventPublisher eventPublisher;
 
 	@Transactional
 	public Relation save(final Relation relation) {
@@ -209,5 +215,35 @@ public class RelationService {
 	@Transactional
 	public void deleteAllByIds(final Collection<Long> ids) {
 		relationDao.deleteAllById(ids);
+	}
+
+	/**
+	 * Relates two resources, sets the properties of the relation if there are any, and tells the rest of the application, which
+	 * keeps the asset assessment of a register up to date. A null map leaves the properties as they are.
+	 */
+	@Transactional
+	public Relation relate(final Relatable relatable, final Relatable related, final Map<String, String> properties) {
+		final Relation relation = addRelation(relatable, related);
+		if (properties != null) {
+			replaceProperties(relation, properties);
+		}
+		save(relation);
+		eventPublisher.publishEvent(new RelationAddedEvent(relation.getId()));
+		return relation;
+	}
+
+	@Transactional
+	public void updateRelationProperties(final Relation relation, final Map<String, String> properties) {
+		replaceProperties(relation, properties);
+		eventPublisher.publishEvent(new RelationUpdatedEvent(relation.getId()));
+	}
+
+	private static void replaceProperties(final Relation relation, final Map<String, String> properties) {
+		relation.getProperties().clear();
+		properties.forEach((key, value) -> relation.getProperties().add(RelationProperty.builder()
+				.relation(relation)
+				.key(key)
+				.value(value)
+				.build()));
 	}
 }

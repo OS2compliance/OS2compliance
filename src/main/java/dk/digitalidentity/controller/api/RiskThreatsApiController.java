@@ -1,6 +1,6 @@
 package dk.digitalidentity.controller.api;
 
-import dk.digitalidentity.event.ThreatAssessmentUpdatedEvent;
+import dk.digitalidentity.exception.ThreatNotFoundException;
 import dk.digitalidentity.mapping.RiskThreatApiMapper;
 import dk.digitalidentity.model.api.ErrorEO;
 import dk.digitalidentity.model.api.RiskThreatEO;
@@ -23,7 +23,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -51,7 +50,6 @@ public class RiskThreatsApiController {
 	private final RiskThreatApiMapper threatMapper;
 	private final RelationService relationService;
 	private final ScaleService scaleService;
-	private final ApplicationEventPublisher eventPublisher;
 
 	@Operation(summary = "Fetch the threats of a risk assessment", description = "The threats of the selected catalogs followed by the custom threats, each with the answer that has been given to it. External risk assessments have no threats.")
 	@ApiResponses(value = {
@@ -81,7 +79,7 @@ public class RiskThreatsApiController {
 		return RiskThreatsEO.builder().threats(threats).build();
 	}
 
-	@Operation(summary = "Update the threats of a risk assessment", description = "Only the threats that are sent are changed, the others are left as they are. The answer to a threat that is sent is replaced, so values that are left out are cleared. A threat that is not relevant has no probability and no consequences, and a method of NONE or ACCEPT has no residual risk, like in the user interface. The overall assessment is calculated afterwards.")
+	@Operation(summary = "Replace the threats of a risk assessment", description = "Replaces the answers to all threats, so a threat that is left out is reset to unanswered: its values are removed and it is no longer marked as not relevant. The precautions and the controls of a threat are kept. Use the resource of a single threat to change one threat. A threat is identified by either catalogThreatIdentifier or customThreatId. The answer to a threat is replaced, so values that are left out are removed, and the overall assessment is calculated from the answers.")
 	@ApiResponses(value = {
 			@ApiResponse(responseCode = "204", description = "No content", content = @Content(mediaType = "application/json", schema = @Schema())),
 			@ApiResponse(responseCode = "400", description = "Invalid request", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorEO.class))),
@@ -104,14 +102,76 @@ public class RiskThreatsApiController {
 				throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A threat is sent more than once");
 			}
 			validateValues(eo, assessment, scale);
-			final ThreatAssessmentResponse response = catalogThreat
-					? findOrCreateResponse(assessment, findCatalogThreat(assessment, eo.getCatalogThreatIdentifier()), null)
-					: findOrCreateResponse(assessment, null, findCustomThreat(assessment, eo.getCustomThreatId()));
-			apply(eo, response);
+			apply(eo, catalogThreat
+					? threatAssessmentService.findOrCreateCatalogResponse(assessment, eo.getCatalogThreatIdentifier())
+					: threatAssessmentService.findOrCreateCustomResponse(assessment, eo.getCustomThreatId()));
 		}
-		threatAssessmentService.save(assessment);
-		threatAssessmentService.setThreatAssessmentColor(assessment);
-		eventPublisher.publishEvent(ThreatAssessmentUpdatedEvent.builder().threatAssessmentId(id).build());
+		// A threat that is left out is reset to unanswered, the same as an answer without any values
+		assessment.getThreatAssessmentResponses().stream()
+				.filter(response -> !seen.contains(keyOf(response)))
+				.forEach(response -> apply(new RiskThreatEO(), response));
+		threatAssessmentService.saveAndRecalculate(assessment);
+	}
+
+	@Operation(summary = "Replace the answer to a threat of a catalog", description = "Replaces the answer to one threat of a selected catalog, so values that are left out are removed. The threat is given by the path, so catalogThreatIdentifier can be left out of the body. The other threats are not touched.")
+	@ApiResponses(value = {
+			@ApiResponse(responseCode = "204", description = "No content", content = @Content(mediaType = "application/json", schema = @Schema())),
+			@ApiResponse(responseCode = "400", description = "Invalid request", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorEO.class))),
+			@ApiResponse(responseCode = "404", description = "Risk assessment not found, or the threat is not in a selected catalog", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorEO.class))),
+			@ApiResponse(responseCode = "401", description = "Unauthorized", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorEO.class)))
+	})
+	@PutMapping(value = "catalog/{threatIdentifier}", consumes = "application/json")
+	@Transactional
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void updateCatalogThreat(@PathVariable final Long id, @PathVariable final String threatIdentifier, @Valid @RequestBody final RiskThreatEO eo) {
+		final ThreatAssessment assessment = findInternalAssessment(id);
+		if (eo.getCustomThreatId() != null
+				|| (eo.getCatalogThreatIdentifier() != null && !eo.getCatalogThreatIdentifier().equals(threatIdentifier))) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The threat in the body is not the one in the path");
+		}
+		validateValues(eo, assessment, scaleService.getConsequenceScale().keySet());
+		final ThreatAssessmentResponse response;
+		try {
+			response = threatAssessmentService.findOrCreateCatalogResponse(assessment, threatIdentifier);
+		} catch (final ThreatNotFoundException e) {
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Threat not found in a selected catalog");
+		}
+		apply(eo, response);
+		threatAssessmentService.saveAndRecalculate(assessment);
+	}
+
+	@Operation(summary = "Replace the answer to a custom threat", description = "Replaces the answer to one of the custom threats of the risk assessment, so values that are left out are removed. The threat is given by the path, so customThreatId can be left out of the body. The other threats are not touched.")
+	@ApiResponses(value = {
+			@ApiResponse(responseCode = "204", description = "No content", content = @Content(mediaType = "application/json", schema = @Schema())),
+			@ApiResponse(responseCode = "400", description = "Invalid request", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorEO.class))),
+			@ApiResponse(responseCode = "404", description = "Risk assessment or custom threat not found", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorEO.class))),
+			@ApiResponse(responseCode = "401", description = "Unauthorized", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorEO.class)))
+	})
+	@PutMapping(value = "custom/{threatId}", consumes = "application/json")
+	@Transactional
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void updateCustomThreat(@PathVariable final Long id, @PathVariable final Long threatId, @Valid @RequestBody final RiskThreatEO eo) {
+		final ThreatAssessment assessment = findInternalAssessment(id);
+		if (eo.getCatalogThreatIdentifier() != null
+				|| (eo.getCustomThreatId() != null && !eo.getCustomThreatId().equals(threatId))) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The threat in the body is not the one in the path");
+		}
+		validateValues(eo, assessment, scaleService.getConsequenceScale().keySet());
+		final ThreatAssessmentResponse response;
+		try {
+			response = threatAssessmentService.findOrCreateCustomResponse(assessment, threatId);
+		} catch (final ThreatNotFoundException e) {
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Custom threat not found");
+		}
+		apply(eo, response);
+		threatAssessmentService.saveAndRecalculate(assessment);
+	}
+
+	private static String keyOf(final ThreatAssessmentResponse response) {
+		if (response.getThreatCatalogThreat() != null) {
+			return "catalog:" + response.getThreatCatalogThreat().getIdentifier();
+		}
+		return "custom:" + (response.getCustomThreat() == null ? "unknown" : response.getCustomThreat().getId());
 	}
 
 	private ThreatAssessment findInternalAssessment(final Long id) {
@@ -124,46 +184,9 @@ public class RiskThreatsApiController {
 		return assessment;
 	}
 
-	private ThreatCatalogThreat findCatalogThreat(final ThreatAssessment assessment, final String identifier) {
-		return assessment.getThreatCatalogs().stream()
-				.flatMap(catalog -> catalog.getThreats().stream())
-				.filter(threat -> threat.getIdentifier().equals(identifier))
-				.findAny()
-				.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Threat " + identifier + " does not belong to a selected catalog"));
-	}
-
-	private CustomThreat findCustomThreat(final ThreatAssessment assessment, final Long threatId) {
-		return assessment.getCustomThreats().stream()
-				.filter(threat -> threat.getId().equals(threatId))
-				.findAny()
-				.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Custom threat " + threatId + " does not exist"));
-	}
-
-	// The user interface creates the answer the first time a value is set
-	private ThreatAssessmentResponse findOrCreateResponse(final ThreatAssessment assessment, final ThreatCatalogThreat catalogThreat, final CustomThreat customThreat) {
-		return assessment.getThreatAssessmentResponses().stream()
-				.filter(response -> catalogThreat != null
-						? response.getThreatCatalogThreat() != null && response.getThreatCatalogThreat().getIdentifier().equals(catalogThreat.getIdentifier())
-						: response.getCustomThreat() != null && response.getCustomThreat().getId().equals(customThreat.getId()))
-				.findAny()
-				.orElseGet(() -> threatAssessmentService.createResponse(assessment, catalogThreat, customThreat));
-	}
-
-	private static void apply(final RiskThreatEO eo, final ThreatAssessmentResponse response) {
-		response.setNotRelevant(eo.isNotRelevant());
-		if (eo.isNotRelevant()) {
-			response.setProbability(null);
-			response.setConfidentialityRegistered(null);
-			response.setIntegrityRegistered(null);
-			response.setAvailabilityRegistered(null);
-			response.setConfidentialityOrganisation(null);
-			response.setIntegrityOrganisation(null);
-			response.setAvailabilityOrganisation(null);
-			response.setConfidentialitySociety(null);
-			response.setIntegritySociety(null);
-			response.setAvailabilitySociety(null);
-			response.setAuthenticitySociety(null);
-		} else {
+	private void apply(final RiskThreatEO eo, final ThreatAssessmentResponse response) {
+		threatAssessmentService.setNotRelevant(response, eo.isNotRelevant());
+		if (!eo.isNotRelevant()) {
 			response.setProbability(eo.getProbability());
 			response.setConfidentialityRegistered(eo.getConfidentialityRegistered());
 			response.setIntegrityRegistered(eo.getIntegrityRegistered());
@@ -179,12 +202,9 @@ public class RiskThreatsApiController {
 		response.setProblem(eo.getProblem());
 		response.setAdditionalMeasures(eo.getAdditionalMeasures());
 		final ThreatMethod method = eo.getMethod() == null ? ThreatMethod.NONE : ThreatMethod.valueOf(eo.getMethod().name());
-		response.setMethod(method);
+		threatAssessmentService.setMethod(response, method);
 		response.setElaboration(eo.getElaboration());
-		if (method == ThreatMethod.NONE || method == ThreatMethod.ACCEPT) {
-			response.setResidualRiskProbability(null);
-			response.setResidualRiskConsequence(null);
-		} else {
+		if (method != ThreatMethod.NONE && method != ThreatMethod.ACCEPT) {
 			response.setResidualRiskProbability(eo.getResidualRiskProbability());
 			response.setResidualRiskConsequence(eo.getResidualRiskConsequence());
 		}

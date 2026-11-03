@@ -39,8 +39,8 @@ import dk.digitalidentity.model.entity.Task;
 import dk.digitalidentity.model.entity.ThreatAssessment;
 import dk.digitalidentity.model.entity.TransferImpactAssessment;
 import dk.digitalidentity.model.entity.User;
-import dk.digitalidentity.model.entity.enums.ColorStatus;
 import dk.digitalidentity.model.entity.enums.AssetStatus;
+import dk.digitalidentity.model.entity.enums.ColorStatus;
 import dk.digitalidentity.model.entity.enums.ContainsAITechnologyEnum;
 import dk.digitalidentity.model.entity.enums.Criticality;
 import dk.digitalidentity.model.entity.enums.DPIAScreeningConclusion;
@@ -61,11 +61,14 @@ import dk.digitalidentity.service.AiAssessmentService;
 import dk.digitalidentity.service.AssetOversightService;
 import dk.digitalidentity.service.AssetService;
 import dk.digitalidentity.service.AssetSupplierMappingService;
+import dk.digitalidentity.service.CatalogService;
 import dk.digitalidentity.service.ChoiceService;
 import dk.digitalidentity.service.ChoiceValueService;
 import dk.digitalidentity.service.DPIATemplateQuestionService;
 import dk.digitalidentity.service.CatalogService;
 import dk.digitalidentity.service.DPIATemplateSectionService;
+import dk.digitalidentity.service.DPIATemplateService;
+import dk.digitalidentity.service.DPIATemplateService;
 import dk.digitalidentity.service.DataProcessingService;
 import dk.digitalidentity.service.RelationService;
 import dk.digitalidentity.service.ScaleService;
@@ -80,10 +83,6 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.htmlcleaner.BrowserCompactXmlSerializer;
-import org.htmlcleaner.CleanerProperties;
-import org.htmlcleaner.HtmlCleaner;
-import org.htmlcleaner.TagNode;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -103,9 +102,7 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.nio.charset.Charset;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -153,6 +150,7 @@ public class AssetsController {
 	private final DBSAssetDao dBSAssetDao;
 	private final AiAssessmentService aiAssessmentService;
 	private final AiAssessmentMapper aiAssessmentMapper;
+	private final DPIATemplateService dpiaTemplateService;
 	private final CatalogService catalogService;
 
 	private static final List<DateTimeFormatter> DATE_TIME_FORMATTERS = List.of(DateTimeFormatter.ofPattern("dd/MM-yyyy"), DateTimeFormatter.ofPattern("d/MM-yyyy"), DateTimeFormatter.ofPattern("dd/M-yyyy"), DateTimeFormatter.ofPattern("d/M-yyyy"));
@@ -1009,42 +1007,23 @@ public class AssetsController {
         return "dpia/fragments/questionForm";
     }
 
-    @RequireUpdateAll
-    @PostMapping("dpia/schema/question/form")
-    public String formPost(@ModelAttribute final DPIATemplateQuestionForm dpiaTemplateQuestionForm) throws IOException {
-        DPIATemplateSection section = dpiaTemplateSectionService.findById(dpiaTemplateQuestionForm.sectionId).orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST));
-        if (!StringUtils.hasLength(dpiaTemplateQuestionForm.title)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
-        }
+	@RequireUpdateAll
+	@Transactional
+	@PostMapping("dpia/schema/question/form")
+	public String formPost(@ModelAttribute final DPIATemplateQuestionForm dpiaTemplateQuestionForm) throws IOException {
+		DPIATemplateSection section = dpiaTemplateSectionService.findById(dpiaTemplateQuestionForm.sectionId).orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST));
+		if (!StringUtils.hasLength(dpiaTemplateQuestionForm.title)) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+		}
 
-        if (dpiaTemplateQuestionForm.id != null) {
-            DPIATemplateQuestion dpiaTemplateQuestion = dpiaTemplateQuestionService.findById(dpiaTemplateQuestionForm.id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-            dpiaTemplateQuestion.setQuestion(dpiaTemplateQuestionForm.title);
-            dpiaTemplateQuestion.setInstructions(dpiaTemplateQuestionForm.instructions);
-
-            if (dpiaTemplateQuestion.getDpiaTemplateSection().getId() != section.getId()) {
-                long maxSortKey = section.getDpiaTemplateQuestions().stream().max(Comparator.comparing(q -> q.getSortKey())).get().getSortKey();
-                dpiaTemplateQuestion.setDpiaTemplateSection(section);
-                dpiaTemplateQuestion.setSortKey(maxSortKey);
-            }
-
-            dpiaTemplateQuestionService.save(dpiaTemplateQuestion);
-        } else {
-
-            long maxSortKey = section.getDpiaTemplateQuestions().stream().max(Comparator.comparing(q -> q.getSortKey())).get().getSortKey();
-
-            DPIATemplateQuestion dpiaTemplateQuestion = new DPIATemplateQuestion();
-            dpiaTemplateQuestion.setQuestion(dpiaTemplateQuestionForm.title);
-            dpiaTemplateQuestion.setInstructions(toXHTML(dpiaTemplateQuestionForm.instructions));
-            dpiaTemplateQuestion.setDpiaTemplateSection(section);
-            dpiaTemplateQuestion.setSortKey(maxSortKey);
-
-            section.getDpiaTemplateQuestions().add(dpiaTemplateQuestion);
-            dpiaTemplateSectionService.save(section);
-
-        }
-        return "redirect:/assets/dpia/schema";
-    }
+		if (dpiaTemplateQuestionForm.id != null) {
+			DPIATemplateQuestion dpiaTemplateQuestion = dpiaTemplateQuestionService.findById(dpiaTemplateQuestionForm.id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+			dpiaTemplateService.updateQuestion(dpiaTemplateQuestion, dpiaTemplateQuestionForm.title, dpiaTemplateQuestionForm.instructions, section);
+		} else {
+			dpiaTemplateService.createQuestion(section, dpiaTemplateQuestionForm.title, dpiaTemplateQuestionForm.instructions);
+		}
+		return "redirect:/assets/dpia/schema";
+	}
 
     record DPIAReportDTO(long s3DocumentId, String approverName, String status, String date) {}
     private List<DPIAReportDTO> buildDPIAReports(Asset asset) {
@@ -1059,20 +1038,4 @@ public class AssetsController {
             return new DPIAReportDTO(report.getDpiaReportS3Document().getId(), report.getReportApproverName(), report.getDpiaReportApprovalStatus().getMessage(), date);
         }).toList();
     }
-
-    /**
-     * editor does not generate valid XHTML. At least the <br/> and <img/> tags are not closed,
-     * so we need to close them, otherwise our PDF processing will fail.
-     */
-    private String toXHTML(String html) throws IOException {
-        CleanerProperties properties = new CleanerProperties();
-        properties.setOmitXmlDeclaration(true);
-        TagNode tagNode = new HtmlCleaner(properties).clean(html);
-
-        ByteArrayOutputStream bos = new ByteArrayOutputStream();
-        new BrowserCompactXmlSerializer(properties).writeToStream(tagNode, bos);
-
-        return (new String(bos.toByteArray(), Charset.forName("UTF-8")));
-    }
-
 }

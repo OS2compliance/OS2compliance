@@ -121,7 +121,7 @@ public class DpiaApiController {
 		return dpiaMapper.toEO(saved);
 	}
 
-	@Operation(summary = "Update a DPIA", description = "Updates a DPIA, the client should make a GET request first to ensure they have the newest version, update the fields they need and then call this method with the complete entity. Fields and lists that are left out are cleared, except the name which is kept. The revision cannot be changed here. The sections and the screening are updated through their own resources. <br><u>NOTICE! properties are used by multiple parties so make sure to never remove unknown properties, and prefix your properties so they are unique</u>")
+	@Operation(summary = "Update a DPIA", description = "Updates a DPIA, the client should make a GET request first to ensure they have the newest version, update the fields they need and then call this method with the complete entity. Fields and lists that are left out are cleared, and the name is required. The revision cannot be changed here. The sections and the screening are updated through their own resources. <br><u>NOTICE! properties are used by multiple parties so make sure to never remove unknown properties, and prefix your properties so they are unique</u>")
 	@ApiResponses(value = {
 			@ApiResponse(responseCode = "204", description = "No content", content = @Content(mediaType = "application/json", schema = @Schema())),
 			@ApiResponse(responseCode = "400", description = "Invalid request", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorEO.class))),
@@ -137,9 +137,10 @@ public class DpiaApiController {
 		if (dpia.getVersion() != dpiaUpdateEO.getVersion()) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "Version mismatch");
 		}
-		if (StringUtils.hasText(dpiaUpdateEO.getName())) {
-			dpia.setName(dpiaUpdateEO.getName());
+		if (!StringUtils.hasText(dpiaUpdateEO.getName())) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The name is required");
 		}
+		dpia.setName(dpiaUpdateEO.getName());
 		if (dpia.isFromExternalSource()) {
 			dpia.setExternalLink(dpiaUpdateEO.getExternalLink());
 		} else if (StringUtils.hasText(dpiaUpdateEO.getExternalLink())) {

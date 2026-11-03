@@ -5,6 +5,7 @@ import dk.digitalidentity.dao.AssetDao;
 import dk.digitalidentity.dao.RegisterDao;
 import dk.digitalidentity.dao.RelationDao;
 import dk.digitalidentity.dao.StandardTemplateDao;
+import dk.digitalidentity.dao.SupplierDao;
 import dk.digitalidentity.dao.ThreatAssessmentDao;
 import dk.digitalidentity.dao.ThreatAssessmentResponseDao;
 import dk.digitalidentity.dao.grid.RiskGridDao;
@@ -134,6 +135,8 @@ public class DocxServiceTest {
     private RiskGridDao riskGridDaoMock;
     @MockitoBean
     private AssetDao assetDaoMock;
+	@MockitoBean
+	private SupplierDao supplierDaoMock;
 
     @BeforeEach
     public void setup() {

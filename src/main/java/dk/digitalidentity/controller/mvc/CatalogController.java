@@ -22,8 +22,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.Objects;
-import java.util.UUID;
+import java.util.Optional;
 
 @Slf4j
 @Controller
@@ -73,36 +72,20 @@ public class CatalogController {
 	@RequireUpdateAll
     @Transactional
     @PostMapping("threatForm")
-    public String threatFormPost(@RequestParam(name = "catalogIdentifier") final String catalogIdentifier, @ModelAttribute final ThreatCatalogThreat threat) {
-        final ThreatCatalog catalog = threatCatalogService.get(catalogIdentifier)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        final ThreatCatalogThreat existingThreat = catalog.getThreats().stream()
-            .filter(t -> threat.getIdentifier().equals(t.getIdentifier()))
-            .findFirst()
-            .orElseGet(() -> {
-                // New threat, make sure to set the sort key to max
-                final long currentMax = getMaxSortKeyInType(threat.getThreatType(), catalog);
-                threat.setIdentifier(UUID.randomUUID().toString());
-                threat.setThreatCatalog(catalog);
-                threat.setSortKey(currentMax+1);
-                return threatCatalogService.saveThreat(threat);
-            });
-        if (!existingThreat.getThreatType().equalsIgnoreCase(threat.getThreatType())) {
-            // Ohh boy they changed category type, we need a new
-            existingThreat.setSortKey(getMaxSortKeyInType(threat.getThreatType(), catalog) + 1);
-        }
-        existingThreat.setThreatType(threat.getThreatType());
-        existingThreat.setDescription(threat.getDescription());
-        return "redirect:/catalogs/" + catalogIdentifier;
-    }
+	public String threatFormPost(@RequestParam(name = "catalogIdentifier") final String catalogIdentifier, @ModelAttribute final ThreatCatalogThreat threat) {
+		final ThreatCatalog catalog = threatCatalogService.get(catalogIdentifier)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+		final Optional<ThreatCatalogThreat> existingThreat = catalog.getThreats().stream()
+				.filter(t -> StringUtils.isNotEmpty(threat.getIdentifier()) && threat.getIdentifier().equals(t.getIdentifier()))
+				.findFirst();
+		if (existingThreat.isPresent()) {
+			threatCatalogService.updateThreat(catalog, existingThreat.get(), threat.getThreatType(), threat.getDescription());
+		} else {
+			threatCatalogService.createThreat(catalog, null, threat.getThreatType(), threat.getDescription());
+		}
+		return "redirect:/catalogs/" + catalogIdentifier;
+	}
 
-    private static long getMaxSortKeyInType(final String threatType, final ThreatCatalog catalog) {
-        return catalog.getThreats().stream()
-            .filter(t -> StringUtils.equalsIgnoreCase(t.getThreatType(), threatType))
-            .mapToLong(ThreatCatalogThreat::getSortKey)
-            .filter(Objects::nonNull)
-            .max().orElse(0L);
-    }
 	@RequireReadAll
     @GetMapping("form")
     public String form(final Model model, @RequestParam(name = "id", required = false) final String id) {
@@ -136,18 +119,16 @@ public class CatalogController {
 	@RequireCreateAll
     @Transactional
     @PostMapping("form")
-    public String formPost(@ModelAttribute final ThreatCatalog catalog) {
-        if (StringUtils.isNotEmpty(catalog.getIdentifier())) {
-            final ThreatCatalog existingCatalog = threatCatalogService.get(catalog.getIdentifier())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-            existingCatalog.setName(catalog.getName());
-            existingCatalog.setHidden(catalog.isHidden());
-        } else {
-            catalog.setIdentifier(UUID.randomUUID().toString());
-            threatCatalogService.save(catalog);
-        }
-        return "redirect:/catalogs";
-    }
+	public String formPost(@ModelAttribute final ThreatCatalog catalog) {
+		if (StringUtils.isNotEmpty(catalog.getIdentifier())) {
+			final ThreatCatalog existingCatalog = threatCatalogService.get(catalog.getIdentifier())
+					.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+			threatCatalogService.updateCatalog(existingCatalog, catalog.getName(), catalog.isHidden());
+		} else {
+			threatCatalogService.createCatalog(null, catalog.getName(), catalog.isHidden());
+		}
+		return "redirect:/catalogs";
+	}
 
 	@RequireUpdateAll
     @Transactional

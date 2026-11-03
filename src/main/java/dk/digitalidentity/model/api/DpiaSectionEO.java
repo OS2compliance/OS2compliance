@@ -3,7 +3,6 @@ package dk.digitalidentity.model.api;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -18,8 +17,7 @@ import java.util.List;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @Schema(name = "DpiaSection", description = "A section of the template and the answers the DPIA has given to its questions")
 public class DpiaSectionEO {
-	@NotNull
-	@Schema(description = "ID of the section in the template", requiredMode = Schema.RequiredMode.REQUIRED)
+	@Schema(description = "ID of the section. Required for every section in the list of sections, and can be left out when a single section is updated through its own path")
 	private Long sectionId;
 	@Schema(description = "Heading of the section", accessMode = Schema.AccessMode.READ_ONLY)
 	private String heading;

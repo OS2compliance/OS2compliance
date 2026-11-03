@@ -994,12 +994,16 @@ public class AssetService implements TagableService<Asset> {
 		existingTia.setTransferCaseDescription(newTia.getTransferCaseDescription());
 	}
 
-	public void acceptTia(TransferImpactAssessment tia, String comment) {
+	public void acceptTia(final TransferImpactAssessment tia, final String comment) {
+		final User user = userService.findByUuid(SecurityUtil.getLoggedInUserUuid())
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Logged in user not found"));
+		acceptTia(tia, user, comment);
+	}
+
+	public void acceptTia(final TransferImpactAssessment tia, final User user, final String comment) {
 		if (tia.isAccepted()) {
 			return; // idempotent - acceptance metadata is fixed once set
 		}
-		User user = userService.findByUuid(SecurityUtil.getLoggedInUserUuid())
-				.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Logged in user not found"));
 		tia.setAccepted(true);
 		tia.setAcceptedDate(LocalDate.now());
 		tia.setAcceptedByUuid(user.getUuid());
