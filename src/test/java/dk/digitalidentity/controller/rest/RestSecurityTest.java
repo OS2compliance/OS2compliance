@@ -40,6 +40,7 @@ public class RestSecurityTest {
         assertUrlProtected("/rest/suppliers");
         assertUrlProtected("/rest/tasks");
         assertUrlProtected("/rest/users");
+		assertUrlProtected("/rest/admin/developer/datamodel/entities");
     }
 
 

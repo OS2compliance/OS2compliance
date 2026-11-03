@@ -6,7 +6,11 @@ The format can be based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to adher to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
+### Added
+- (https://os2web.atlassian.net/browse/COMPLY-131) API'et kan nu læse og skrive fortegnelser (inkl. databehandling og konsekvensvurdering), risikovurderinger (inkl. trusler), konsekvensanalyser (DPIA), hændelser og opgaver. Et ER-diagram over datamodellen findes under den nye menu "Udvikler" sammen med API-dokumentationen
 
+### Changed
+- (https://os2web.atlassian.net/browse/COMPLY-131) PUT på et aktiv via API'et fjerner nu leverandøren, når `supplier` udelades. Tidligere blev den eksisterende leverandør beholdt
 
 ## [2.9.0] - 2026-10-30
 ### Added

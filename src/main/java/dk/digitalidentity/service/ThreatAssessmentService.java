@@ -46,6 +46,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.tuple.Pair;
 import org.apache.commons.text.StringEscapeUtils;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -165,6 +167,10 @@ public class ThreatAssessmentService implements TagableService<ThreatAssessment>
 
 	public List<ThreatAssessment> findAllNotDeleted() {
 		return threatAssessmentDao.findAllByDeletedFalse();
+	}
+
+	public Page<ThreatAssessment> getPaged(final int pageSize, final int page) {
+		return threatAssessmentDao.findAll(PageRequest.of(page, pageSize, Sort.by("id")));
 	}
 
     @Transactional
