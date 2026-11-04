@@ -14,6 +14,9 @@ and this project adheres to adher to [Semantic Versioning](http://semver.org/).
 ### Changed
 - (https://os2web.atlassian.net/browse/COMPLY-131) PUT på et aktiv via API'et fjerner nu leverandøren, når `supplier` udelades. Tidligere blev den eksisterende leverandør beholdt
 
+### Fixed
+- (Ad-hoc) (Aktiver) Et aktiv fra OS2kitos uden leverandør kunne ikke gemmes, da leverandøren var påkrævet, selvom feltet er låst. Den kræves ikke længere på OS2kitos-aktiver, og den natlige synkronisering udfylder den med rettighedshaveren fra OS2kitos
+
 ## [2.9.0] - 2026-10-30
 ### Added
 - (https://os2web.atlassian.net/browse/COMPLY-318) (Generelt) Teksten i skrivefelterne er nu sort i stedet for grå, og kontrasten er øget på knapper, statusmarkeringer og links. Brugerfladen er samtidig opdateret til en nyere version af temaet
