@@ -26,6 +26,10 @@ public class AccessEvaluator {
 		return SecurityContextHolder.getContext().getAuthentication().getAuthorities().stream().anyMatch(a -> a.getAuthority().equals(Roles.SECTION_INCIDENT));
 	}
 
+	public boolean dashboard() {
+		return SecurityContextHolder.getContext().getAuthentication().getAuthorities().stream().anyMatch(a -> a.getAuthority().equals(Roles.SECTION_DASHBOARD));
+	}
+
 	public boolean dbs() {
 		return SecurityContextHolder.getContext().getAuthentication().getAuthorities().stream().anyMatch(a -> a.getAuthority().equals(Roles.SECTION_DBS));
 	}

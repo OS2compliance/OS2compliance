@@ -1,6 +1,7 @@
 package dk.digitalidentity.controller.mvc;
 
 import dk.digitalidentity.model.entity.User;
+import dk.digitalidentity.security.Roles;
 import dk.digitalidentity.security.SecurityUtil;
 import dk.digitalidentity.security.annotations.crud.RequireReadOwnerOnly;
 import dk.digitalidentity.service.AssetService;
@@ -38,11 +39,36 @@ public class DefaultController implements ErrorController {
 	private final AssetService assetService;
 	private final ChoiceService choiceService;
 
+	/** Moduler i samme rækkefølge som navigationen. Bruges når brugeren ikke har adgang til dashboardet. */
+	private static final List<Map.Entry<String, String>> MODULE_START_PAGES = List.of(
+			Map.entry(Roles.SECTION_STANDARD, "/standards"),
+			Map.entry(Roles.SECTION_REGISTER, "/registers"),
+			Map.entry(Roles.SECTION_ASSET, "/assets"),
+			Map.entry(Roles.SECTION_DBS, "/dbs/assets"),
+			Map.entry(Roles.SECTION_SUPPLIER, "/suppliers"),
+			Map.entry(Roles.SECTION_RISK_ASSESSMENT, "/risks"),
+			Map.entry(Roles.SECTION_DPIA, "/dpia"),
+			Map.entry(Roles.SECTION_DOCUMENT, "/documents"),
+			Map.entry(Roles.SECTION_TASK, "/tasks"),
+			Map.entry(Roles.SECTION_INCIDENT, "/incidents/logs"),
+			Map.entry(Roles.SECTION_REPORT, "/reports")
+	);
+
 	@Transactional
     @GetMapping("/dashboard")
     @RequireReadOwnerOnly
 	public String index(final Model model) {
         if (SecurityUtil.isLoggedIn()) {
+			// Brugere uden dashboard-modulet sendes til det første modul de har adgang til
+			if (!SecurityUtil.isOperationAllowed(Roles.SECTION_DASHBOARD)) {
+				final var startPage = MODULE_START_PAGES.stream()
+						.filter(e -> SecurityUtil.isOperationAllowed(e.getKey()))
+						.map(Map.Entry::getValue)
+						.findFirst();
+				if (startPage.isPresent()) {
+					return "redirect:" + startPage.get();
+				}
+			}
             final var userUuid = SecurityUtil.getLoggedInUserUuid();
             if(userUuid != null) {
                 final User user = userService.findByUuid(userUuid).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));

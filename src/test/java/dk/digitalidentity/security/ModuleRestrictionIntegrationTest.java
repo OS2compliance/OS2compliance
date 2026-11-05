@@ -86,9 +86,18 @@ class ModuleRestrictionIntegrationTest extends BaseIntegrationTest {
 		final String nav = html.substring(html.indexOf("id=\"mainnav-container\""), html.indexOf("</nav>", html.indexOf("id=\"mainnav-container\"")));
 
 		assertThat(nav).contains("href=\"/dpia\"");
-		for (final String hidden : Set.of("/standards", "/registers", "/assets", "/suppliers", "/risks", "/documents", "/tasks", "/incidents/logs", "/dbs/assets")) {
+		for (final String hidden : Set.of("/dashboard", "/standards", "/registers", "/assets", "/suppliers", "/risks", "/documents", "/tasks", "/incidents/logs", "/dbs/assets")) {
 			assertThat(nav).as("navigation må ikke vise %s", hidden).doesNotContain("href=\"" + hidden + "\"");
 		}
+	}
+
+	@Test
+	void userWithoutDashboardSectionIsSentToFirstAccessibleModule() throws Exception {
+		final var assetOnly = as(Set.of(Roles.READ_OWNER_ONLY, Roles.AUTHENTICATED, Roles.SECTION_ASSET));
+		assertThat(mockMvc.perform(get("/dashboard").with(assetOnly)).andReturn().getResponse().getRedirectedUrl()).isEqualTo("/assets");
+
+		final var withDashboard = as(Set.of(Roles.READ_OWNER_ONLY, Roles.AUTHENTICATED, Roles.SECTION_DASHBOARD, Roles.SECTION_ASSET));
+		assertThat(mockMvc.perform(get("/dashboard").with(withDashboard)).andReturn().getResponse().getRedirectedUrl()).isNull();
 	}
 
 	@Test

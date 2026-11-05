@@ -10,7 +10,7 @@
         <div class="mainnav__top-content scrollable-content pb-2" id="top-content">
             <div class="mainnav__category py-3">
                 <ul class="mainnav__menu nav flex-column" id="mainnav-menu">
-                    <li class="nav-item">
+                    <li class="nav-item" sec:authorize="@accessEvaluator.dashboard()">
                         <a href="/dashboard" class="nav-link mininav-toggle collapsed"
                            th:classappend="${page} == 'hjem' ? 'active' : ''">
                             <i class="pli-home fs-5 me-2 nav-icons"></i> <span
