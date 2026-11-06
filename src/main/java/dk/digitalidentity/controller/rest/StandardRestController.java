@@ -13,8 +13,6 @@ import dk.digitalidentity.model.entity.User;
 import dk.digitalidentity.model.entity.enums.StandardSectionStatus;
 import dk.digitalidentity.security.SecurityUtil;
 import dk.digitalidentity.security.annotations.crud.RequireCreateOwnerOnly;
-import dk.digitalidentity.security.annotations.crud.RequireDeleteOwnerOnly;
-import dk.digitalidentity.security.annotations.crud.RequireUpdateAll;
 import dk.digitalidentity.security.annotations.crud.RequireUpdateAllOrUser;
 import dk.digitalidentity.security.annotations.sections.RequireStandard;
 import dk.digitalidentity.security.annotations.crud.RequireDeleteAllOrUser;
