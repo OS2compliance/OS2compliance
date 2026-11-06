@@ -2,9 +2,12 @@ package dk.digitalidentity.service;
 
 import dk.digitalidentity.dao.ChoiceListDao;
 import dk.digitalidentity.dao.ChoiceValueDao;
+import dk.digitalidentity.exception.ChoiceValueException;
 import dk.digitalidentity.model.entity.ChoiceList;
 import dk.digitalidentity.model.entity.ChoiceValue;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
 import java.util.Comparator;
@@ -109,5 +112,77 @@ public class ChoiceService {
 
 	public List<ChoiceList> findByIds(List<Long> ids) {
 		return choiceListDao.findAllById(ids);
+	}
+
+	/**
+	 * A value of the choice list, so a value of another list cannot be changed through this one.
+	 */
+	public Optional<ChoiceValue> findValueInList(final ChoiceList list, final Long valueId) {
+		return list.getValues().stream()
+				.filter(value -> value.getId().equals(valueId))
+				.findAny();
+	}
+
+	/**
+	 * Creates a value that can be changed and deleted, like every value users make. Only lists that can be customized can
+	 * get new values.
+	 */
+	@Transactional
+	public ChoiceValue createValue(final ChoiceList list, final String identifier, final String caption, final String description) {
+		requireCustomizable(list);
+		if (choiceValueDao.existsByIdentifier(identifier)) {
+			throw new ChoiceValueException(ChoiceValueException.Reason.DUPLICATE_IDENTIFIER, identifier);
+		}
+		final ChoiceValue value = choiceValueDao.save(ChoiceValue.builder()
+				.identifier(identifier)
+				.caption(caption)
+				.description(description)
+				.editable(true)
+				.build());
+		list.getValues().add(value);
+		choiceListDao.save(list);
+		return value;
+	}
+
+	/**
+	 * Every value of a list that can be customized can be renamed, also the ones that come with OS2compliance, which is what
+	 * the admin page allows. Only values users have made can be deleted.
+	 */
+	@Transactional
+	public void updateValue(final ChoiceList list, final ChoiceValue value, final String caption, final String description) {
+		requireCustomizable(list);
+		value.setCaption(caption);
+		value.setDescription(description);
+		choiceValueDao.save(value);
+	}
+
+	/**
+	 * Only values that were made by users can be deleted, and only when nothing refers to them.
+	 */
+	@Transactional
+	public void deleteValue(final ChoiceList list, final ChoiceValue value) {
+		requireCustomizable(list);
+		requireEditable(value);
+		list.getValues().remove(value);
+		choiceListDao.save(list);
+		choiceValueDao.delete(value);
+		try {
+			// The database refuses the delete if something points at the value, so it is flushed here to be able to tell
+			choiceValueDao.flush();
+		} catch (final DataIntegrityViolationException e) {
+			throw new ChoiceValueException(ChoiceValueException.Reason.IN_USE, value.getIdentifier());
+		}
+	}
+
+	public static void requireCustomizable(final ChoiceList list) {
+		if (!list.isCustomizable()) {
+			throw new ChoiceValueException(ChoiceValueException.Reason.LIST_NOT_CUSTOMIZABLE, list.getIdentifier());
+		}
+	}
+
+	private static void requireEditable(final ChoiceValue value) {
+		if (!value.isEditable()) {
+			throw new ChoiceValueException(ChoiceValueException.Reason.VALUE_NOT_EDITABLE, value.getIdentifier());
+		}
 	}
 }

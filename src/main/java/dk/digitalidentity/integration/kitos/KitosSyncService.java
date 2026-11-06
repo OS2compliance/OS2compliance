@@ -383,12 +383,7 @@ public class KitosSyncService {
 		if (existing.equals(desired)) {
 			return;
 		}
-		asset.getProductLinks().clear();
-		asset.getProductLinks().addAll(
-				urls.stream()
-						.map(url -> new AssetProductLink(null, url, asset))
-						.toList()
-		);
+		asset.replaceProductLinks(urls);
 	}
 
     private void setUsersWithRole(final List<User> target, final ItSystemUsageResponseDTO itSystemUsageResponseDTO, final String roleSettingKey) {
@@ -462,8 +457,8 @@ public class KitosSyncService {
 	}
 
     private boolean supplierOverriden(final Asset asset) {
-        //noinspection DataFlowIssue
-        return nullSafe(() -> asset.getSupplier().getProperties().stream().anyMatch(p -> KITOS_UUID_PROPERTY_KEY.equals(p.getKey())), true);
+        return asset.getSupplier() != null
+            && asset.getSupplier().getProperties().stream().anyMatch(p -> KITOS_UUID_PROPERTY_KEY.equals(p.getKey()));
     }
 
     private void createAsset(final ItSystemResponseDTO responseDTO) {

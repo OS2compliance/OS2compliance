@@ -1,6 +1,14 @@
 package dk.digitalidentity.controller.api;
 
+import dk.digitalidentity.exception.ChoiceValueException;
+import dk.digitalidentity.exception.DpiaTemplateException;
+import dk.digitalidentity.exception.StandardStructureException;
+import dk.digitalidentity.exception.TaskCompletionException;
+import dk.digitalidentity.exception.TaskUpdateException;
+import dk.digitalidentity.exception.ThreatInUseException;
+import dk.digitalidentity.exception.ThreatNotFoundException;
 import dk.digitalidentity.model.api.ErrorEO;
+import dk.digitalidentity.model.entity.enums.ThreatDatabaseType;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -36,6 +44,81 @@ public class ApiExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(errorEO(HttpStatus.BAD_REQUEST.value(), message, request));
     }
+
+	@ExceptionHandler(TaskCompletionException.class)
+	public ResponseEntity<ErrorEO> handleTaskCompletionException(final TaskCompletionException e, final HttpServletRequest request) {
+		final String message = switch (e.getReason()) {
+			case ALREADY_COMPLETED -> "The task is already completed";
+			case COMMENT_REQUIRED -> "A comment is required unless the result is that no error was found";
+		};
+		return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+				.body(errorEO(HttpStatus.BAD_REQUEST.value(), message, request));
+	}
+
+	@ExceptionHandler(ThreatNotFoundException.class)
+	public ResponseEntity<ErrorEO> handleThreatNotFoundException(final ThreatNotFoundException e, final HttpServletRequest request) {
+		final String message = e.getType() == ThreatDatabaseType.CATALOG
+				? "Threat " + e.getThreat() + " does not belong to a selected catalog"
+				: "Custom threat " + e.getThreat() + " does not exist";
+		return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+				.body(errorEO(HttpStatus.BAD_REQUEST.value(), message, request));
+	}
+
+	@ExceptionHandler(TaskUpdateException.class)
+	public ResponseEntity<ErrorEO> handleTaskUpdateException(final TaskUpdateException e, final HttpServletRequest request) {
+		final String message = switch (e.getReason()) {
+			case ALREADY_COMPLETED -> "The task is already completed";
+			case START_DATE_AFTER_DEADLINE -> "Start date cannot be after the deadline";
+		};
+		return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+				.body(errorEO(HttpStatus.BAD_REQUEST.value(), message, request));
+	}
+
+	@ExceptionHandler(StandardStructureException.class)
+	public ResponseEntity<ErrorEO> handleStandardStructureException(final StandardStructureException e, final HttpServletRequest request) {
+		final HttpStatus status = switch (e.getReason()) {
+			case INVALID_NUMBER, INVALID_ORDER -> HttpStatus.BAD_REQUEST;
+			case DUPLICATE_NUMBER, IDENTIFIER_TAKEN, NO_FREE_IDENTIFIER, CONCURRENT_CREATION -> HttpStatus.CONFLICT;
+		};
+		final String message = switch (e.getReason()) {
+			case INVALID_NUMBER -> "The number must contain between 1 and 9 digits";
+			case DUPLICATE_NUMBER -> "Another group already has the number " + e.getDetail();
+			case IDENTIFIER_TAKEN -> "A section with the identifier '" + e.getDetail() + "' already exists";
+			case NO_FREE_IDENTIFIER, CONCURRENT_CREATION -> "The section could not be created, try again";
+			case INVALID_ORDER -> "The list has to contain every section of the group exactly once";
+		};
+		return ResponseEntity.status(status).body(errorEO(status.value(), message, request));
+	}
+
+	@ExceptionHandler(DpiaTemplateException.class)
+	public ResponseEntity<ErrorEO> handleDpiaTemplateException(final DpiaTemplateException e, final HttpServletRequest request) {
+		final String message = switch (e.getReason()) {
+			case CANNOT_OPT_OUT -> "The organisation cannot opt out of this section";
+		};
+		return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+				.body(errorEO(HttpStatus.BAD_REQUEST.value(), message, request));
+	}
+
+	@ExceptionHandler(ChoiceValueException.class)
+	public ResponseEntity<ErrorEO> handleChoiceValueException(final ChoiceValueException e, final HttpServletRequest request) {
+		final HttpStatus status = switch (e.getReason()) {
+			case LIST_NOT_CUSTOMIZABLE, VALUE_NOT_EDITABLE -> HttpStatus.BAD_REQUEST;
+			case DUPLICATE_IDENTIFIER, IN_USE -> HttpStatus.CONFLICT;
+		};
+		final String message = switch (e.getReason()) {
+			case LIST_NOT_CUSTOMIZABLE -> "The choice list is not customizable";
+			case VALUE_NOT_EDITABLE -> "The value comes with OS2compliance and cannot be deleted";
+			case DUPLICATE_IDENTIFIER -> "A value with the identifier '" + e.getDetail() + "' already exists";
+			case IN_USE -> "The value is in use and cannot be deleted";
+		};
+		return ResponseEntity.status(status).body(errorEO(status.value(), message, request));
+	}
+
+	@ExceptionHandler(ThreatInUseException.class)
+	public ResponseEntity<ErrorEO> handleThreatInUseException(final ThreatInUseException e, final HttpServletRequest request) {
+		return ResponseEntity.status(HttpStatus.CONFLICT)
+				.body(errorEO(HttpStatus.CONFLICT.value(), "The threat has been answered in a risk assessment and cannot be deleted", request));
+	}
 
     private static ErrorEO errorEO(final int status, final String message, final HttpServletRequest request) {
         return ErrorEO.builder()

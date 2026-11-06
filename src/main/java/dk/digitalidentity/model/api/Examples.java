@@ -73,4 +73,30 @@ public interface Examples {
     String SUPERVISORY_MODEL_IDENTIFIER = "supervision-model-dbs-123456";
     String ASSET_TYPE_NAME = "IT-system";
 	String ASSET_ARCHIVE_EXAMPLE = "UNDECIDED";
+
+	String TASK_NAME_EXAMPLE = "Gennemgå adgangsrettigheder";
+	String TASK_DESCRIPTION_EXAMPLE = "En beskrivelse af opgaven";
+	String TASK_TYPE_EXAMPLE = "CHECK";
+	String TASK_DATE_EXAMPLE = "2026-12-31";
+	String TASK_REPETITION_EXAMPLE = "YEARLY";
+	String TASK_STATUS_EXAMPLE = "FUTURE";
+	String TASK_NOTE_EXAMPLE = "Afventer svar fra leverandør";
+	String TASK_NOTIFICATION_EXAMPLE = "SEVENDAYSBEFORE";
+	String TASK_LINK_EXAMPLE = "https://confluence/procedure";
+	String TASK_LINK_NAME_EXAMPLE = "Procedure for adgangsstyring";
+	String TASK_TEMPLATE_IDENTIFIER_EXAMPLE = "task-description-template-123456";
+	String TASK_TEMPLATE_NAME_EXAMPLE = "Standardbeskrivelse";
+	String TAG_ID_EXAMPLE = "3";
+	String TAG_VALUE_EXAMPLE = "GDPR";
+
+	String REGISTER_NAME_EXAMPLE = "Sagsbehandling af byggesager";
+	String REGISTER_DESCRIPTION_EXAMPLE = "En beskrivelse af behandlingsaktiviteten";
+	String REGISTER_PURPOSE_EXAMPLE = "Behandling af byggesager efter byggeloven";
+	String REGISTER_CRITICALITY_EXAMPLE = "CRITICAL";
+	String REGISTER_INFORMATION_OBLIGATION_EXAMPLE = "YES";
+	String CHOICE_VALUE_IDENTIFIER_EXAMPLE = "register-status-not-started-123456";
+	String CHOICE_VALUE_NAME_EXAMPLE = "Ikke påbegyndt";
+	String KLE_MAIN_GROUP_EXAMPLE = "02";
+	String KLE_GROUP_EXAMPLE = "02.05";
+	String KLE_SUBJECT_EXAMPLE = "02.05.00";
 }

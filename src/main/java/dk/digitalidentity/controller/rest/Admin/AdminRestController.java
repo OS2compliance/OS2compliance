@@ -4,33 +4,15 @@ import dk.digitalidentity.event.EmailEvent;
 import dk.digitalidentity.mapping.RelatableMapper;
 import dk.digitalidentity.model.dto.EmailTemplateDTO;
 import dk.digitalidentity.model.dto.RelatableDTO;
-import dk.digitalidentity.model.entity.Asset;
-import dk.digitalidentity.model.entity.Document;
 import dk.digitalidentity.model.entity.EmailTemplate;
-import dk.digitalidentity.model.entity.Register;
 import dk.digitalidentity.model.entity.Relatable;
-import dk.digitalidentity.model.entity.StandardSection;
-import dk.digitalidentity.model.entity.Supplier;
-import dk.digitalidentity.model.entity.Task;
-import dk.digitalidentity.model.entity.ThreatAssessment;
 import dk.digitalidentity.model.entity.User;
-import dk.digitalidentity.model.entity.enums.RelationType;
-import dk.digitalidentity.model.entity.view.ResponsibleUserView;
 import dk.digitalidentity.security.annotations.crud.RequireUpdateAll;
 import dk.digitalidentity.security.annotations.sections.RequireAdmin;
-import dk.digitalidentity.service.AssetService;
-import dk.digitalidentity.service.DocumentService;
 import dk.digitalidentity.service.EmailTemplateService;
-import dk.digitalidentity.service.RegisterService;
 import dk.digitalidentity.service.RelatableService;
-import dk.digitalidentity.service.RelationService;
-import dk.digitalidentity.service.ResponsibleUserViewService;
-import dk.digitalidentity.service.StandardSectionService;
-import dk.digitalidentity.service.SupplierService;
-import dk.digitalidentity.service.TaskService;
-import dk.digitalidentity.service.ThreatAssessmentService;
+import dk.digitalidentity.service.ResponsibilityTransferService;
 import dk.digitalidentity.service.UserService;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -49,8 +31,6 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import static dk.digitalidentity.Constants.ASSOCIATED_DOCUMENT_PROPERTY;
-
 @Slf4j
 @RestController
 @RequestMapping("rest/admin")
@@ -58,19 +38,11 @@ import static dk.digitalidentity.Constants.ASSOCIATED_DOCUMENT_PROPERTY;
 @RequiredArgsConstructor
 public class AdminRestController {
     private final UserService userService;
-    private final ResponsibleUserViewService responsibleUserViewService;
     private final RelatableService relatableService;
     private final RelatableMapper relatableMapper;
-    private final AssetService assetService;
-    private final DocumentService documentService;
-    private final RegisterService registerService;
-    private final StandardSectionService standardSectionService;
-    private final SupplierService supplierService;
-    private final TaskService taskService;
-    private final ThreatAssessmentService threatAssessmentService;
     private final EmailTemplateService emailTemplateService;
     private final ApplicationEventPublisher eventPublisher;
-	private final RelationService relationService;
+	private final ResponsibilityTransferService responsibilityTransferService;
 
 
 	@RequireUpdateAll
@@ -133,83 +105,13 @@ public class AdminRestController {
 
     public record TransferResponsibilityDTO(String transferFrom, String transferTo, List<Long> relatableIds) {}
 	@RequireUpdateAll
-    @Transactional
-    @PostMapping("transfer/responsibilities")
-    public ResponseEntity<?> transferResponsibilities(@RequestBody final TransferResponsibilityDTO dto) {
-        User targetUser = userService.findByUuid(dto.transferTo).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        ResponsibleUserView sourceUser = responsibleUserViewService.findByUserUuid(dto.transferFrom);
-
-        // User has no responsibilities to transfer
-        if (sourceUser == null) {
-            return new ResponseEntity<>(HttpStatus.OK);
-        }
-
-		// Fetch object ids and use them to fetch relatables to transfer
-        List<Long> ids = sourceUser.getResponsibleRelatableIds().stream().map(Long::parseLong).collect(Collectors.toList());
-        List<Relatable> relatables = relatableService.findAllById(ids);
-
-        for (Relatable responsibleFor : relatables) {
-            if (responsibleFor.isDeleted()) {
-                continue;
-            }
-
-			// We skip it if it wasn't chosen by the user to be transferred
-            if (!dto.relatableIds().contains(responsibleFor.getId())) {
-                continue;
-            }
-
-            switch (responsibleFor.getRelationType()) {
-                case ASSET:
-                    Asset asset = (Asset) responsibleFor;
-                    asset.getResponsibleUsers().removeIf(u -> u.getUuid().equals(dto.transferFrom));
-                    asset.getResponsibleUsers().add(targetUser);
-                    assetService.save(asset);
-                    break;
-                case DOCUMENT:
-                    Document document = (Document) responsibleFor;
-					final List<Relatable> relatedTasks = relationService.findAllRelatedTo(document);
-					final Task relatedTask = relatedTasks.stream()
-							.filter(r -> r.getRelationType() == RelationType.TASK && r.getProperties().stream()
-									.anyMatch(p -> ASSOCIATED_DOCUMENT_PROPERTY.equals(p.getKey()))
-							).findFirst().map(Task.class::cast).orElse(null);
-                    document.setResponsibleUser(targetUser);
-                    documentService.update(document, relatedTask != null ? relatedTask.getIncludeInReport() : false);
-                    break;
-                case REGISTER:
-                    Register register = (Register) responsibleFor;
-                    register.getResponsibleUsers().removeIf(u -> u.getUuid().equals(dto.transferFrom));
-                    register.getResponsibleUsers().add(targetUser);
-                    registerService.save(register);
-                    break;
-                case STANDARD_SECTION:
-                    StandardSection standardSection = (StandardSection) responsibleFor;
-                    standardSection.setResponsibleUser(targetUser);
-                    standardSectionService.save(standardSection);
-                    break;
-                case SUPPLIER:
-                    Supplier supplier = (Supplier) responsibleFor;
-                    supplier.setResponsibleUser(targetUser);
-                    supplierService.save(supplier);
-                    break;
-                case TASK:
-					Task task = (Task) responsibleFor;
-					task.getResponsibleUsers().clear();
-					task.getResponsibleUsers().add(targetUser);
-					taskService.saveTask(task);
-                    break;
-                case THREAT_ASSESSMENT:
-                    ThreatAssessment threatAssessment = (ThreatAssessment) responsibleFor;
-                    threatAssessment.setResponsibleUser(targetUser);
-                    threatAssessmentService.save(threatAssessment);
-                    break;
-				default:
-					// Nothing happens
-					break;
-            }
-        }
-
-        return new ResponseEntity<>(HttpStatus.OK);
-    }
+	@PostMapping("transfer/responsibilities")
+	public ResponseEntity<?> transferResponsibilities(@RequestBody final TransferResponsibilityDTO dto) {
+		final User targetUser = userService.findByUuid(dto.transferTo).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+		// Only what the user has chosen is transferred, and what the user is not responsible for is skipped
+		responsibilityTransferService.transfer(dto.transferFrom, targetUser, dto.relatableIds() == null ? List.of() : dto.relatableIds());
+		return new ResponseEntity<>(HttpStatus.OK);
+	}
 
     /*
      * we can store anything above 3 bytes - so replace it with the ?-icon

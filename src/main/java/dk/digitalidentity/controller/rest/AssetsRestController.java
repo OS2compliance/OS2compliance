@@ -4,6 +4,7 @@ import dk.digitalidentity.security.annotations.sections.RequireDPIA;
 import dk.digitalidentity.security.annotations.sections.RequireConfiguration;
 import dk.digitalidentity.dao.grid.AssetGridDao;
 import dk.digitalidentity.event.AssetDPIAKitosEvent;
+import dk.digitalidentity.exception.DpiaTemplateException;
 import dk.digitalidentity.integration.kitos.KitosConstants;
 import dk.digitalidentity.mapping.AssetMapper;
 import dk.digitalidentity.model.dto.AssetDTO;
@@ -39,6 +40,7 @@ import dk.digitalidentity.service.AssetService;
 import dk.digitalidentity.service.DPIAService;
 import dk.digitalidentity.service.DPIATemplateQuestionService;
 import dk.digitalidentity.service.DPIATemplateSectionService;
+import dk.digitalidentity.service.DPIATemplateService;
 import dk.digitalidentity.service.ExcelExportHelperService;
 import dk.digitalidentity.service.RelationService;
 import dk.digitalidentity.service.SecurityUserService;
@@ -103,6 +105,7 @@ public class AssetsRestController {
 	private final RelationService relationService;
 	private final SecurityUserService securityUserService;
 	private final ExcelExportHelperService excelExportHelperService;
+	private final DPIATemplateService dpiaTemplateService;
 
 	@RequireReadOwnerOnly
 	@PostMapping("list")
@@ -243,54 +246,62 @@ public class AssetsRestController {
     @RequireUpdateAll
     @RequireConfiguration
     @PutMapping("dpia/schema/section/setfield")
-    public void setDPIASectionField(@RequestBody final DPIASetFieldDTO dto) {
-        canSetDPIASectionFieldGuard(dto.fieldName);
-        final DPIATemplateSection dpiaTemplateSection = dpiaTemplateSectionService.findById(dto.id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        ReflectionHelper.callSetterWithParam(DPIATemplateSection.class, dpiaTemplateSection, dto.fieldName, dto.value);
-        dpiaTemplateSectionService.save(dpiaTemplateSection);
-    }
+	@Transactional
+	public void setDPIASectionField(@RequestBody final DPIASetFieldDTO dto) {
+		canSetDPIASectionFieldGuard(dto.fieldName);
+		final DPIATemplateSection dpiaTemplateSection = dpiaTemplateSectionService.findById(dto.id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+		try {
+			dpiaTemplateService.setOptedOut(dpiaTemplateSection, Boolean.parseBoolean(dto.value));
+		} catch (final DpiaTemplateException e) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+		}
+	}
 
     @RequireUpdateAll
     @RequireConfiguration
     @PostMapping("dpia/schema/section/{id}/up")
-    public ResponseEntity<HttpStatus> reorderUp(@PathVariable("id") final long id) {
-        reorderSections(id, false);
-        return new ResponseEntity<>(HttpStatus.OK);
-    }
+	@Transactional
+	public ResponseEntity<HttpStatus> reorderUp(@PathVariable("id") final long id) {
+		moveSection(id, false);
+		return new ResponseEntity<>(HttpStatus.OK);
+	}
 
 	@RequireUpdateAll
     @RequireConfiguration
     @PostMapping("dpia/schema/section/{id}/down")
-    public ResponseEntity<HttpStatus> reorderDown(@PathVariable("id") final long id) {
-        reorderSections(id, true);
-        return new ResponseEntity<>(HttpStatus.OK);
-    }
+	@Transactional
+	public ResponseEntity<HttpStatus> reorderDown(@PathVariable("id") final long id) {
+		moveSection(id, true);
+		return new ResponseEntity<>(HttpStatus.OK);
+	}
 
 	@RequireUpdateAll
     @RequireConfiguration
     @PostMapping("dpia/schema/question/{id}/up")
-    public ResponseEntity<HttpStatus> reorderQuestionUp(@PathVariable("id") final long id) {
-        reorderQuestions(id, false);
-        return new ResponseEntity<>(HttpStatus.OK);
-    }
+	@Transactional
+	public ResponseEntity<HttpStatus> reorderQuestionUp(@PathVariable("id") final long id) {
+		moveQuestion(id, false);
+		return new ResponseEntity<>(HttpStatus.OK);
+	}
 
 	@RequireUpdateAll
     @RequireConfiguration
     @PostMapping("dpia/schema/question/{id}/down")
-    public ResponseEntity<HttpStatus> reorderQuestionDown(@PathVariable("id") final long id) {
-        reorderQuestions(id, true);
-        return new ResponseEntity<>(HttpStatus.OK);
-    }
+	@Transactional
+	public ResponseEntity<HttpStatus> reorderQuestionDown(@PathVariable("id") final long id) {
+		moveQuestion(id, true);
+		return new ResponseEntity<>(HttpStatus.OK);
+	}
 
     @RequireDeleteAll
     @RequireConfiguration
     @DeleteMapping("dpia/schema/question/{id}/delete")
-    public ResponseEntity<HttpStatus> deleteQuestion(@PathVariable("id") final long id) {
-        final DPIATemplateQuestion question = dpiaTemplateQuestionService.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        question.setDeleted(true);
-        dpiaTemplateQuestionService.save(question);
-        return new ResponseEntity<>(HttpStatus.OK);
-    }
+	@Transactional
+	public ResponseEntity<HttpStatus> deleteQuestion(@PathVariable("id") final long id) {
+		final DPIATemplateQuestion question = dpiaTemplateQuestionService.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+		dpiaTemplateService.deleteQuestion(question);
+		return new ResponseEntity<>(HttpStatus.OK);
+	}
 
 	@RequireDeleteOwnerOnly
     @Transactional
@@ -444,60 +455,6 @@ public class AssetsRestController {
 		}
 	}
 
-	private void reorderQuestions(final long id, final boolean backwards) {
-        final DPIATemplateQuestion question = dpiaTemplateQuestionService.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        final List<DPIATemplateQuestion> allQuestionsInSection = dpiaTemplateQuestionService.findAll().stream()
-            .filter(q -> !q.isDeleted() && q.getDpiaTemplateSection().getId() == question.getDpiaTemplateSection().getId())
-            .sorted(sortDPIATemplateQuestionComparator(backwards))
-            .toList();
-        if (!allQuestionsInSection.isEmpty()) {
-            DPIATemplateQuestion last = null;
-            for (final DPIATemplateQuestion currentQuestion : allQuestionsInSection) {
-                if (last != null && currentQuestion.getId() == id) {
-                    final Long newKey = last.getSortKey();
-                    last.setSortKey(currentQuestion.getSortKey());
-                    currentQuestion.setSortKey(newKey);
-                    dpiaTemplateQuestionService.save(last);
-                    dpiaTemplateQuestionService.save(currentQuestion);
-                    break;
-                }
-                last = currentQuestion;
-            }
-        }
-
-    }
-
-    private static Comparator<DPIATemplateQuestion> sortDPIATemplateQuestionComparator(final boolean backwards) {
-        final Comparator<DPIATemplateQuestion> comparator = Comparator.comparing(DPIATemplateQuestion::getSortKey);
-        return backwards ? comparator.reversed() : comparator;
-    }
-
-    private void reorderSections(final long id, final boolean backwards) {
-        final List<DPIATemplateSection> allSections = dpiaTemplateSectionService.findAll().stream()
-            .sorted(sortDPIATemplateSectionComparator(backwards))
-            .toList();
-        if (!allSections.isEmpty()) {
-            DPIATemplateSection last = null;
-            for (final DPIATemplateSection currentSection : allSections) {
-                if (last != null && currentSection.getId() == id) {
-                    final Long newKey = last.getSortKey();
-                    last.setSortKey(currentSection.getSortKey());
-                    currentSection.setSortKey(newKey);
-                    dpiaTemplateSectionService.save(last);
-                    dpiaTemplateSectionService.save(currentSection);
-                    break;
-                }
-                last = currentSection;
-            }
-        }
-
-    }
-
-    private static Comparator<DPIATemplateSection> sortDPIATemplateSectionComparator(final boolean backwards) {
-        final Comparator<DPIATemplateSection> comparator = Comparator.comparing(DPIATemplateSection::getSortKey);
-        return backwards ? comparator.reversed() : comparator;
-    }
-
     private void canSetDPIASectionFieldGuard(final String fieldName) {
         if (!(fieldName.equals("hasOptedOut"))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
@@ -574,5 +531,13 @@ public class AssetsRestController {
 				request,
 				response
 		);
+	}
+
+	private void moveSection(final long id, final boolean down) {
+		dpiaTemplateService.moveSection(dpiaTemplateSectionService.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)), down);
+	}
+
+	private void moveQuestion(final long id, final boolean down) {
+		dpiaTemplateService.moveQuestion(dpiaTemplateQuestionService.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)), down);
 	}
 }
