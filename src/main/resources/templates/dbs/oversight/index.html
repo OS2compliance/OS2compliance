@@ -34,7 +34,10 @@
                     <div class="flex-fill">
                         <div class="card mb-3">
                             <div class="card-body">
-                                <div id="assetsDatatable" class="mt-5"></div>
+                                <div id="assetsDatatable"
+                                     th:data-can-view-assets="${#authorization.expression('hasRole(''ROLE_s_asset'')')}"
+                                     th:data-can-view-suppliers="${#authorization.expression('hasRole(''ROLE_s_supplier'')')}"
+                                     class="mt-5"></div>
                                 <!-- Custom search selectors-->
                                 <select class="form-control form-select editField" data-trigger="" name="supervisoryModelSelector" id="supervisoryModelSelector" tabindex="-1" required >
                                     <option th:text="'Alle'" th:value="''" selected></option>

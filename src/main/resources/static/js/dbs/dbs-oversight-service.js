@@ -1,9 +1,16 @@
 import ColumnOptions from "../grid-js-extension/column-options.js";
 import {initSaveAsExcelButton} from "../excel-export/excel-export-init.js";
 
+let canViewAssets;
+let canViewSuppliers;
+
 let dbsOversightService = new DBSOversightService();
 document.addEventListener("DOMContentLoaded", function(event) {
     dbsOversightService.init();
+
+    const grid = document.getElementById('assetsDatatable');
+    canViewAssets = grid.dataset?.canViewAssets === 'true';
+    canViewSuppliers = grid.dataset?.canViewSuppliers === 'true';
 });
 function DBSOversightService() {
 
@@ -43,6 +50,9 @@ function DBSOversightService() {
                 {
                     name: "Navn",
                     formatter: (cell, row) => {
+                        if (!canViewAssets) {
+                            return cell;
+                        }
                         let assetId = row.cells[0].data;
                         let html = `<a href="${assetsUrl}${assetId}">${cell}</a>`
                         return gridjs.html(html);
@@ -54,6 +64,9 @@ function DBSOversightService() {
                 {
                     name: "Leverandør",
                     formatter: (cell, row) => {
+                        if (!canViewAssets) {
+                            return cell;
+                        }
                         let supplierId = row.cells[1].data;
                         let html = `<a href="${suppliersUrl}${supplierId}">${cell}</a>`
                         return gridjs.html(html);

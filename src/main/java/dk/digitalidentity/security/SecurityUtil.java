@@ -145,7 +145,6 @@ public class SecurityUtil {
 		);
 	}
 
-	/** Om den indloggede bruger har adgang til modulet som entiteter af den givne type hører til. */
 	public static boolean hasSectionFor(final RelationType type) {
 		final String section = switch (type) {
 			case SUPPLIER -> Roles.SECTION_SUPPLIER;
@@ -158,7 +157,7 @@ public class SecurityUtil {
 			case DBSASSET, DBSOVERSIGHT -> Roles.SECTION_DBS;
 			case INCIDENT -> Roles.SECTION_INCIDENT;
 			case DPIA -> Roles.SECTION_DPIA;
-			case CONTACT, PRECAUTION -> null; // fælles kataloger, ikke modul-afgrænsede
+			case CONTACT, PRECAUTION -> null;
 		};
 		return section == null || isOperationAllowed(section);
 	}
