@@ -109,7 +109,7 @@
                                                     <td style="border-right: 1px solid black;"></td>
                                                     <td colspan="5">
                                                         <div sec:authorize="hasRole('update_all') || hasRole('user')" th:replace="~{standards/fragments/sectionFragment :: editable-section}"></div>
-                                                        <div sec:authorize="!hasRole('update_all') || hasRole('user')" th:replace="~{standards/fragments/sectionFragment :: readonly-section}"></div>
+                                                        <div sec:authorize="!(hasRole('update_all') || hasRole('user'))" th:replace="~{standards/fragments/sectionFragment :: readonly-section}"></div>
                                                     </td>
                                                 </tr>
                                                 <tr>

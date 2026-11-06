@@ -39,7 +39,7 @@ public class DefaultController implements ErrorController {
 	private final ChoiceService choiceService;
 
 	/** Moduler i samme rækkefølge som navigationen. Bruges når brugeren ikke har adgang til dashboardet. */
-	private static final List<Map.Entry<String, String>> MODULE_START_PAGES = List.of(
+	public static final List<Map.Entry<String, String>> MODULE_START_PAGES = List.of(
 			Map.entry(Roles.SECTION_STANDARD, "/standards"),
 			Map.entry(Roles.SECTION_REGISTER, "/registers"),
 			Map.entry(Roles.SECTION_ASSET, "/assets"),
@@ -50,7 +50,10 @@ public class DefaultController implements ErrorController {
 			Map.entry(Roles.SECTION_DOCUMENT, "/documents"),
 			Map.entry(Roles.SECTION_TASK, "/tasks"),
 			Map.entry(Roles.SECTION_INCIDENT, "/incidents/logs"),
-			Map.entry(Roles.SECTION_REPORT, "/reports")
+			Map.entry(Roles.SECTION_REPORT, "/reports"),
+			Map.entry(Roles.SECTION_ADMIN, "/admin/inactive"),
+			Map.entry(Roles.SECTION_SETTINGS, "/settings/form"),
+			Map.entry(Roles.SECTION_CONFIGURATION, "/assets/measures/schema")
 	);
 
 	@Transactional
@@ -67,6 +70,7 @@ public class DefaultController implements ErrorController {
 				if (startPage.isPresent()) {
 					return "redirect:" + startPage.get();
 				}
+				throw new ResponseStatusException(HttpStatus.FORBIDDEN);
 			}
             final var userUuid = SecurityUtil.getLoggedInUserUuid();
             if(userUuid != null) {
