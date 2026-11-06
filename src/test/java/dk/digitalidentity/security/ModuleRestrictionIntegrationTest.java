@@ -5,6 +5,7 @@ import dk.digitalidentity.dao.UserDao;
 import dk.digitalidentity.model.entity.User;
 import dk.digitalidentity.samlmodule.model.SamlGrantedAuthority;
 import dk.digitalidentity.samlmodule.model.TokenUser;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,6 +13,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -24,13 +26,12 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 /**
- * Etape 2a: en bruger med én modul-rolle ad gangen ser kun det modul; Administrator og Superbruger ser alt.
+ * A user with a singular section-role can only see that specific section
  */
 @AutoConfigureMockMvc
 class ModuleRestrictionIntegrationTest extends BaseIntegrationTest {
 	private static final String USER_UUID = "5d1e1c7a-7c4e-4d1e-9a3b-2f7a0c9d0e11";
 
-	/** Modul -> listevisning i modulet. */
 	private static final Map<String, String> MODULE_PAGES = new LinkedHashMap<>();
 	static {
 		MODULE_PAGES.put(Roles.SECTION_STANDARD, "/standards");
@@ -55,6 +56,11 @@ class ModuleRestrictionIntegrationTest extends BaseIntegrationTest {
 		userDao.save(User.builder().active(true).uuid(USER_UUID).userId("modul").name("Modul Bruger").roles(Set.of()).build());
 	}
 
+	@AfterEach
+	void tearDown() {
+		userDao.deleteById(USER_UUID);
+	}
+
 	@Test
 	void userWithOneSectionOnlyReachesThatModule() throws Exception {
 		for (final String section : MODULE_PAGES.keySet()) {
@@ -72,7 +78,6 @@ class ModuleRestrictionIntegrationTest extends BaseIntegrationTest {
 
 	@Test
 	void restEndpointsWithMethodLevelCrudAnnotationAreModuleRestricted() throws Exception {
-		// Disse endpoints har @RequireReadOwnerOnly på metoden, hvilket tidligere tilsidesatte klassens modul-krav
 		final RequestPostProcessor dpiaOnly = as(Set.of(Roles.READ_ALL, Roles.AUTHENTICATED, Roles.SECTION_DPIA));
 		assertThat(status("/rest/assets/export-metadata", dpiaOnly)).isEqualTo(403);
 		assertThat(status("/rest/tasks/export-metadata", dpiaOnly)).isEqualTo(403);

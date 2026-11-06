@@ -31,6 +31,7 @@ public class TaskGridStatusTest extends BaseIntegrationTest {
 	public void relaxGroupBy() {
 		// The view relies on MariaDB's lenient GROUP BY, which the MySQL test container rejects
 		em.createNativeQuery("SET SESSION sql_mode = REPLACE(@@sql_mode, 'ONLY_FULL_GROUP_BY', '')").executeUpdate();
+		em.createNativeQuery("SET SESSION collation_connection = 'utf8mb4_0900_ai_ci'").executeUpdate();
 	}
 
 	@Test
