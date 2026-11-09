@@ -243,7 +243,7 @@ function pageLoaded() {
                                 url = "#"; // Fallback link, hvis typen ikke er genkendt
                                 break;
                         }
-                        htmlResponsibleFor += `<li><a href="${url}">${responsibleFor.typeMessage}: ${responsibleFor.name}</a></li>`;
+                        htmlResponsibleFor += `<li>${sectionLink(url, `${responsibleFor.typeMessage}: ${responsibleFor.name}`)}</li>`;
                     });
                     htmlResponsibleFor += "</ul>";
                     return gridjs.html(htmlResponsibleFor);
