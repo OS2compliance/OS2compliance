@@ -1,11 +1,3 @@
-/**
- * Adgangsstyring af links på tværs af moduler.
- *
- * En bruger kan have adgang til en side (fx Tilsyn i DBS) uden at have adgang til modulet et link i siden peger på
- * (fx Aktiver). Brug sectionLink() i stedet for at bygge <a href> i grids, så linket bliver slået fra når modulet mangler.
- *
- * Reglerne her skal følge @RequireXxx-annotationerne på controllerne (se SectionAccessInterceptor).
- */
 const SECTION_BY_URL_PREFIX = [
     ['/dbs', 'ROLE_s_dbs'],
     ['/standards', 'ROLE_s_standard'],
@@ -42,24 +34,11 @@ function sectionForUrl(url) {
     return SECTION_BY_URL_PREFIX.find(([prefix]) => path === prefix || path.startsWith(prefix + '/') || path.startsWith(prefix + '?'))?.[1] ?? null;
 }
 
-/** Sandt hvis brugeren må åbne siden. Ukendte URL'er og manglende rolleinfo giver adgang (serveren håndhæver stadig). */
 function canAccessUrl(url) {
     const section = sectionForUrl(url);
     return section == null || userSections == null || userSections.has(section);
 }
 
-function escapeHtmlText(value) {
-    const span = document.createElement('span');
-    span.textContent = value ?? '';
-    return span.innerHTML;
-}
-
-/**
- * Returnerer HTML for et link, eller en deaktiveret tekst hvis brugeren ikke har adgang til målsiden.
- * @param url målsiden
- * @param labelHtml linkets indhold (HTML, som det er)
- * @param attributes ekstra attributter på <a>, fx 'target="_blank"'. Ignoreres når linket er slået fra
- */
 function sectionLink(url, labelHtml, attributes = '') {
     if (canAccessUrl(url)) {
         return `<a href="${url}" ${attributes}>${labelHtml}</a>`;
@@ -67,7 +46,6 @@ function sectionLink(url, labelHtml, attributes = '') {
     return `<span class="text-muted" title="Du har ikke adgang til dette modul" aria-disabled="true">${labelHtml}</span>`;
 }
 
-/** Som sectionLink, men som gridjs-celle. */
 function gridSectionLink(url, labelHtml, attributes = '') {
     return gridjs.html(sectionLink(url, labelHtml, attributes));
 }

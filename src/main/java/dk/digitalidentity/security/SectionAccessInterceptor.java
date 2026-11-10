@@ -1,8 +1,10 @@
 package dk.digitalidentity.security;
 
+import dk.digitalidentity.security.annotations.sections.RequireNoSection;
 import dk.digitalidentity.security.annotations.sections.RequireSection;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.core.annotation.MergedAnnotation;
 import org.springframework.core.annotation.MergedAnnotations;
 import org.springframework.core.annotation.MergedAnnotations.SearchStrategy;
@@ -18,10 +20,6 @@ import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
-/**
- * Håndhæver modul-annotationerne ({@link RequireSection}) på alle controller-endpoints.
- * Afvisning giver {@link AccessDeniedException}, som bliver til 403.
- */
 @Component
 public class SectionAccessInterceptor implements HandlerInterceptor {
 
@@ -45,19 +43,26 @@ public class SectionAccessInterceptor implements HandlerInterceptor {
 		return true;
 	}
 
-	/**
-	 * Modul-annotationer på metoden vinder over dem på klassen. Flere annotationer betyder "mindst én af".
-	 */
 	static List<String> resolveRequiredSections(final HandlerMethod handlerMethod) {
 		return resolveRequiredSections(handlerMethod.getMethod(), handlerMethod.getBeanType());
 	}
 
 	public static List<String> resolveRequiredSections(final Method method, final Class<?> beanType) {
+		if (isExempt(method, beanType)) {
+			return List.of();
+		}
 		final List<String> onMethod = sectionsOn(method);
 		if (!onMethod.isEmpty()) {
 			return onMethod;
 		}
 		return sectionsOn(beanType);
+	}
+
+	public static boolean isExempt(final Method method, final Class<?> beanType) {
+		if (!sectionsOn(method).isEmpty()) {
+			return false;
+		}
+		return AnnotatedElementUtils.hasAnnotation(method, RequireNoSection.class) || AnnotatedElementUtils.hasAnnotation(beanType, RequireNoSection.class);
 	}
 
 	private static List<String> sectionsOn(final AnnotatedElement element) {

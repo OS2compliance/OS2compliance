@@ -17,6 +17,8 @@ import dk.digitalidentity.model.entity.grid.SupplierGrid;
 import dk.digitalidentity.security.Roles;
 import dk.digitalidentity.security.SecurityUtil;
 import dk.digitalidentity.security.annotations.crud.RequireReadOwnerOnly;
+import dk.digitalidentity.security.annotations.sections.RequireAsset;
+import dk.digitalidentity.security.annotations.sections.RequireIncident;
 import dk.digitalidentity.security.annotations.sections.RequireSupplier;
 import dk.digitalidentity.service.ExcelExportHelperService;
 import dk.digitalidentity.service.SecurityUserService;
@@ -134,6 +136,9 @@ public class SupplierRestController {
 	}
 
 	@RequireReadOwnerOnly
+	@RequireSupplier
+	@RequireAsset
+	@RequireIncident
     @GetMapping("autocomplete")
     public PageDTO<SupplierDTO> autocomplete(@RequestParam("search") final String search) {
         final Pageable page = PageRequest.of(0, 25, Sort.by("name").ascending());
