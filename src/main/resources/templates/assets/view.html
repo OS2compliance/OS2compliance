@@ -719,7 +719,7 @@
                                     <textarea id="threatAssessmentOptOutText" class="form-control" onchange="assetDetailsService.updateThreatAssessmentOptOutReason(this)" th:text="${asset.threatAssessmentOptOutReason}"></textarea>
                                 </div>
                                 <div id="threatAssessmentView">
-                                    <div th:if="${canCreateThreatAssessment}" class="d-flex justify-content-end mb-3">
+                                    <div th:if="${canCreateThreatAssessment}" sec:authorize="hasRole('ROLE_s_risk')" class="d-flex justify-content-end mb-3">
                                         <button id="createThreatassessmentButton" type="button" class="btn btn-info btn-lg hstack gap-2" data-bs-toggle="modal" data-bs-target="#createModal">
                                             <i class="ti-plus fs-4"></i>
                                             <span class="vr"></span>
