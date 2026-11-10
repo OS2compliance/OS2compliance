@@ -10,10 +10,14 @@ and this project adheres to adher to [Semantic Versioning](http://semver.org/).
 - (https://os2web.atlassian.net/browse/COMPLY-131) API'et kan nu læse og skrive fortegnelser (inkl. databehandling og konsekvensvurdering), risikovurderinger (inkl. trusler), konsekvensanalyser (DPIA), hændelser og opgaver. Et ER-diagram over datamodellen findes under den nye menu "Udvikler" sammen med API-dokumentationen
 - (https://os2web.atlassian.net/browse/COMPLY-360) (Opgaver/Aktiver) Links på opgaver og kontroller og produktlinks på aktiver kan nu få et navn. Navnet vises som linktekst med den fulde adresse ved mouseover, og links uden navn vises som før
 - (https://os2web.atlassian.net/browse/COMPLY-466) API'et kan nu også håndtere kontaktpersoner, foranstaltninger, relationer, standarder med grupper og afsnit, trusselskataloger, tags, valglister, mailskabeloner og DPIA-skabelonen. Opgaver og kontroller kan udføres, foranstaltninger knyttes til trusler, risikovurderinger fravælges, TIA på aktiver accepteres og ansvar overdrages fra én bruger til en anden
-- (https://os2web.atlassian.net/browse/COMPLY-479) (Opgaver) "Ny opgave" øverst til højre har nu det element man står på forudvalgt under Relationer, på aktiver, behandlingsaktiviteter, dokumenter, leverandører, hændelser, konsekvensanalyser og risikovurderinger
 
 ### Changed
 - (https://os2web.atlassian.net/browse/COMPLY-131) PUT på et aktiv via API'et fjerner nu leverandøren, når `supplier` udelades. Tidligere blev den eksisterende leverandør beholdt
+
+
+## [2.9.1] - 2026-11-10
+### Added
+- (https://os2web.atlassian.net/browse/COMPLY-479) (Opgaver) "Ny opgave" øverst til højre har nu det element man står på forudvalgt under Relationer, på aktiver, behandlingsaktiviteter, dokumenter, leverandører, hændelser, konsekvensanalyser og risikovurderinger
 
 ### Fixed
 - (Ad-hoc) (Generelt) "Powered by CKEditor"-logoet i skrivefelterne kan ikke længere klikkes og åbner ikke CKEditors hjemmeside
