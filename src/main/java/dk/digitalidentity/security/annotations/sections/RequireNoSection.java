@@ -1,6 +1,5 @@
 package dk.digitalidentity.security.annotations.sections;
 
-import dk.digitalidentity.security.Roles;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
