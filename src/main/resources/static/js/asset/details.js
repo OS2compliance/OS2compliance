@@ -157,8 +157,15 @@ function AssetDetailsService() {
     }
 
     this.setTreatAssessmentVisibility = function(show) {
-        document.getElementById('threatAssessmentView').style.display = show ? 'block' : 'none';
-        document.getElementById('threatAssessmentOptOutView').style.display = show ? 'none' : 'block';
+        const threatView = document.getElementById('threatAssessmentView');
+        const threatOptOut = document.getElementById('threatAssessmentOptOutView');
+
+        if (threatView) {
+            threatView.style.display = show ? 'block' : 'none';
+        }
+        if (threatOptOut) {
+            threatOptOut.style.display = show ? 'none' : 'block';
+        }
     }
 
     this.updateThreatAssessmentOptOutReason = function(elem) {
@@ -167,6 +174,9 @@ function AssetDetailsService() {
 
     this.updateRiskAssessmentBadge = function() {
         let badgeElem = document.getElementById('riskAssessmentBadge');
+        if (!badgeElem) {
+            return;
+        }
         MANAGED_CLASSES.forEach(cls => badgeElem.classList.remove(cls));
         ensureElementHasClass(badgeElem, AssessmentBadgeMap.BADGE);
         if (asset.threatAssessmentOptOut === true) {
@@ -197,8 +207,15 @@ function AssetDetailsService() {
     }
 
     this.setTiaVisibility = function(show) {
-        document.getElementById('tiaView').classList.toggle('d-none', !show);
-        document.getElementById('tiaOptOutView').classList.toggle('d-none', show);
+        const tiaView = document.getElementById('tiaView');
+        const tiaOptOut = document.getElementById('tiaOptOutView');
+
+        if (tiaView) {
+            tiaView.classList.toggle('d-none', !show);
+        }
+        if (tiaOptOut) {
+            tiaOptOut.classList.toggle('d-none', show);
+        }
     }
 
     this.updateTiaOptOutReason = function(elem) {
@@ -207,6 +224,9 @@ function AssetDetailsService() {
 
     this.updateTiaBadge = function() {
         let badgeElem = document.getElementById('tiaBadge');
+        if (!badgeElem) {
+            return;
+        }
         const tiaAssessment = badgeElem?.dataset.assessment;
         MANAGED_CLASSES.forEach(cls => badgeElem.classList.remove(cls));
         ensureElementHasClass(badgeElem, AssessmentBadgeMap.BADGE);
@@ -281,8 +301,12 @@ function AssetDpiaService() {
     }
 
     this.setDpiaVisibility = function (visible) {
-        this.dpiaViewElem.style.display = visible ? 'block' : 'none';
-        this.dpiaOptOutViewElem.style.display = visible ? 'none' : 'block';
+        if (this.dpiaViewElem) {
+            this.dpiaViewElem.style.display = visible ? 'block' : 'none';
+        }
+        if (this.dpiaOptOutViewElem) {
+            this.dpiaOptOutViewElem.style.display = visible ? 'none' : 'block';
+        }
     }
 
     this.setDpiOptOut = function (checkboxElem) {

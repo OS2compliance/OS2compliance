@@ -117,7 +117,7 @@
         </form>
     </div>
 
-    <div class="row mb-3">
+    <div class="row mb-3" sec:authorize="@accessEvaluator.asset()">
         <div class="col-sm-12">
             <div class="card h-100 shadow-none border-1">
                 <div class="card-header toolbar">
@@ -174,7 +174,7 @@
             </div>
         </div>
     </div>
-    <div class="row mb-3">
+    <div class="row mb-3" sec:authorize="@accessEvaluator.task()">
         <div class="col-sm-12">
             <div class="card h-100 shadow-none border-1">
                 <div class="card-header toolbar">
@@ -226,7 +226,7 @@
 
     <div class="row">
 
-        <div class="col-6 mb-3">
+        <div class="col-6 mb-3" sec:authorize="@accessEvaluator.document()">
             <div class="card h-100 shadow-none border-1">
                 <div class="card-header toolbar">
                     <h5 class="toolbar-start m-0">Dokumenter</h5>

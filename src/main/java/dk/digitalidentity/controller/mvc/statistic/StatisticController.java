@@ -5,7 +5,12 @@ import dk.digitalidentity.model.entity.DPIA;
 import dk.digitalidentity.model.entity.Incident;
 import dk.digitalidentity.model.entity.Task;
 import dk.digitalidentity.model.entity.ThreatAssessment;
+import dk.digitalidentity.model.entity.enums.RelationType;
+import dk.digitalidentity.security.Roles;
+import dk.digitalidentity.security.SecurityUtil;
 import dk.digitalidentity.security.annotations.crud.RequireReadAll;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import dk.digitalidentity.service.AssetService;
 import dk.digitalidentity.service.DPIAService;
 import dk.digitalidentity.service.IncidentService;
@@ -63,6 +68,28 @@ public class StatisticController {
 			"threatassessment"
 	);
 
+	private final Map<String, RelationType> entityTypes = Map.of(
+			"asset", RelationType.ASSET,
+			"incident", RelationType.INCIDENT,
+			"task", RelationType.TASK,
+			"dpia", RelationType.DPIA,
+			"threatassessment", RelationType.THREAT_ASSESSMENT
+	);
+
+	private static void ensureSectionFor(final String entityName) {
+		final RelationType type = switch (entityName.toLowerCase()) {
+			case "asset" -> RelationType.ASSET;
+			case "incident" -> RelationType.INCIDENT;
+			case "task" -> RelationType.TASK;
+			case "dpia" -> RelationType.DPIA;
+			case "threatassessment" -> RelationType.THREAT_ASSESSMENT;
+			default -> null;
+		};
+		if (type != null && !SecurityUtil.hasSectionFor(type)) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
+	}
+
 	public record DiagramConfigDTO(String name, String entityName, Long id) {
 	}
 
@@ -73,6 +100,14 @@ public class StatisticController {
 		String lowercaseSection = section.toLowerCase();
 		if (!statisticSupportedSections.contains(lowercaseSection)) {
 			throw new IllegalArgumentException();
+		}
+
+		final RelationType sectionType = entityTypes.get(lowercaseSection);
+		if (sectionType != null && !SecurityUtil.hasSectionFor(sectionType)) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
+		if (sectionType == null && !SecurityUtil.isOperationAllowed(Roles.SECTION_DASHBOARD)) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
 		}
 
 		List<ChartConfiguration> chartConfigs = chartConfigurationService.getChartConfigurationsForSection(lowercaseSection);
@@ -90,6 +125,7 @@ public class StatisticController {
 
 	@GetMapping("chart/{entityName}/{id}")
 	public String getDiagramConfig(final Model model, @PathVariable String entityName, @PathVariable Long id) {
+		ensureSectionFor(entityName);
 
 		ChartConfiguration chartConfig = chartConfigurationService.findById(id)
 				.orElseThrow();
@@ -107,6 +143,7 @@ public class StatisticController {
 			@PathVariable String entityName,
 			@RequestParam List<Long> entityIds
 	) {
+		ensureSectionFor(entityName);
 		String lowerCaseEntityName = entityName.toLowerCase();
 
 		if (!entityMap.containsKey(lowerCaseEntityName)) {

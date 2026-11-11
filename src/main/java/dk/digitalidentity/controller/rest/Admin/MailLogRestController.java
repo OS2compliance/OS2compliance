@@ -11,7 +11,7 @@ import dk.digitalidentity.model.entity.MailLog;
 import dk.digitalidentity.model.entity.grid.MailLogGrid;
 import dk.digitalidentity.security.annotations.crud.RequireReadAll;
 import dk.digitalidentity.security.annotations.crud.RequireReadOwnerOnly;
-import dk.digitalidentity.security.annotations.sections.RequireConfiguration;
+import dk.digitalidentity.security.annotations.sections.RequireAdmin;
 import dk.digitalidentity.service.ExcelExportHelperService;
 import dk.digitalidentity.service.MailLogService;
 import jakarta.servlet.http.HttpServletResponse;
@@ -36,7 +36,7 @@ import static dk.digitalidentity.Constants.DK_DATE_FORMATTER;
 @Slf4j
 @RestController
 @RequestMapping("rest/admin/log/mail")
-@RequireConfiguration
+@RequireAdmin
 @RequiredArgsConstructor
 public class MailLogRestController {
 	private final MailLogService mailLogService;

@@ -84,6 +84,24 @@ class ModuleRestrictionIntegrationTest extends BaseIntegrationTest {
 	}
 
 	@Test
+	void sharedEndpointsRequireTheModuleTheyExpose() throws Exception {
+		final RequestPostProcessor taskOnly = as(Set.of(Roles.READ_ALL, Roles.AUTHENTICATED, Roles.SECTION_TASK));
+		assertThat(status("/statistic/asset", taskOnly)).isEqualTo(403);
+		assertThat(status("/statistic/chart/asset/entityList?entityIds=1", taskOnly)).isEqualTo(403);
+		assertThat(status("/statistic/chart/dpia/1", taskOnly)).isEqualTo(403);
+		assertThat(status("/rest/users/inactive/export-metadata", taskOnly)).isEqualTo(403);
+		assertThat(status("/admin/log/mail/list", as(Set.of(Roles.READ_ALL, Roles.AUTHENTICATED, Roles.SECTION_CONFIGURATION)))).isEqualTo(403);
+		assertThat(status("/admin/log/mail/list", as(Set.of(Roles.READ_ALL, Roles.AUTHENTICATED, Roles.SECTION_ADMIN)))).isNotEqualTo(403);
+	}
+
+	@Test
+	void reportPdfIsNotAvailableToArbitraryUsers() throws Exception {
+		// a report that does not exist is a 404, but never the file for a user without any relation to it
+		assertThat(status("/sign/pdf/999999", as(Set.of(Roles.READ_OWNER_ONLY, Roles.AUTHENTICATED, Roles.SECTION_TASK)))).isEqualTo(404);
+		assertThat(status("/sign/pdf/signed/999999", as(Set.of(Roles.READ_OWNER_ONLY, Roles.AUTHENTICATED, Roles.SECTION_TASK)))).isEqualTo(404);
+	}
+
+	@Test
 	void navigationOnlyShowsAccessibleModules() throws Exception {
 		final String html = mockMvc.perform(get("/dpia").with(as(Set.of(Roles.READ_ALL, Roles.AUTHENTICATED, Roles.SECTION_DPIA))))
 				.andReturn().getResponse().getContentAsString();

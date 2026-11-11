@@ -56,7 +56,7 @@
                                         <span th:if="!${iterStat.last}">, </span>
                                     </span>
                                 </p>
-                                <div th:if="${incidentCount != null}">
+                                <div th:if="${incidentCount != null && @accessEvaluator.incident()}">
                                     <span>Hændelser sidste 12 måneder: </span>
                                     <i th:if="${incidentCount == 0}" th:text="${incidentCount}" class="mb-0"></i>
                                     <a th:if="${incidentCount > 0}" th:href="@{/incidents/logs(from=${incidentDateFrom},to=${incidentDateTo},assetIds=${incidentAssetIds})}" th:text="${incidentCount}" class="mb-0"></a>
@@ -370,9 +370,10 @@
                                             <td class="riskViewTh">Opgaver og kontroller</td>
                                             <td class="riskViewTd" colspan="17">
                                                 <span th:each="task : ${row.tasks}">
-                                                    <a th:href="'/tasks/' + ${task.id}">
+                                                    <a th:if="${@accessEvaluator.task()}" th:href="'/tasks/' + ${task.id}">
                                                         <span class="badge bg-secondary fs-6" th:text="${task.name}"></span>
                                                     </a>
+                                                    <span th:unless="${@accessEvaluator.task()}" title="Du har ikke adgang til dette modul" aria-disabled="true" class="badge bg-secondary fs-6" th:text="${task.name}"></span>
                                                 </span>
                                             </td>
                                         </tr>
@@ -388,9 +389,10 @@
                                     <tr th:each="row : ${relatedRegisters}" th:class="'categoryRow' + ${threats.size()}">
                                         <td class="riskViewTd"></td>
                                         <td class="riskViewTd">
-                                            <a th:href="'/registers/' + ${row.registerId}">
+                                            <a th:if="${@accessEvaluator.register()}" th:href="'/registers/' + ${row.registerId}">
                                                 <span th:text="${row.registerName}"></span>
                                             </a>
+                                            <span th:unless="${@accessEvaluator.register()}" class="text-muted" title="Du har ikke adgang til dette modul" aria-disabled="true" th:text="${row.registerName}"></span>
                                         </td>
                                         <td class="riskViewTd"></td>
                                         <td class="riskViewTd"></td>

@@ -10,6 +10,13 @@ import org.springframework.stereotype.Component;
 @Component("accessEvaluator")
 public class AccessEvaluator {
 	
+	/**
+	 * True if the user has the section for the module the given relation type belongs to
+	 */
+	public boolean canAccess(final dk.digitalidentity.model.entity.enums.RelationType type) {
+		return SecurityUtil.hasSectionFor(type);
+	}
+
 	public boolean canCreateAnalysis() {
 		return SecurityUtil.canCreateAnalysis();
 	}

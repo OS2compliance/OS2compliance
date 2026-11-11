@@ -17,6 +17,7 @@ import dk.digitalidentity.model.entity.ThreatAssessmentResponse;
 import dk.digitalidentity.model.entity.ThreatCatalogThreat;
 import dk.digitalidentity.model.entity.enums.RelationType;
 import dk.digitalidentity.model.entity.enums.ThreatDatabaseType;
+import dk.digitalidentity.security.Roles;
 import dk.digitalidentity.security.annotations.RequireAuthenticated;
 import dk.digitalidentity.security.annotations.crud.RequireCreateOwnerOnly;
 import dk.digitalidentity.security.annotations.crud.RequireReadOwnerOnly;
@@ -104,6 +105,9 @@ public class RelatableRestController {
 	@RequireReadOwnerOnly
     @GetMapping("autocomplete/relatedprecautions")
     public PageDTO<RelatedPrecautionDTO> autocompletePrecautions(@RequestParam("search") final String search, @RequestParam("threatId") final long threatId, @RequestParam("threatType") final ThreatDatabaseType threatType, @RequestParam("threatIdentifier") final String threatIdentifier, @RequestParam("riskId") final long riskId) {
+        if (!SecurityUtil.isOperationAllowed(Roles.SECTION_RISK_ASSESSMENT)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
         final ThreatAssessment threatAssessment = threatAssessmentService.findById(riskId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 
         if (threatAssessment.getThreatAssessmentResponses() == null) {
@@ -202,9 +206,18 @@ public class RelatableRestController {
             return new ResponseEntity<>(HttpStatus.OK);
         }
 
+		if (!SecurityUtil.hasSectionFor(relateTo.getRelationType())) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
+
 		dto.relations().stream()
 				.map(relatedId -> relatableDao.findById(relatedId)
 						.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Relateret entitet ikke fundet")))
+				.peek(related -> {
+					if (!SecurityUtil.hasSectionFor(related.getRelationType())) {
+						throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+					}
+				})
 				// Via addRelation, so an already existing relation is reused instead of duplicated.
 				.forEach(relatable -> relationService.addRelation(relateTo, relatable));
 

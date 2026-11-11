@@ -99,6 +99,10 @@ public class DocumentsController {
 	public String documentView(final Model model, @PathVariable final long id) {
 		final Document document = documentService.get(id)
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+		// Users without read-all may only open what they are responsible for (same rule as the list)
+		if (!SecurityUtil.isOperationAllowed(Roles.READ_ALL) && !documentService.isResponsibleFor(document)) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
 
 		if (document.getDocumentType() == null) {
 			throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Document has no document type");

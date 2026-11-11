@@ -66,13 +66,13 @@
                             <li class="nav-item" role="presentation">
                                 <button class="nav-link" data-bs-toggle="tab" data-bs-target="#dataProcessingTab" type="button" role="tab" aria-controls="historik" aria-selected="false">Databehandling</button>
                             </li>
-                            <li class="nav-item" role="presentation">
+                            <li class="nav-item" role="presentation" sec:authorize="@accessEvaluator.risk()">
                                 <button class="nav-link" data-bs-toggle="tab" data-bs-target="#riskAssessmentTab" type="button" role="tab" aria-controls="historik" aria-selected="false"><span id="riskAssessmentBadge" class="badge">&nbsp</span>&nbspRisikovurdering</button>
                             </li>
-                            <li class="nav-item" role="presentation">
+                            <li class="nav-item" role="presentation" sec:authorize="@accessEvaluator.dbs()">
                                 <button class="nav-link" data-bs-toggle="tab" data-bs-target="#oversightTab" type="button" role="tab" aria-controls="historik" aria-selected="false"><span th:if="${oversights.size() > 0}" class="badge" th:classappend="${oversight?.status?.name() == 'RED'} ? 'bg-red' : (${oversight?.status?.name() == 'YELLOW'} ? 'bg-yellow' : 'bg-green')">&nbsp</span>&nbspTilsyn</button>
                             </li>
-                            <li class="nav-item" role="presentation">
+                            <li class="nav-item" role="presentation" sec:authorize="@accessEvaluator.dpia()">
                                 <button class="nav-link" data-bs-toggle="tab" data-bs-target="#dpiaTab" type="button" role="tab" aria-controls="historik" aria-selected="false"><span id="dpiaBadge" class="badge">&nbsp</span>&nbspDPIA</button>
                             </li>
                             <li class="nav-item" role="presentation">
@@ -476,7 +476,7 @@
                                     </div>
                                 </form>
 
-                                <div class="row mb-3">
+                                <div class="row mb-3" sec:authorize="@accessEvaluator.register()">
                                     <div class="col-12 mb-3">
                                         <div class="card h-100 shadow-none border-1">
                                             <div class="card-header toolbar">
@@ -508,7 +508,7 @@
                                     </div>
                                 </div>
 
-                                <div class="row mb-3">
+                                <div class="row mb-3" sec:authorize="@accessEvaluator.configuration()">
                                     <div class="col-12 mb-3">
                                         <div class="card shadow-none h-100 border-1">
                                             <div class="card-header toolbar">
@@ -536,7 +536,7 @@
                                     </div>
                                 </div>
 
-                                <div class="row mb-3">
+                                <div class="row mb-3" sec:authorize="@accessEvaluator.task()">
                                     <div class="col-12">
                                         <div class="card h-100 shadow-none border-1">
                                             <div class="card-header toolbar">
@@ -608,7 +608,7 @@
                                                         <tbody>
                                                         <tr th:each="currentAsset : ${relatedAssets}">
                                                             <td class="col-lg-6">
-                                                                <a th:text="${currentAsset.name}" th:href="@{/assets/{id}(id=${currentAsset.id})}"></a>
+                                                                <th:block th:replace="~{fragments/sectionLink :: link(${openableRelatedAssetIds.contains(currentAsset.id)}, @{/assets/{id}(id=${currentAsset.id})}, ${currentAsset.name})}"></th:block>
                                                             </td>
                                                             <td class="col-lg-4">
                                                                 <div th:with="risk=${relatedAssetsRiskMap[currentAsset.id]}">
@@ -627,7 +627,7 @@
                                         </div>
                                     </div>
 
-                                    <div class="col-4 mb-3">
+                                    <div class="col-4 mb-3" sec:authorize="@accessEvaluator.document()">
                                         <div class="card shadow-none h-100 border-1">
                                             <div class="card-header toolbar">
                                                 <h5 class="toolbar-start m-0">Dokumenter</h5>
@@ -654,7 +654,7 @@
                                         </div>
                                     </div>
                                 </div>
-                                <div class="row mb-3">
+                                <div class="row mb-3" sec:authorize="@accessEvaluator.incident()">
                                     <div class="col-4 mb-3">
                                         <div class="card shadow-none h-100 border-1">
                                             <div class="card-header toolbar">
@@ -702,7 +702,7 @@
                             </div><!-- Measures tab end -->
                             <div id="dataProcessingTab" class="tab-pane fade" role="tabpanel" aria-labelledby="data-processing-tab" th:replace="~{assets/fragments/dataprocessing :: dataprocessing(${asset}, ${dataProcessing})}">
                             </div>
-                            <div id="riskAssessmentTab" class="tab-pane fade" role="tabpanel" aria-labelledby="risk-assesssment-tab">
+                            <div id="riskAssessmentTab" sec:authorize="@accessEvaluator.risk()" class="tab-pane fade" role="tabpanel" aria-labelledby="risk-assesssment-tab">
                                 <div th:if="${isKitos}" style="margin-bottom: 20px">
                                     <button class="btn btn-secondary" onclick="assetRiskKitosService.openModal()">Synkroniser til OS2kitos</button>
                                     <div th:if="${riskAssessmentKitosLastSync} != null">
@@ -740,12 +740,14 @@
                                     </div>
                                 </div>
                             </div><!-- Risk Assessment tab end -->
+                            <th:block sec:authorize="@accessEvaluator.dbs()">
                             <div id="oversightTab" class="tab-pane fade" role="tabpanel" aria-labelledby="oversight-tab" th:replace="~{assets/fragments/oversight :: oversight(${asset}, ${oversights})}">
                                 Oversight
-                            </div><!-- Oversight tab end -->
+                            </div><!-- Oversight tab end --></th:block>
+                            <th:block sec:authorize="@accessEvaluator.dpia()">
                             <div id="dpiaTab" class="tab-pane fade" role="tabpanel" aria-labelledby="dpia-tab" th:replace="~{assets/fragments/dpia :: dpia(${asset})}">
                                 Data Protection Impact Assessment
-                            </div><!--  Data Protection Impact Assessment tab end -->
+                            </div><!--  Data Protection Impact Assessment tab end --></th:block>
                             <div id="tiaTab" class="tab-pane fade" role="tabpanel" aria-labelledby="tia-tab" th:replace="~{assets/fragments/tia :: tia(${asset}, ${dpChoices})}">
                                 Transfer impact assessment
                             </div><!--  Transfer impact assessment tab end -->

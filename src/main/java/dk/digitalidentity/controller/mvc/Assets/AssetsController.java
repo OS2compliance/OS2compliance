@@ -225,6 +225,10 @@ public class AssetsController {
     @Transactional
 	public String view(final Model model, @PathVariable final long id) {
 		final Asset asset = assetService.get(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+		// Users without read-all may only open the assets they are responsible for (same rule as the list)
+		if (!SecurityUtil.isOperationAllowed(Roles.READ_ALL) && !assetService.isOwning(asset)) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
 
         final List<Relatable> allRelatedTo = relationService.findAllRelatedTo(asset);
         final List<Relatable> relatedAssets = allRelatedTo.stream().filter(r -> r.getRelationType() == RelationType.ASSET).toList();
@@ -310,6 +314,9 @@ public class AssetsController {
 					aiAssessmentService.getRequirementQuestions(), aiAssessmentService.getPersonalDataQuestions()));
 		}
 		model.addAttribute("relatedAssets", relatedAssets);
+		model.addAttribute("openableRelatedAssetIds", relatedAssets.stream()
+				.filter(r -> SecurityUtil.isOperationAllowed(Roles.READ_ALL) || (r instanceof Asset a && assetService.isOwning(a)))
+				.map(Relatable::getId).collect(Collectors.toSet()));
         model.addAttribute("relatedAssetsRiskMap", assetService.getLatestRiskAssessment(relatedAssets));
 		model.addAttribute("relatedIncidents", relatedIncidents);
 		model.addAttribute("registers", registers);

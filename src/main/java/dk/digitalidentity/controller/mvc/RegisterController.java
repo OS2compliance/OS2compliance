@@ -446,6 +446,10 @@ public class RegisterController {
                        @RequestParam(required = false) final String section) {
         final Register register = registerService.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+		// Users without read-all may only open what they are responsible for (same rule as the list)
+		if (!SecurityUtil.isOperationAllowed(Roles.READ_ALL) && !registerService.isResponsibleFor(register)) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
         final ConsequenceAssessment assessment = consequenceAssessmentDao.findById(id)
                 .orElse(new ConsequenceAssessment());
         final List<Relatable> allRelatedTo = relationService.findAllRelatedTo(register);

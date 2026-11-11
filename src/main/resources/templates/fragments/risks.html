@@ -1,5 +1,5 @@
 <th:block th:fragment="risksfragment">
-    <div class="card shadow-none col-lg-12 mb-3">
+    <div class="card shadow-none col-lg-12 mb-3" sec:authorize="@accessEvaluator.risk()">
         <div class="card-header toolbar">
             <h5 class="toolbar-start m-0">Tilknyttede risikovurderinger</h5>
         </div>

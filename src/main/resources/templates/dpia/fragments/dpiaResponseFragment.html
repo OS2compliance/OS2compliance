@@ -97,7 +97,7 @@
                                     <input type="checkbox" class="form-check-input selectThreatAssessment" th:checked="${threatAssessment.selected}" autocomplete="off" th:data-threatid="${threatAssessment.threatAssessmentId}" th:disabled="${!changeable}"/>
                                 </td>
                                 <td>
-                                    <a th:href="'/risks/' + ${threatAssessment.threatAssessmentId}" th:text="${threatAssessment.threatAssessmentName}"></a>
+                                    <th:block th:replace="~{fragments/sectionLink :: link(${@accessEvaluator.risk()}, '/risks/' + ${threatAssessment.threatAssessmentId}, ${threatAssessment.threatAssessmentName})}"></th:block>
                                 </td>
                                 <td th:text="${threatAssessment.date}"></td>
                                 <td th:text="${threatAssessment.signed} ? 'Ja' : 'Nej'"></td>

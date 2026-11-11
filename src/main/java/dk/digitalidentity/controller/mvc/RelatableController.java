@@ -52,10 +52,12 @@ public class RelatableController {
 			return getReturnPath(dto.id(), relateTo);
 		}
         ensureModificationIsAllowed(relateTo);
+		ensureSectionAccess(relateTo);
 
 		dto.relations().stream()
 				.map(relatedId -> relatableService.findById(relatedId)
 						.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Relateret entitet ikke fundet")))
+				.peek(this::ensureSectionAccess)
 				.forEach(relatable -> relationService.relate(relateTo, relatable, dto.properties));
 		return getReturnPath(dto.id(), relateTo);
 	}
@@ -74,6 +76,7 @@ public class RelatableController {
         final Relatable relatedTo = relatableService.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 		final Relation toUpdate = relationService.findRelationEntity(relatedTo, relatedId, relatedType);
 		ensureModificationIsAllowed(relatedTo);
+		ensureSectionAccess(relatedTo);
 		relationService.updateRelationProperties(toUpdate, dto.properties);
 		return getReturnPath(id, relatedTo);
     }
@@ -86,8 +89,18 @@ public class RelatableController {
 		final Relatable relatedTo = relatableService.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         final Relation toDelete = relationService.findRelationEntity(relatedTo, relatedId, relatedType);
         ensureModificationIsAllowed(relatedTo);
+		ensureSectionAccess(relatedTo);
 		relationService.delete(toDelete);
 		return getReturnPath(id, relatedTo);
+	}
+
+    /**
+	 * Relations are shared between modules, so the user needs the module of the entity being changed.
+	 */
+	private void ensureSectionAccess(final Relatable relatable) {
+		if (!SecurityUtil.hasSectionFor(relatable.getRelationType())) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
 	}
 
     private String getReturnPath(final long id, final Relatable relatable) {

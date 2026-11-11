@@ -9,6 +9,7 @@ import dk.digitalidentity.model.dto.excel.ExcelExportRequest;
 import dk.digitalidentity.model.dto.excel.ExportMetadataDTO;
 import dk.digitalidentity.security.Roles;
 import dk.digitalidentity.security.annotations.RequireAuthenticated;
+import dk.digitalidentity.security.annotations.sections.RequireAdmin;
 import dk.digitalidentity.security.annotations.crud.RequireReadOwnerOnly;
 import dk.digitalidentity.service.ExcelExportHelperService;
 import dk.digitalidentity.service.ResponsibleUserViewService;
@@ -59,6 +60,7 @@ public class UserRestController {
 
     }
 
+	@RequireAdmin
 	@RequireReadOwnerOnly
 	@GetMapping("inactive/export-metadata")
 	public ExportMetadataDTO getExportMetadata() {
@@ -66,6 +68,7 @@ public class UserRestController {
 	}
 
 	@PostMapping("inactive/export-custom")
+	@RequireAdmin
 	@RequireReadOwnerOnly
 	public void exportCustom(
 			@RequestBody ExcelExportRequest request,
