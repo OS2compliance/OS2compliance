@@ -882,12 +882,12 @@ function pageLoaded() {
     // init send to select
     let responsibleSelect = document.getElementById('sendReportTo');
     if(responsibleSelect !== null) {
-        choiceService.initUserSelect('sendReportTo');
+        choiceService.initUserSelect('sendReportTo', true, true);
     }
     // init send also to select
     let sendAlsoToSelect = document.getElementById('alsoSendTo');
     if(sendAlsoToSelect !== null) {
-        choiceService.initUserSelect('alsoSendTo');
+        choiceService.initUserSelect('alsoSendTo', true, true);
     }
 
     // checkbox listener

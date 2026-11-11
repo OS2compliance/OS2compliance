@@ -171,7 +171,7 @@ function pageLoaded() {
 
     transferFromSelect = document.getElementById('transferFrom');
     if(transferFromSelect !== null) {
-        transferFromChoice = choiceService.initUserSelect('transferFrom', false);
+        transferFromChoice = choiceService.initUserSelect('transferFrom', false, true);
         transferFromSelect.addEventListener('change', (event) => updateEntityListForTransferFrom(event.detail.value));
     }
     transferToSelect = document.getElementById('transferTo');

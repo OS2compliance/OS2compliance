@@ -73,6 +73,18 @@ public class SecurityUtil {
         return isOperationAllowed(Roles.USER);
     }
 
+	public static boolean canUpdateAllOrUser() {
+		return isOperationAllowed(Roles.UPDATE_ALL) || isOperationAllowed(Roles.USER);
+	}
+
+	public static boolean canDeleteAllOrUser() {
+		return isOperationAllowed(Roles.DELETE_ALL) || isOperationAllowed(Roles.USER);
+	}
+
+	public static boolean canCreateAnalysis() {
+		return isOperationAllowed(Roles.CREATE_ALL) || (isOperationAllowed(Roles.CREATE_OWNER_ONLY) && !isLimitedUser());
+	}
+
 	public static boolean isLimitedUser() {
 		if (!isLoggedIn()) {
 			return false;

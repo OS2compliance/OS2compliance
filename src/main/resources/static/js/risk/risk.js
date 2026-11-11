@@ -396,7 +396,7 @@ function EditRiskService() {
 
         const presentSelect = this.getScopedElementById('editPresentAtMeetingSelect');
         if (presentSelect !== null) {
-            this.presentSelect = choiceService.initUserSelect('editPresentAtMeetingSelect');
+            this.presentSelect = choiceService.initUserSelect('editPresentAtMeetingSelect', true, true);
         }
 
         this.userChoicesSelect = choiceService.initUserSelect("editUserSelect");
@@ -639,7 +639,7 @@ function CopyRiskService() {
         }
         const presentSelect = this.getScopedElementById('copyPresentAtMeetingSelect');
         if (presentSelect !== null) {
-            this.presentSelect = choiceService.initUserSelect('copyPresentAtMeetingSelect');
+            this.presentSelect = choiceService.initUserSelect('copyPresentAtMeetingSelect', true, true);
         }
 
         this.userChoicesSelect = choiceService.initUserSelect("copyUserSelect");

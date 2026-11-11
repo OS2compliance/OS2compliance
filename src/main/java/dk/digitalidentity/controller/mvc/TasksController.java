@@ -114,6 +114,7 @@ public class TasksController {
 				);
 			}
 			model.addAttribute("responsibleChooseable", responsibleChooseable);
+			model.addAttribute("deadlineLocked", false);
             model.addAttribute("task",task);
 			model.addAttribute("formId", "taskCreateForm");
 			model.addAttribute("formTitle", "Ny opgave");
@@ -132,10 +133,12 @@ public class TasksController {
 				throw new ResponseStatusException(HttpStatus.FORBIDDEN);
 			}
 
-			boolean responsibleChooseable = !isResponsible;
+			// begrænsede brugere må hverken ændre ansvarlig eller deadline
+			boolean responsibleChooseable = !isResponsible && !SecurityUtil.isLimitedUser();
 
             final List<Relatable> relations = relationService.findAllRelatedTo(task);
 			model.addAttribute("responsibleChooseable", responsibleChooseable);
+			model.addAttribute("deadlineLocked", SecurityUtil.isLimitedUser());
             model.addAttribute("task", task);
             model.addAttribute("formId", "taskEditForm");
             model.addAttribute("formTitle", "Rediger opgave");
@@ -186,6 +189,12 @@ public class TasksController {
 
 		if (!SecurityUtil.isOperationAllowed(Roles.UPDATE_ALL) && !taskService.isResponsibleFor(task)) {
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
+		if (SecurityUtil.isLimitedUser()) {
+			// begrænsede brugere må hverken ændre ansvarlig eller deadline, så de eksisterende værdier bevares
+			task.setResponsibleUsers(existingTask.getResponsibleUsers());
+			task.setResponsibleOu(existingTask.getResponsibleOu());
+			task.setNextDeadline(existingTask.getNextDeadline());
 		}
 		if (task.getResponsibleUsers() == null || task.getResponsibleUsers().isEmpty()) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Der skal vælges en ansvarlig bruger");
@@ -364,9 +373,11 @@ public class TasksController {
 		final Document document = dto.documentRelation() == null ? null : documentService.get(dto.documentRelation())
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Det valgte dokument kunne ikke findes."));
 
+		// begrænsede brugere må ikke ændre deadline, så næste deadline følger opgavens gentagelse
+		final LocalDate nextDeadline = SecurityUtil.isLimitedUser() ? null : dto.nextDeadline();
 		try {
 			taskService.completeTask(task, new TaskCompletion(user, dto.comment(), result, dto.dateOfCompletion(),
-					dto.nextDeadline(), dto.documentLink(), document, dto.subTasksCompleted()));
+					nextDeadline, dto.documentLink(), document, dto.subTasksCompleted()));
 		} catch (final TaskCompletionException e) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, switch (e.getReason()) {
 				case ALREADY_COMPLETED -> "Opgaven er allerede udført";

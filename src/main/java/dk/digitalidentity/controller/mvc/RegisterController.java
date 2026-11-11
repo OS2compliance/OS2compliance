@@ -35,8 +35,8 @@ import dk.digitalidentity.model.entity.kle.KLEMainGroup;
 import dk.digitalidentity.model.entity.kle.KLESubject;
 import dk.digitalidentity.security.Roles;
 import dk.digitalidentity.security.SecurityUtil;
-import dk.digitalidentity.security.annotations.crud.RequireCreateOwnerOnly;
-import dk.digitalidentity.security.annotations.crud.RequireDeleteAll;
+import dk.digitalidentity.security.annotations.crud.RequireCreateAll;
+import dk.digitalidentity.security.annotations.crud.RequireDeleteOwnerOnly;
 import dk.digitalidentity.security.annotations.crud.RequireReadOwnerOnly;
 import dk.digitalidentity.security.annotations.crud.RequireUpdateAll;
 import dk.digitalidentity.security.annotations.crud.RequireUpdateOwnerOnly;
@@ -124,10 +124,13 @@ public class RegisterController {
 		return "registers/index";
 	}
 
-	@RequireCreateOwnerOnly
+	@RequireReadOwnerOnly
     @GetMapping("form")
     public String form(final Model model, @RequestParam(name = "id", required = false) final Long id) {
         if (id == null) {
+			if (!SecurityUtil.isOperationAllowed(Roles.CREATE_ALL)) {
+				throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+			}
             model.addAttribute("register", new Register());
             model.addAttribute("formId", "createForm");
             model.addAttribute("formTitle", "Ny behandlingsaktivitet");
@@ -135,6 +138,7 @@ public class RegisterController {
         } else {
             final Register register = registerService.findById(id)
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+			ensureEditingIsAllowed(register);
             model.addAttribute("register", register);
             model.addAttribute("formId", "editForm");
             model.addAttribute("formTitle", "Rediger behandlingsaktivitet");
@@ -143,7 +147,7 @@ public class RegisterController {
         return "registers/form";
     }
 
-    @RequireCreateOwnerOnly
+    @RequireCreateAll
     @Transactional
     @PostMapping("create")
     public String create(@ModelAttribute @Valid final Register register) {
@@ -611,13 +615,17 @@ public class RegisterController {
 				legalReference.getParagraph());
 	}
 
-    @RequireDeleteAll
+    @RequireDeleteOwnerOnly
     @DeleteMapping("{id}")
     @ResponseStatus(value = HttpStatus.OK)
     @Transactional
     public void registerDelete(@PathVariable final Long id) {
         final Register register = registerService.findById(id)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+
+		if (!SecurityUtil.isOperationAllowed(Roles.DELETE_ALL) && !registerService.isResponsibleFor(register)) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
 
         // All related checks should be deleted along with the register
         final List<Task> tasks = taskService.findRelatedTasks(register, t -> t.getTaskType() == TaskType.CHECK);

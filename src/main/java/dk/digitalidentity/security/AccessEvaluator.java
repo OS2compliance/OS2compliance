@@ -10,6 +10,10 @@ import org.springframework.stereotype.Component;
 @Component("accessEvaluator")
 public class AccessEvaluator {
 	
+	public boolean canCreateAnalysis() {
+		return SecurityUtil.canCreateAnalysis();
+	}
+
 	public boolean admin() {
 		return SecurityContextHolder.getContext().getAuthentication().getAuthorities().stream().anyMatch(a -> a.getAuthority().equals(Roles.SECTION_ADMIN));
 	}

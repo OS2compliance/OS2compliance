@@ -8,7 +8,7 @@ import dk.digitalidentity.model.entity.Task;
 import dk.digitalidentity.model.entity.enums.TaskType;
 import dk.digitalidentity.security.Roles;
 import dk.digitalidentity.security.SecurityUtil;
-import dk.digitalidentity.security.annotations.crud.RequireCreateOwnerOnly;
+import dk.digitalidentity.security.annotations.crud.RequireCreateAll;
 import dk.digitalidentity.security.annotations.crud.RequireDeleteOwnerOnly;
 import dk.digitalidentity.security.annotations.crud.RequireReadOwnerOnly;
 import dk.digitalidentity.security.annotations.crud.RequireUpdateOwnerOnly;
@@ -62,7 +62,7 @@ public class DocumentsController {
     }
 
 	@Transactional
-	@RequireCreateOwnerOnly
+	@RequireCreateAll
 	@PostMapping("create")
 	public String formCreate(@Valid @ModelAttribute("documentForm") final DocumentFormDTO documentForm,
 			@RequestParam(name = "relations", required = false) final Set<Long> relations) {

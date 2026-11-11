@@ -373,7 +373,7 @@ public class AssetsController {
         }
 
 		final boolean canCreateThreatAssessment = SecurityUtil.isOperationAllowed(Roles.CREATE_ALL)
-				|| (SecurityUtil.isOperationAllowed(Roles.CREATE_OWNER_ONLY) && assetService.isOwning(asset));
+				|| (SecurityUtil.canCreateAnalysis() && assetService.isOwning(asset));
 		model.addAttribute("canCreateThreatAssessment", canCreateThreatAssessment);
 		if (canCreateThreatAssessment) {
 			final ThreatAssessment newRisk = new ThreatAssessment();
