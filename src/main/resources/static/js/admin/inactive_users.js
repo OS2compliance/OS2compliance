@@ -16,19 +16,23 @@ document.addEventListener("DOMContentLoaded", function(event) {
 });
 
 function transferResponsibility() {
-    let transferFrom = transferFromSelect.value;
-    let transferTo = transferToSelect.value;
+    const transferFrom = transferFromSelect.value;
+    const transferTo = transferToSelect.value;
 
-    let relatableIds = Array.from(document.querySelectorAll('#entityTable .entity-checkbox:checked'))
+    const checkedBoxes = Array.from(document.querySelectorAll('#entityTable .entity-checkbox:checked'));
+    const idsForRole = (role) => checkedBoxes
+        .filter(checkbox => checkbox.dataset.role === role)
         .map(checkbox => Number(checkbox.dataset.id));
 
-    let data = {
+    // Oversight responsibility is its own field on the asset, so it must be sent as its own list
+    const payload = {
         "transferFrom": transferFrom,
         "transferTo": transferTo,
-        "relatableIds": relatableIds
+        "relatableIds": idsForRole('responsible'),
+        "oversightAssetIds": idsForRole('oversight')
     };
 
-    postData(`/rest/admin/transfer/responsibilities`, data).then((response) => {
+    postData(`/rest/admin/transfer/responsibilities`, payload).then((response) => {
         if (!response.ok) {
             throw new Error(`${response.status} ${response.statusText}`);
         }
@@ -59,22 +63,24 @@ function initModalWithDefaultTransferFrom(elem) {
 // Fetches everything the chosen transferFrom user is actually responsible for and rebuilds the checkbox list
 function updateEntityListForTransferFrom(uuid) {
     if (!uuid) {
-        buildEntityList([]);
+        buildEntityList([], []);
         return;
     }
 
-    fetch(`/rest/admin/responsibilities/${uuid}`)
-        .then(response => response.json())
-        .then(items => buildEntityList(items))
+    Promise.all([
+        fetch(`/rest/admin/responsibilities/${uuid}`).then(response => response.json()),
+        fetch(`/rest/admin/responsibilities/${uuid}/oversight`).then(response => response.json())
+    ])
+        .then(([items, oversightItems]) => buildEntityList(items, oversightItems))
         .catch(error => toastService.error(error));
 }
 
-// Renders one collapsible group per entity type, with one checkbox per responsibility. All checked by default.
-function buildEntityList(items) {
+// Renders one collapsible group per entity type plus one for oversight responsibility. All checked by default.
+function buildEntityList(items, oversightItems) {
     const container = document.getElementById('entityTable');
     container.replaceChildren();
 
-    if (!items.length) {
+    if (!items.length && !oversightItems.length) {
         const empty = document.createElement('p');
         empty.className = 'text-muted mb-0';
         empty.textContent = 'Brugeren er ikke ansvarlig for noget';
@@ -94,52 +100,61 @@ function buildEntityList(items) {
     let groupIndex = 0;
     groups.forEach((groupItems) => {
         groupIndex++;
-        const groupId = `entityGroup${groupIndex}`;
-
-        const groupWrapper = document.createElement('div');
-        groupWrapper.className = 'mb-2';
-
-        const groupToggle = document.createElement('a');
-        groupToggle.className = 'd-block fw-bold text-decoration-none';
-        groupToggle.href = `#${groupId}`;
-        groupToggle.dataset.bsToggle = 'collapse';
-        groupToggle.setAttribute('role', 'button');
-        groupToggle.setAttribute('aria-expanded', 'true');
-        groupToggle.setAttribute('aria-controls', groupId);
-        groupToggle.textContent = `${groupItems[0].typeMessage} (${groupItems.length})`;
-        groupWrapper.appendChild(groupToggle);
-
-        const groupBody = document.createElement('div');
-        groupBody.className = 'collapse show ps-3';
-        groupBody.id = groupId;
-
-        groupItems.forEach(item => {
-            const checkboxId = `entity-${item.type}-${item.id}`;
-
-            const formCheck = document.createElement('div');
-            formCheck.className = 'form-check';
-
-            const checkbox = document.createElement('input');
-            checkbox.className = 'form-check-input entity-checkbox';
-            checkbox.type = 'checkbox';
-            checkbox.id = checkboxId;
-            checkbox.dataset.id = item.id;
-            checkbox.checked = true;
-
-            const label = document.createElement('label');
-            label.className = 'form-check-label';
-            label.htmlFor = checkboxId;
-            label.textContent = item.name;
-
-            formCheck.append(checkbox, label);
-            groupBody.appendChild(formCheck);
-        });
-
-        groupWrapper.appendChild(groupBody);
-        container.appendChild(groupWrapper);
+        const title = `${groupItems[0].typeMessage} (${groupItems.length})`;
+        container.appendChild(createEntityGroup(`entityGroup${groupIndex}`, title, groupItems, 'responsible'));
     });
 
+    if (oversightItems.length) {
+        const title = `Tilsynsansvarlig (${oversightItems.length})`;
+        container.appendChild(createEntityGroup('entityGroupOversight', title, oversightItems, 'oversight'));
+    }
+
     updateSelectedEntityCount();
+}
+
+function createEntityGroup(groupId, title, groupItems, role) {
+    const groupWrapper = document.createElement('div');
+    groupWrapper.className = 'mb-2';
+
+    const groupToggle = document.createElement('a');
+    groupToggle.className = 'd-block fw-bold text-decoration-none';
+    groupToggle.href = `#${groupId}`;
+    groupToggle.dataset.bsToggle = 'collapse';
+    groupToggle.setAttribute('role', 'button');
+    groupToggle.setAttribute('aria-expanded', 'true');
+    groupToggle.setAttribute('aria-controls', groupId);
+    groupToggle.textContent = title;
+    groupWrapper.appendChild(groupToggle);
+
+    const groupBody = document.createElement('div');
+    groupBody.className = 'collapse show ps-3';
+    groupBody.id = groupId;
+
+    groupItems.forEach(item => {
+        const checkboxId = `entity-${role}-${item.type}-${item.id}`;
+
+        const formCheck = document.createElement('div');
+        formCheck.className = 'form-check';
+
+        const checkbox = document.createElement('input');
+        checkbox.className = 'form-check-input entity-checkbox';
+        checkbox.type = 'checkbox';
+        checkbox.id = checkboxId;
+        checkbox.dataset.id = item.id;
+        checkbox.dataset.role = role;
+        checkbox.checked = true;
+
+        const label = document.createElement('label');
+        label.className = 'form-check-label';
+        label.htmlFor = checkboxId;
+        label.textContent = item.name;
+
+        formCheck.append(checkbox, label);
+        groupBody.appendChild(formCheck);
+    });
+
+    groupWrapper.appendChild(groupBody);
+    return groupWrapper;
 }
 
 function setAllEntitiesChecked(checked) {

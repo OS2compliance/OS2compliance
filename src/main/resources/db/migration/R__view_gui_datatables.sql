@@ -741,7 +741,18 @@ FROM (SELECT u.uuid,
              a.id
       FROM users u
                LEFT JOIN assets_responsible_users_mapping ar ON u.uuid = ar.user_uuid
-               LEFT JOIN assets a ON ar.asset_id = a.id and deleted = 0) AS combined_ids
+               LEFT JOIN assets a ON ar.asset_id = a.id and deleted = 0
+
+      UNION ALL
+
+      SELECT u.uuid,
+             u.name,
+             u.user_id,
+             u.email,
+             u.active,
+             a.id
+      FROM users u
+               LEFT JOIN assets a ON a.oversight_responsible_uuid = u.uuid AND a.deleted = 0) AS combined_ids
 GROUP BY uuid, name, user_id, email, active
 HAVING responsible_relatable_ids IS NOT NULL;
 

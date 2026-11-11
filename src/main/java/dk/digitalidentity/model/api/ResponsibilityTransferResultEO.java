@@ -24,11 +24,13 @@ public class ResponsibilityTransferResultEO {
 	public static class Skipped {
 		@Schema(description = "ID of the resource that was skipped")
 		private Long id;
+		@Schema(description = "The role the resource was asked to be transferred for")
+		private ResponsibilityEO.Role role;
 		@Schema(description = "Why it was skipped")
 		private String reason;
 	}
 
-	@Schema(description = "What was transferred")
+	@Schema(description = "What was transferred. An asset appears once per role if both were transferred")
 	private List<ResponsibilityEO> transferred;
 	@Schema(description = "What was asked for, but not transferred")
 	private List<Skipped> skipped;
