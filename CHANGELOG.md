@@ -14,6 +14,9 @@ and this project adheres to adher to [Semantic Versioning](http://semver.org/).
 ### Changed
 - (https://os2web.atlassian.net/browse/COMPLY-131) PUT på et aktiv via API'et fjerner nu leverandøren, når `supplier` udelades. Tidligere blev den eksisterende leverandør beholdt
 
+### Fixed
+- (gitlab #117) (Administration) "Overfør ansvar" under Inaktive ansvarlige tog ikke tilsynsansvarlig på aktiver med, og en bruger der kun var tilsynsansvarlig, blev ikke vist som ansvarlig. Tilsynsansvar vises nu som en gruppe for sig i dialogen og kan overdrages, også via API'et
+
 
 ## [2.9.1] - 2026-11-10
 ### Added
