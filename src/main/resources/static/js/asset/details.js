@@ -167,9 +167,6 @@ function AssetDetailsService() {
 
     this.updateRiskAssessmentBadge = function() {
         let badgeElem = document.getElementById('riskAssessmentBadge');
-        if (!badgeElem) {
-            return;
-        }
         MANAGED_CLASSES.forEach(cls => badgeElem.classList.remove(cls));
         ensureElementHasClass(badgeElem, AssessmentBadgeMap.BADGE);
         if (asset.threatAssessmentOptOut === true) {

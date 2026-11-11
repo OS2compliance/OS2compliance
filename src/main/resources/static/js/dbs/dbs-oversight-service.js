@@ -1,14 +1,9 @@
 import ColumnOptions from "../grid-js-extension/column-options.js";
 import {initSaveAsExcelButton} from "../excel-export/excel-export-init.js";
 
-let canViewSuppliers;
-
 let dbsOversightService = new DBSOversightService();
 document.addEventListener("DOMContentLoaded", function(event) {
     dbsOversightService.init();
-
-    const grid = document.getElementById('assetsDatatable');
-    canViewSuppliers = grid.dataset?.canViewSuppliers === 'true';
 });
 function DBSOversightService() {
 

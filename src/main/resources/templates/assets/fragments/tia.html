@@ -45,7 +45,7 @@
                                 <td>Modtager af data (Dataimportør)</td>
                                 <td>
                                     <ul>
-                                        <li th:each="supplier : ${asset.suppliers.?[thirdCountryTransfer == 'YES']}" th:text="${supplier.supplier.name} + ' ' + (${supplier.supplier.country} ? '(' + ${supplier.supplier.country} + ')' : '')"></li>
+                                        <li th:each="supplier : ${asset.suppliers.?[thirdCountryTransfer == T(dk.digitalidentity.model.entity.enums.ThirdCountryTransfer).YES]}" th:text="${supplier.supplier.name} + ' ' + (${supplier.supplier.country} ? '(' + ${supplier.supplier.country} + ')' : '')"></li>
                                     </ul>
                                 </td>
                                 <td></td>
