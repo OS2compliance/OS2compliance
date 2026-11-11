@@ -1,0 +1,5 @@
+<!-- Server-side counterpart of sectionLink() in static/js/section-access.js: a link when the user may open the target, otherwise a disabled label. -->
+<th:block th:fragment="link(allowed, url, label)">
+    <a th:if="${allowed}" th:href="${url}" th:text="${label}"></a>
+    <span th:unless="${allowed}" class="text-muted" title="Du har ikke adgang til dette modul" aria-disabled="true" th:text="${label}"></span>
+</th:block>
