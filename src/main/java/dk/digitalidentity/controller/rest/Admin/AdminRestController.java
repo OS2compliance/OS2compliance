@@ -103,13 +103,26 @@ public class AdminRestController {
         return ResponseEntity.ok(relatableMapper.toDTO(relatables));
     }
 
-    public record TransferResponsibilityDTO(String transferFrom, String transferTo, List<Long> relatableIds) {}
+	@RequireUpdateAll
+	@GetMapping("responsibilities/{uuid}/oversight")
+	public ResponseEntity<List<RelatableDTO>> getOversightResponsibilities(@PathVariable final String uuid) {
+		final List<Relatable> assets = List.copyOf(responsibilityTransferService.findOversightTransferable(uuid));
+		return ResponseEntity.ok(relatableMapper.toDTO(assets));
+	}
+
+	public record TransferResponsibilityDTO(String transferFrom, String transferTo, List<Long> relatableIds, List<Long> oversightAssetIds) {
+		public TransferResponsibilityDTO {
+			relatableIds = relatableIds != null ? relatableIds : List.of();
+			oversightAssetIds = oversightAssetIds != null ? oversightAssetIds : List.of();
+		}
+	}
+
 	@RequireUpdateAll
 	@PostMapping("transfer/responsibilities")
 	public ResponseEntity<?> transferResponsibilities(@RequestBody final TransferResponsibilityDTO dto) {
-		final User targetUser = userService.findByUuid(dto.transferTo).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+		final User targetUser = userService.findByUuid(dto.transferTo()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 		// Only what the user has chosen is transferred, and what the user is not responsible for is skipped
-		responsibilityTransferService.transfer(dto.transferFrom, targetUser, dto.relatableIds() == null ? List.of() : dto.relatableIds());
+		responsibilityTransferService.transfer(dto.transferFrom(), targetUser, dto.relatableIds(), dto.oversightAssetIds());
 		return new ResponseEntity<>(HttpStatus.OK);
 	}
 

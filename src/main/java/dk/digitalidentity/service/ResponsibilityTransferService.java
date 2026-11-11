@@ -37,10 +37,14 @@ public class ResponsibilityTransferService {
 			RelationType.ASSET, RelationType.DOCUMENT, RelationType.REGISTER, RelationType.STANDARD_SECTION,
 			RelationType.SUPPLIER, RelationType.TASK, RelationType.THREAT_ASSESSMENT);
 
-	public record Skipped(Long id, String reason) {
+	public enum Role {
+		RESPONSIBLE, OVERSIGHT_RESPONSIBLE
 	}
 
-	public record TransferResult(List<Relatable> transferred, List<Skipped> skipped) {
+	public record Skipped(Long id, Role role, String reason) {
+	}
+
+	public record TransferResult(List<Relatable> transferred, List<Asset> oversightTransferred, List<Skipped> skipped) {
 	}
 
 	private final ResponsibleUserViewService responsibleUserViewService;
@@ -56,38 +60,77 @@ public class ResponsibilityTransferService {
 
 	/**
 	 * What the user is responsible for, of the kinds that can be transferred, ordered by kind and name.
+	 * Oversight responsibility is listed separately, see {@link #findOversightTransferable(String)}.
 	 */
 	public List<Relatable> findTransferable(final String uuid) {
 		return relatableService.findAllById(new ArrayList<>(findResponsibleIds(uuid))).stream()
 				.filter(relatable -> !relatable.isDeleted() && TRANSFERABLE.contains(relatable.getRelationType()))
+				.filter(relatable -> !(relatable instanceof Asset asset) || hasUser(asset.getResponsibleUsers(), uuid))
 				.sorted(Comparator.comparing((Relatable relatable) -> relatable.getRelationType().name())
 						.thenComparing(Relatable::getName, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
 				.toList();
 	}
 
 	/**
-	 * Transfers the chosen resources the user is responsible for. Resources the user is not responsible for, that are
-	 * deleted, or of a kind that cannot be transferred are skipped, and the reason is part of the result.
+	 * The assets where the user is the oversight responsible, ordered by name.
+	 */
+	public List<Asset> findOversightTransferable(final String uuid) {
+		return relatableService.findAllById(new ArrayList<>(findResponsibleIds(uuid))).stream()
+				.filter(relatable -> !relatable.isDeleted() && relatable instanceof Asset)
+				.map(Asset.class::cast)
+				.filter(asset -> isOversightResponsible(asset, uuid))
+				.sorted(Comparator.comparing(Asset::getName, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
+				.toList();
+	}
+
+
+	/**
+	 * Transfers the chosen resources the user is responsible for, and the oversight responsibility on the chosen assets.
+	 * Resources the user is not responsible for, that are deleted, or of a kind that cannot be transferred are skipped,
+	 * and the reason is part of the result.
 	 */
 	@Transactional
-	public TransferResult transfer(final String fromUuid, final User target, final Collection<Long> relatableIds) {
+	public TransferResult transfer(final String fromUuid, final User target, final Collection<Long> relatableIds, final Collection<Long> oversightAssetIds) {
 		final Set<Long> owned = findResponsibleIds(fromUuid);
 		final List<Relatable> transferred = new ArrayList<>();
+		final List<Asset> oversightTransferred = new ArrayList<>();
 		final List<Skipped> skipped = new ArrayList<>();
 		for (final Long id : relatableIds) {
 			final Relatable relatable = owned.contains(id)
 					? relatableService.findById(id).filter(found -> !found.isDeleted()).orElse(null)
 					: null;
 			if (relatable == null) {
-				skipped.add(new Skipped(id, "The user is not responsible for it, or it does not exist"));
+				skipped.add(new Skipped(id, Role.RESPONSIBLE, "The user is not responsible for it, or it does not exist"));
 			} else if (!TRANSFERABLE.contains(relatable.getRelationType())) {
-				skipped.add(new Skipped(id, "The responsibility for this kind of resource cannot be transferred"));
+				skipped.add(new Skipped(id, Role.RESPONSIBLE, "The responsibility for this kind of resource cannot be transferred"));
+			} else if (relatable instanceof Asset asset && !hasUser(asset.getResponsibleUsers(), fromUuid)) {
+				// Without this, replaceResponsible would add the target without removing anyone
+				skipped.add(new Skipped(id, Role.RESPONSIBLE, "The user is only the oversight responsible of this asset, which is transferred separately"));
 			} else {
 				transferResponsibility(relatable, fromUuid, target);
 				transferred.add(relatable);
 			}
 		}
-		return new TransferResult(transferred, skipped);
+
+		for (final Long id : oversightAssetIds) {
+			final Asset asset = assetService.findById(id).filter(found -> !found.isDeleted()).orElse(null);
+			if (asset == null || !isOversightResponsible(asset, fromUuid)) {
+				skipped.add(new Skipped(id, Role.OVERSIGHT_RESPONSIBLE, "The user is not the oversight responsible of it, or it does not exist"));
+			} else {
+				asset.setOversightResponsibleUser(target);
+				assetService.save(asset);
+				oversightTransferred.add(asset);
+			}
+		}
+		return new TransferResult(transferred, oversightTransferred, skipped);
+	}
+
+	private static boolean hasUser(final Collection<User> users, final String uuid) {
+		return users.stream().anyMatch(user -> user.getUuid().equals(uuid));
+	}
+
+	private static boolean isOversightResponsible(final Asset asset, final String uuid) {
+		return asset.getOversightResponsibleUser() != null && asset.getOversightResponsibleUser().getUuid().equals(uuid);
 	}
 
 	private Set<Long> findResponsibleIds(final String uuid) {
