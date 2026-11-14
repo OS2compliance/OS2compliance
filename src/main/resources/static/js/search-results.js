@@ -178,7 +178,7 @@ function PaginationService() {
         link.href = paginationService.getUrlForSection(sectionKey, result.id);
 
         // Fill in the data
-        clone.querySelector('.result-name').innerHTML = result.name;
+        clone.querySelector('.result-name').textContent = result.name;
         clone.querySelector('.result-field-name').textContent = result.searchResultFieldName;
         clone.querySelector('.result-field-content').innerHTML = result.highlightedContent;
         clone.querySelector('.result-display-name').textContent = displayName;
