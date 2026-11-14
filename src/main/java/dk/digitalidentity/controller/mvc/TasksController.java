@@ -187,7 +187,7 @@ public class TasksController {
 		final Task existingTask = taskService.findById(task.getId())
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 
-		if (!SecurityUtil.isOperationAllowed(Roles.UPDATE_ALL) && !taskService.isResponsibleFor(task)) {
+		if (!SecurityUtil.isOperationAllowed(Roles.UPDATE_ALL) && !taskService.isResponsibleFor(existingTask)) {
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
 		}
 		if (SecurityUtil.isLimitedUser()) {

@@ -1,8 +1,10 @@
 package dk.digitalidentity.controller.mvc;
 
 import dk.digitalidentity.BaseIntegrationTest;
+import dk.digitalidentity.dao.TaskDao;
 import dk.digitalidentity.dao.ThreatAssessmentDao;
 import dk.digitalidentity.dao.UserDao;
+import dk.digitalidentity.model.entity.Task;
 import dk.digitalidentity.model.entity.ThreatAssessment;
 import dk.digitalidentity.model.entity.User;
 import dk.digitalidentity.model.entity.enums.ThreatAssessmentType;
@@ -21,9 +23,13 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -31,6 +37,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -44,6 +51,7 @@ public class OwnerOnlyAccessTest extends BaseIntegrationTest {
 	@Autowired private MockMvc mockMvc;
 	@Autowired private UserDao userDao;
 	@Autowired private ThreatAssessmentDao threatAssessmentDao;
+	@Autowired private TaskDao taskDao;
 	@PersistenceContext private EntityManager em;
 
 	private User owner;
@@ -90,6 +98,45 @@ public class OwnerOnlyAccessTest extends BaseIntegrationTest {
 
 		flushAndClear();
 		assertThat(threatAssessmentDao.findById(id).orElseThrow().isDeleted()).isTrue();
+	}
+
+	/** Ansvaret tjekkes på den gemte opgave, ikke på de ansvarlige brugeren selv sender med. */
+	@Test
+	public void outsiderCannotTakeOverTask() throws Exception {
+		final Long id = task().getId();
+
+		mockMvc.perform(editTask(id, outsider).with(as(outsider)))
+				.andExpect(status().isForbidden());
+
+		flushAndClear();
+		assertThat(taskDao.findById(id).orElseThrow().getName()).isEqualTo("Opgave");
+	}
+
+	@Test
+	public void responsibleCanEditTask() throws Exception {
+		final Long id = task().getId();
+
+		mockMvc.perform(editTask(id, owner).with(as(owner)))
+				.andExpect(status().is3xxRedirection());
+
+		flushAndClear();
+		assertThat(taskDao.findById(id).orElseThrow().getName()).isEqualTo("Rettet opgave");
+	}
+
+	private MockHttpServletRequestBuilder editTask(final Long id, final User responsible) {
+		return post("/tasks/edit").with(csrf().asHeader())
+				.param("id", id.toString())
+				.param("name", "Rettet opgave")
+				.param("responsibleUsers", responsible.getUuid())
+				.param("nextDeadline", "01/01-2099");
+	}
+
+	private Task task() {
+		final Task task = new Task();
+		task.setName("Opgave");
+		task.setNextDeadline(LocalDate.of(2099, 1, 1));
+		task.setResponsibleUsers(new HashSet<>(Set.of(owner)));
+		return taskDao.save(task);
 	}
 
 	private ThreatAssessment riskAssessment() {
