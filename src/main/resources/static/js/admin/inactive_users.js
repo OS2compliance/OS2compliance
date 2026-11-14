@@ -272,7 +272,7 @@ function pageLoaded() {
                 formatter: (cell, row) => {
                     const uuid = row.cells[0]['data'];
                     const name = row.cells[1]['data'];
-                    const transferButton = `<button type="button" title="Overfør ansvar" class="btn btn-icon btn-xs me-1 modalInitButton" data-name="${name}" data-uuid="${uuid}"><i class="ti-angle-double-right fs-5"></i></button>`;
+                    const transferButton = `<button type="button" title="Overfør ansvar" class="btn btn-icon btn-xs me-1 modalInitButton" data-name="${escapeHtml(name)}" data-uuid="${uuid}"><i class="ti-angle-double-right fs-5"></i></button>`;
                     return gridjs.html(transferButton);
                 }
             }

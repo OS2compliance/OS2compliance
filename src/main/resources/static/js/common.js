@@ -12,6 +12,10 @@ function choiceLabel(text) {
     return { escaped: escapeHtml(text), raw: String(text ?? '') };
 }
 
+function safeUrl(url) {
+    return /^https?:\/\//i.test(String(url ?? '').trim()) ? url : '#';
+}
+
 function truncateString(str, num) {
     if (str.length <= num) {
         return str

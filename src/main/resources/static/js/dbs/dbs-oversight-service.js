@@ -77,7 +77,7 @@ function DBSOversightService() {
                         let html = '<ul>'
 
                         for (let i = 0; i < cell.length; i++) {
-                            html += '<li>' + cell[i].name + '</li>'
+                            html += '<li>' + escapeHtml(cell[i].name) + '</li>'
                         }
 
                         html += '</ul>'
@@ -92,7 +92,7 @@ function DBSOversightService() {
                     width: "250px",
                     formatter: (cell, row) => {
                         const assetId = row.cells[0]['data'];
-                        const option = cell !== null ? `<option selected>${cell}</option>` : '';
+                        const option = cell !== null ? `<option selected>${escapeHtml(cell)}</option>` : '';
                         const disabled = !superUser ? 'disabled="true"' : '';
                         return gridjs.html(
                             `<select class="form-control form-select choices__input" data-assetid="${assetId}" name="assets" id="responsibleSelect${assetId}" tabindex="-1" ${disabled}>` +
