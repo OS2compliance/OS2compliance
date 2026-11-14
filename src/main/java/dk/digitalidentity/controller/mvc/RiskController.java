@@ -132,6 +132,8 @@ public class RiskController {
             threatAssessment.setThreatAssessmentResponses(new ArrayList<>());
         }
 
+		// Et medsendt id ville få save() til at overskrive en eksisterende række
+		threatAssessment.setId(null);
 		final ThreatAssessment savedThreatAssessment = threatAssessmentService.save(threatAssessment);
 		savedThreatAssessment.setPresentAtMeeting(userService.findAllByUuids(presentUserUuids));
 		threatAssessmentService.relateSubjectOfType(savedThreatAssessment, threatAssessment.getThreatAssessmentType(), selectedAsset, selectedRegister, selectedSupplier);

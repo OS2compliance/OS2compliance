@@ -153,6 +153,8 @@ public class RegisterController {
     public String create(@ModelAttribute @Valid final Register register) {
 		ChoiceValue choiceValue = choiceValueService.findByIdentifier(Constants.CHOICE_LIST_REGISTER_STATUS_NOT_STARTED_ID);
 		register.setStatus(choiceValue);
+		// Et medsendt id ville få save() til at overskrive en eksisterende række
+		register.setId(null);
         final Register saved = registerService.save(register);
         return "redirect:/registers/" + saved.getId();
     }

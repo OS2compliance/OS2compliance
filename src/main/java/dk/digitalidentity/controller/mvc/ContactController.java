@@ -57,6 +57,8 @@ public class ContactController {
     public String formPost(@ModelAttribute final Contact contact,
                            @RequestParam(name = "sourceRelationId", required = false) final String sourceRelationId,
                            @RequestParam(name = "sourceRelationType", required = false) final String sourceRelationType) {
+        // Et medsendt id ville få save() til at overskrive en eksisterende række
+        contact.setId(null);
         final Contact savedContact = contactDao.save(contact);
         final Relatable relationA = relatableService.findById(Long.valueOf(sourceRelationId))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));

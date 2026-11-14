@@ -6,6 +6,7 @@ import dk.digitalidentity.dao.AssetDao;
 import dk.digitalidentity.dao.ChoiceValueDao;
 import dk.digitalidentity.dao.DPIADao;
 import dk.digitalidentity.dao.DocumentDao;
+import dk.digitalidentity.dao.RegisterDao;
 import dk.digitalidentity.dao.SupplierDao;
 import dk.digitalidentity.dao.TaskDao;
 import dk.digitalidentity.dao.ThreatAssessmentDao;
@@ -13,6 +14,7 @@ import dk.digitalidentity.dao.UserDao;
 import dk.digitalidentity.model.entity.Asset;
 import dk.digitalidentity.model.entity.DPIA;
 import dk.digitalidentity.model.entity.Document;
+import dk.digitalidentity.model.entity.Register;
 import dk.digitalidentity.model.entity.Supplier;
 import dk.digitalidentity.model.entity.Task;
 import dk.digitalidentity.model.entity.ThreatAssessment;
@@ -27,6 +29,7 @@ import dk.digitalidentity.samlmodule.model.TokenUser;
 import dk.digitalidentity.security.SecurityUtil;
 import dk.digitalidentity.service.AssetService;
 import dk.digitalidentity.service.DPIAService;
+import dk.digitalidentity.service.RegisterService;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.junit.jupiter.api.BeforeEach;
@@ -76,6 +79,8 @@ public class OwnerOnlyAccessTest extends BaseIntegrationTest {
 	@Autowired private AssetDao assetDao;
 	@Autowired private SupplierDao supplierDao;
 	@Autowired private ChoiceValueDao choiceValueDao;
+	@Autowired private RegisterService registerService;
+	@Autowired private RegisterDao registerDao;
 	@PersistenceContext private EntityManager em;
 
 	private User owner;
@@ -226,6 +231,35 @@ public class OwnerOnlyAccessTest extends BaseIntegrationTest {
 		assertThat(assetDao.findById(asset.getId()).orElseThrow().getSuppliers()).hasSize(1);
 	}
 
+	/** Et medsendt id må ikke gøre en oprettelse til en overskrivning af en andens post. */
+	@Test
+	public void creatingRiskAssessmentLeavesExistingUntouched() throws Exception {
+		final Long id = riskAssessment().getId();
+
+		mockMvc.perform(post("/risks/create").with(csrf().asHeader())
+						.param("id", id.toString())
+						.param("name", "Ny risikovurdering")
+						.param("threatAssessmentType", "SCENARIO")
+						.param("registered", "true"))
+				.andExpect(status().is3xxRedirection());
+
+		flushAndClear();
+		assertThat(threatAssessmentDao.findById(id).orElseThrow().getName()).isEqualTo("Risikovurdering");
+	}
+
+	@Test
+	public void creatingRegisterLeavesExistingUntouched() throws Exception {
+		final Long id = register().getId();
+
+		mockMvc.perform(post("/registers/create").with(csrf().asHeader())
+						.param("id", id.toString())
+						.param("name", "Ny behandlingsaktivitet"))
+				.andExpect(status().is3xxRedirection());
+
+		flushAndClear();
+		assertThat(registerDao.findById(id).orElseThrow().getName()).isEqualTo("Behandlingsaktivitet");
+	}
+
 	private MockHttpServletRequestBuilder editTask(final Long id, final User responsible) {
 		return post("/tasks/edit").with(csrf().asHeader())
 				.param("id", id.toString())
@@ -270,6 +304,13 @@ public class OwnerOnlyAccessTest extends BaseIntegrationTest {
 		final Asset saved = assetService.create(asset);
 		em.flush();
 		return saved;
+	}
+
+	private Register register() {
+		final Register register = new Register();
+		register.setName("Behandlingsaktivitet");
+		register.setStatus(choiceValueDao.findByIdentifier(Constants.CHOICE_LIST_REGISTER_STATUS_NOT_STARTED_ID).orElseThrow());
+		return registerService.save(register);
 	}
 
 	private ThreatAssessment riskAssessment() {
