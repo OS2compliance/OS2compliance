@@ -292,7 +292,7 @@ function updateSuppliers(choices, search) {
                 choices.setChoices(data.content.map(e => {
                     return {
                         value: e.id,
-                        label: `${e.name}`}
+                        label: choiceLabel(e.name)}
                 }), 'value', 'label', true); //false to not override already selected choices
             }))
         .catch(error => toastService.error(error));

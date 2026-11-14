@@ -48,7 +48,7 @@ function initModalWithDefaultTransferFrom(elem) {
     let uuid = elem.dataset.uuid;
     let name = elem.dataset.name;
     transferFromChoice.setChoices([{
-        label: name,
+        label: choiceLabel(name),
         value: uuid,
         selected: true
     }]);
