@@ -162,7 +162,11 @@ public class DPIARestController {
 	@ResponseStatus(value = HttpStatus.OK)
 	@Transactional
 	public void delete(@PathVariable final Long id) {
-		dpiaService.delete(id);
+		final DPIA dpia = dpiaService.findOptional(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+		if (!(SecurityUtil.isOperationAllowed(Roles.DELETE_ALL) || (SecurityUtil.isOperationAllowed(Roles.DELETE_OWNER_ONLY) && dpiaService.isResponsibleFor(dpia)))) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
+		dpiaService.delete(dpia.getId());
 	}
 
 	public record DPIAScreeningUpdateDTO(Long dpiaId, String answer, String choiceIdentifier) {

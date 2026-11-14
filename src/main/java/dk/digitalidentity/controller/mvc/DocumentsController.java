@@ -179,6 +179,9 @@ public class DocumentsController {
     public void documentDelete(@PathVariable final Long id) {
         final Document document = documentService.get(id)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (!(SecurityUtil.isOperationAllowed(Roles.DELETE_ALL) || (SecurityUtil.isOperationAllowed(Roles.DELETE_OWNER_ONLY) && documentService.isResponsibleFor(document)))) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
 
         // All related checks should be deleted along with the document
         final List<Task> tasks = taskService.findRelatedTasks(document, t -> t.getTaskType() == TaskType.CHECK);

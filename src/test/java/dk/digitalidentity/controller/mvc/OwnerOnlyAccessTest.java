@@ -1,16 +1,32 @@
 package dk.digitalidentity.controller.mvc;
 
 import dk.digitalidentity.BaseIntegrationTest;
+import dk.digitalidentity.Constants;
+import dk.digitalidentity.dao.AssetDao;
+import dk.digitalidentity.dao.ChoiceValueDao;
+import dk.digitalidentity.dao.DPIADao;
+import dk.digitalidentity.dao.DocumentDao;
+import dk.digitalidentity.dao.SupplierDao;
 import dk.digitalidentity.dao.TaskDao;
 import dk.digitalidentity.dao.ThreatAssessmentDao;
 import dk.digitalidentity.dao.UserDao;
+import dk.digitalidentity.model.entity.Asset;
+import dk.digitalidentity.model.entity.DPIA;
+import dk.digitalidentity.model.entity.Document;
+import dk.digitalidentity.model.entity.Supplier;
 import dk.digitalidentity.model.entity.Task;
 import dk.digitalidentity.model.entity.ThreatAssessment;
 import dk.digitalidentity.model.entity.User;
+import dk.digitalidentity.model.entity.enums.AssetStatus;
+import dk.digitalidentity.model.entity.enums.ContainsAITechnologyEnum;
+import dk.digitalidentity.model.entity.enums.Criticality;
+import dk.digitalidentity.model.entity.enums.DataProcessingAgreementStatus;
 import dk.digitalidentity.model.entity.enums.ThreatAssessmentType;
 import dk.digitalidentity.samlmodule.model.SamlGrantedAuthority;
 import dk.digitalidentity.samlmodule.model.TokenUser;
 import dk.digitalidentity.security.SecurityUtil;
+import dk.digitalidentity.service.AssetService;
+import dk.digitalidentity.service.DPIAService;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,6 +45,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -52,6 +69,13 @@ public class OwnerOnlyAccessTest extends BaseIntegrationTest {
 	@Autowired private UserDao userDao;
 	@Autowired private ThreatAssessmentDao threatAssessmentDao;
 	@Autowired private TaskDao taskDao;
+	@Autowired private DPIAService dpiaService;
+	@Autowired private DPIADao dpiaDao;
+	@Autowired private DocumentDao documentDao;
+	@Autowired private AssetService assetService;
+	@Autowired private AssetDao assetDao;
+	@Autowired private SupplierDao supplierDao;
+	@Autowired private ChoiceValueDao choiceValueDao;
 	@PersistenceContext private EntityManager em;
 
 	private User owner;
@@ -123,6 +147,85 @@ public class OwnerOnlyAccessTest extends BaseIntegrationTest {
 		assertThat(taskDao.findById(id).orElseThrow().getName()).isEqualTo("Rettet opgave");
 	}
 
+	@Test
+	public void outsiderCannotDeleteDpia() throws Exception {
+		final Long id = dpia().getId();
+
+		mockMvc.perform(delete("/rest/dpia/delete/{id}", id).with(csrf().asHeader()).with(as(outsider)))
+				.andExpect(status().isForbidden());
+
+		flushAndClear();
+		assertThat(dpiaDao.findById(id)).isPresent();
+	}
+
+	@Test
+	public void responsibleCanDeleteDpia() throws Exception {
+		final Long id = dpia().getId();
+
+		mockMvc.perform(delete("/rest/dpia/delete/{id}", id).with(csrf().asHeader()).with(as(owner)))
+				.andExpect(status().isOk());
+
+		flushAndClear();
+		assertThat(dpiaDao.findById(id)).isEmpty();
+	}
+
+	@Test
+	public void outsiderCannotDeleteDocument() throws Exception {
+		final Long id = document().getId();
+
+		mockMvc.perform(delete("/documents/{id}", id).with(csrf().asHeader()).with(as(outsider)))
+				.andExpect(status().isForbidden());
+
+		flushAndClear();
+		assertThat(documentDao.findById(id)).isPresent();
+	}
+
+	@Test
+	public void responsibleCanDeleteDocument() throws Exception {
+		final Long id = document().getId();
+
+		mockMvc.perform(delete("/documents/{id}", id).with(csrf().asHeader()).with(as(owner)))
+				.andExpect(status().isOk());
+
+		flushAndClear();
+		assertThat(documentDao.findById(id)).isEmpty();
+	}
+
+	@Test
+	public void outsiderCannotDeleteAsset() throws Exception {
+		final Long id = asset().getId();
+
+		mockMvc.perform(delete("/assets/{id}", id).with(csrf().asHeader()).with(as(outsider)))
+				.andExpect(status().isForbidden());
+
+		flushAndClear();
+		assertThat(assetDao.findById(id).orElseThrow().isDeleted()).isFalse();
+	}
+
+	@Test
+	public void responsibleCanDeleteAsset() throws Exception {
+		final Long id = asset().getId();
+
+		mockMvc.perform(delete("/assets/{id}", id).with(csrf().asHeader()).with(as(owner)))
+				.andExpect(status().isOk());
+
+		flushAndClear();
+		assertThat(assetDao.findById(id).orElseThrow().isDeleted()).isTrue();
+	}
+
+	@Test
+	public void outsiderCannotDeleteSubSupplier() throws Exception {
+		final Asset asset = asset();
+
+		mockMvc.perform(delete("/assets/subsupplier").with(csrf().asHeader()).with(as(outsider))
+						.param("id", String.valueOf(asset.getSuppliers().getFirst().getId()))
+						.param("asset", asset.getId().toString()))
+				.andExpect(status().isForbidden());
+
+		flushAndClear();
+		assertThat(assetDao.findById(asset.getId()).orElseThrow().getSuppliers()).hasSize(1);
+	}
+
 	private MockHttpServletRequestBuilder editTask(final Long id, final User responsible) {
 		return post("/tasks/edit").with(csrf().asHeader())
 				.param("id", id.toString())
@@ -137,6 +240,36 @@ public class OwnerOnlyAccessTest extends BaseIntegrationTest {
 		task.setNextDeadline(LocalDate.of(2099, 1, 1));
 		task.setResponsibleUsers(new HashSet<>(Set.of(owner)));
 		return taskDao.save(task);
+	}
+
+	private DPIA dpia() throws Exception {
+		return dpiaService.create(List.of(), "Konsekvensanalyse", null, owner.getUuid(), null);
+	}
+
+	private Document document() {
+		final Document document = new Document();
+		document.setName("Dokument");
+		document.setResponsibleUser(owner);
+		return documentDao.save(document);
+	}
+
+	private Asset asset() {
+		// Leverandøren giver aktivet en underleverandør
+		final Supplier supplier = new Supplier();
+		supplier.setName("Leverandør");
+
+		final Asset asset = new Asset();
+		asset.setName("Aktiv");
+		asset.setAssetType(choiceValueDao.findByIdentifier(Constants.CHOICE_LIST_ASSET_IT_SYSTEM_TYPE_ID).orElseThrow());
+		asset.setAssetStatus(AssetStatus.NOT_STARTED);
+		asset.setAiStatus(ContainsAITechnologyEnum.UNDECIDED);
+		asset.setCriticality(Criticality.CRITICAL);
+		asset.setDataProcessingAgreementStatus(DataProcessingAgreementStatus.NOT_RELEVANT);
+		asset.setSupplier(supplierDao.save(supplier));
+		asset.getResponsibleUsers().add(owner);
+		final Asset saved = assetService.create(asset);
+		em.flush();
+		return saved;
 	}
 
 	private ThreatAssessment riskAssessment() {
