@@ -82,10 +82,19 @@ public class TagsRestControllerTest extends BaseIntegrationTest {
 	public void responsibleUserCanRemoveTag() throws Exception {
 		document.getTags().add(tag);
 
-		mockMvc.perform(delete("/rest/tags/{tagId}/remove/document/{id}", tag.getId(), document.getId())
-						.with(csrf().asHeader())
-						.with(as(responsible)))
+		mockMvc.perform(remove().with(as(responsible)))
 				.andExpect(status().isOk());
+	}
+
+	@Test
+	public void userWithoutRelationCannotRemoveTag() throws Exception {
+		mockMvc.perform(remove().with(as(outsider)))
+				.andExpect(status().isForbidden());
+	}
+
+	private MockHttpServletRequestBuilder remove() {
+		return delete("/rest/tags/{tagId}/remove/document/{id}", tag.getId(), document.getId())
+				.with(csrf().asHeader());
 	}
 
 	private MockHttpServletRequestBuilder add() {

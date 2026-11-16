@@ -16,6 +16,7 @@ import dk.digitalidentity.security.annotations.sections.RequireAdmin;
 import dk.digitalidentity.service.ExcelExportHelperService;
 import dk.digitalidentity.service.RelatableService;
 import dk.digitalidentity.service.tag.TagService;
+import dk.digitalidentity.service.tag.TagableServiceRegistry;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -43,6 +44,7 @@ public class TagsRestController {
     private final TagService tagService;
 	private final ExcelExportHelperService excelExportHelperService;
 	private final RelatableService relatableService;
+	private final TagableServiceRegistry tagableServiceRegistry;
 
     /**
      * Deletes the Tag with the given ID, if it exists
@@ -69,7 +71,7 @@ public class TagsRestController {
 		if (tags == null || targetId == null || targetType == null) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
 		}
-		ensureModificationIsAllowed(targetId);
+		ensureModificationIsAllowed(targetType, targetId);
 
 		for (final Long tagId : tags) {
 			if (tagId != null) {
@@ -90,17 +92,19 @@ public class TagsRestController {
 		if (tagId == null || targetId == null || targetType == null) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
 		}
-		ensureModificationIsAllowed(targetId);
+		ensureModificationIsAllowed(targetType, targetId);
 
 		tagService.removeTag(tagId, targetType, targetId);
 		return ResponseEntity.ok().build();
 	}
 
-	private void ensureModificationIsAllowed(final Long targetId) {
+	private void ensureModificationIsAllowed(final String targetType, final Long targetId) {
 		if (SecurityUtil.isOperationAllowed(Roles.UPDATE_ALL)) {
 			return;
 		}
+		// Id'er kan kollidere på tværs af Relatable-typer, så ejerskab skal gælde netop den type, der tagges
 		final Relatable target = relatableService.findById(targetId)
+				.filter(tagableServiceRegistry.getService(targetType).getEntityType()::isInstance)
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 		if (!relatableService.isOwner(target)) {
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
