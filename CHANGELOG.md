@@ -15,6 +15,8 @@ and this project adheres to adher to [Semantic Versioning](http://semver.org/).
 - (https://os2web.atlassian.net/browse/COMPLY-131) PUT på et aktiv via API'et fjerner nu leverandøren, når `supplier` udelades. Tidligere blev den eksisterende leverandør beholdt
 
 ### Fixed
+- (gitlab #116) (Risikovurderinger) Man kunne ikke søge i listen over trusselskataloger, når man oprettede en risikovurdering eller skiftede trusselskatalog på en eksisterende. Der kan nu søges som i de øvrige valgfelter
+- (Ad-hoc) (Dokumenter) Superbrugere fik "403 Forbudt", når de gemte ændringer på et dokument, de ikke selv var ansvarlige for, selvom de kunne åbne redigeringen. Superbrugere kan nu gemme ændringer på alle dokumenter
 - (gitlab #117) (Administration) "Overfør ansvar" under Inaktive ansvarlige tog ikke tilsynsansvarlig på aktiver med, og en bruger der kun var tilsynsansvarlig, blev ikke vist som ansvarlig. Tilsynsansvar vises nu som en gruppe for sig i dialogen og kan overdrages, også via API'et
 
 
