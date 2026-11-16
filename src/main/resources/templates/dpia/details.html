@@ -76,8 +76,8 @@
                                         <div class="row mb-3">
                                             <div th:replace="~{tags/fragment/related_tag_list :: related_tag_list (
                                         tags=${dpia.tags}, parentId=${dpia.id}, parentType='dpia',
-                                        allowAdd=${#authorization.expression('hasAnyRole(''ROLE_update_owner'',''ROLE_update_all'')')},
-                                        allowRemove=${#authorization.expression('hasAnyRole(''ROLE_update_owner'',''ROLE_update_all'')')})}"></div>
+                                        allowAdd=${changeable},
+                                        allowRemove=${changeable})}"></div>
                                         </div>
                                     </div>
                                 </div>

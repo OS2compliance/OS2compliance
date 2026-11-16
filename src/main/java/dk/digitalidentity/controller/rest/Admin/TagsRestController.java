@@ -5,12 +5,16 @@ import dk.digitalidentity.model.ExcelColumn;
 import dk.digitalidentity.model.ExcludeFromExport;
 import dk.digitalidentity.model.dto.excel.ExcelExportRequest;
 import dk.digitalidentity.model.dto.excel.ExportMetadataDTO;
+import dk.digitalidentity.model.entity.Relatable;
 import dk.digitalidentity.model.entity.Tag;
+import dk.digitalidentity.security.Roles;
+import dk.digitalidentity.security.SecurityUtil;
 import dk.digitalidentity.security.annotations.crud.RequireDeleteAll;
 import dk.digitalidentity.security.annotations.crud.RequireReadOwnerOnly;
-import dk.digitalidentity.security.annotations.crud.RequireUpdateAll;
+import dk.digitalidentity.security.annotations.crud.RequireUpdateOwnerOnly;
 import dk.digitalidentity.security.annotations.sections.RequireAdmin;
 import dk.digitalidentity.service.ExcelExportHelperService;
+import dk.digitalidentity.service.RelatableService;
 import dk.digitalidentity.service.tag.TagService;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -38,6 +42,7 @@ import java.util.List;
 public class TagsRestController {
     private final TagService tagService;
 	private final ExcelExportHelperService excelExportHelperService;
+	private final RelatableService relatableService;
 
     /**
      * Deletes the Tag with the given ID, if it exists
@@ -56,13 +61,15 @@ public class TagsRestController {
 
 	// Called from the detail pages of many modules, so not tied to the admin section the class requires
 	@RequireNoSection
-	@RequireUpdateAll
+	@RequireUpdateOwnerOnly
+	@Transactional
 	@PostMapping("add/{targetType}/{targetId}")
 	public ResponseEntity<Void> addTag(@PathVariable final Long targetId, @PathVariable final String targetType, @RequestBody final List<Long> tags) {
 
 		if (tags == null || targetId == null || targetType == null) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
 		}
+		ensureModificationIsAllowed(targetId);
 
 		for (final Long tagId : tags) {
 			if (tagId != null) {
@@ -75,16 +82,29 @@ public class TagsRestController {
 
 	// Called from the detail pages of many modules, so not tied to the admin section the class requires
 	@RequireNoSection
-	@RequireDeleteAll
+	@RequireUpdateOwnerOnly
+	@Transactional
 	@DeleteMapping("{tagId}/remove/{targetType}/{targetId}")
 	public ResponseEntity<Void> removeTag(@PathVariable final Long tagId, @PathVariable final Long targetId, @PathVariable final String targetType) {
 
 		if (tagId == null || targetId == null || targetType == null) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
 		}
+		ensureModificationIsAllowed(targetId);
 
 		tagService.removeTag(tagId, targetType, targetId);
 		return ResponseEntity.ok().build();
+	}
+
+	private void ensureModificationIsAllowed(final Long targetId) {
+		if (SecurityUtil.isOperationAllowed(Roles.UPDATE_ALL)) {
+			return;
+		}
+		final Relatable target = relatableService.findById(targetId)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+		if (!relatableService.isOwner(target)) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
 	}
 
 	record TagExportDTO(
