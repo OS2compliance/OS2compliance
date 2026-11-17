@@ -54,11 +54,14 @@ public class RelatableController {
         ensureModificationIsAllowed(relateTo);
 		ensureSectionAccess(relateTo);
 
-		dto.relations().stream()
+		// Resolve and validate everything first, so nothing is related if any of the entities is forbidden
+		final List<Relatable> toRelate = dto.relations().stream()
 				.map(relatedId -> relatableService.findById(relatedId)
 						.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Relateret entitet ikke fundet")))
-				.peek(this::ensureSectionAccess)
-				.forEach(relatable -> relationService.relate(relateTo, relatable, dto.properties));
+				.toList();
+		toRelate.forEach(this::ensureSectionAccess);
+
+		toRelate.forEach(relatable -> relationService.relate(relateTo, relatable, dto.properties));
 		return getReturnPath(dto.id(), relateTo);
 	}
 

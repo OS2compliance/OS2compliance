@@ -52,7 +52,6 @@ import dk.digitalidentity.model.entity.enums.ThirdCountryTransfer;
 import dk.digitalidentity.model.entity.enums.ThreatAssessmentType;
 import dk.digitalidentity.security.Roles;
 import dk.digitalidentity.security.SecurityUtil;
-import dk.digitalidentity.security.annotations.crud.RequireCreateAll;
 import dk.digitalidentity.security.annotations.crud.RequireDeleteOwnerOnly;
 import dk.digitalidentity.security.annotations.crud.RequireReadOwnerOnly;
 import dk.digitalidentity.security.annotations.crud.RequireUpdateAll;
@@ -172,6 +171,10 @@ public class AssetsController {
 	@GetMapping("form")
 	public String form(final Model model, @RequestParam(name = "id", required = false) final Long id) {
 		if (id == null) {
+			// creating requires create-all, editing is checked against the asset below
+			if (!SecurityUtil.isOperationAllowed(Roles.CREATE_ALL)) {
+				throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+			}
 			model.addAttribute("asset", new Asset());
 			model.addAttribute("formId", "createForm");
 			model.addAttribute("formTitle", "Nyt aktiv");
@@ -179,6 +182,7 @@ public class AssetsController {
 		} else {
 			final Asset asset = assetService.get(id)
 					.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+			ensureEditingIsAllowed(asset);
 			model.addAttribute("asset", asset);
 			model.addAttribute("formId", "editForm");
 			model.addAttribute("formTitle", "Rediger aktiv");
@@ -188,7 +192,7 @@ public class AssetsController {
 		return "assets/form";
 	}
 
-	@RequireCreateAll
+	@RequireUpdateOwnerOnly
 	@Transactional
 	@PostMapping("form")
 	public String formCreate(@ModelAttribute final Asset asset) {
@@ -197,6 +201,7 @@ public class AssetsController {
         if (asset.getId() != null) {
             Asset existingAsset = assetService.findById(asset.getId())
                 .orElseThrow();
+			ensureEditingIsAllowed(existingAsset);
             existingAsset.setName(asset.getName());
             existingAsset.setAssetType(asset.getAssetType());
 
@@ -204,6 +209,9 @@ public class AssetsController {
 
             return "redirect:/assets";
 		} else {
+			if (!SecurityUtil.isOperationAllowed(Roles.CREATE_ALL)) {
+				throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+			}
 			asset.setAssetStatus(AssetStatus.NOT_STARTED);
 			asset.setAiStatus(ContainsAITechnologyEnum.UNDECIDED);
 			asset.setCriticality(Criticality.NON_CRITICAL);
@@ -211,6 +219,12 @@ public class AssetsController {
             final Asset newAsset = assetService.create(asset);
             return "redirect:/assets/" + newAsset.getId();
         }
+	}
+
+	private void ensureEditingIsAllowed(final Asset asset) {
+		if (!SecurityUtil.isOperationAllowed(Roles.UPDATE_ALL) && !assetService.isOwning(asset)) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
 	}
 
 	// the riskAssessmentConductedDate has to be of type Date because LocalDate can not be parsed by JsonSimpleMessage

@@ -76,6 +76,11 @@ public class RolePostProcessor implements SamlLoginPostProcessor {
 			}
 		}
 
+		// ROLE_read_only is not granted by the IdP-role alone anywhere the database can see it, so mirror it on the user.
+		// That lets user pickers exclude read-only users (they cannot be responsible) with a plain query.
+		syncReadOnlyMarker(user, tokenUser.getAuthorities().stream()
+				.anyMatch(a -> configuration.getAuthorityReadOnlyUser().equals(a.getAuthority())));
+
 		// Roles coming directly from the database. SECTION-roller herfra tæller som direkte tildelte.
 		final Set<String> databaseRoles = user.getRoles() == null ? Set.of() : user.getRoles();
 		databaseRoles.stream().filter(r -> SecurityUtil.getSectionRoles().contains(r)).forEach(directSections::add);
@@ -93,6 +98,14 @@ public class RolePostProcessor implements SamlLoginPostProcessor {
 				.collect(Collectors.toCollection(HashSet::new));
 		authorities.add(new SamlGrantedAuthority(Roles.AUTHENTICATED));
 		tokenUser.setAuthorities(authorities);
+	}
+
+	private void syncReadOnlyMarker(final User user, final boolean readOnly) {
+		final Set<String> roles = new HashSet<>(user.getRoles() == null ? Set.of() : user.getRoles());
+		final boolean changed = readOnly ? roles.add(Roles.READ_ONLY_USER) : roles.remove(Roles.READ_ONLY_USER);
+		if (changed) {
+			user.setRoles(roles);
+		}
 	}
 
 	private User extractUser(final String principal) {

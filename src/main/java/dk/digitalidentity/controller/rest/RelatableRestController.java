@@ -210,16 +210,17 @@ public class RelatableRestController {
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
 		}
 
-		dto.relations().stream()
+		// Resolve and validate everything first, so nothing is related if any of the entities is forbidden
+		final List<Relatable> toRelate = dto.relations().stream()
 				.map(relatedId -> relatableDao.findById(relatedId)
 						.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Relateret entitet ikke fundet")))
-				.peek(related -> {
-					if (!SecurityUtil.hasSectionFor(related.getRelationType())) {
-						throw new ResponseStatusException(HttpStatus.FORBIDDEN);
-					}
-				})
-				// Via addRelation, so an already existing relation is reused instead of duplicated.
-				.forEach(relatable -> relationService.addRelation(relateTo, relatable));
+				.toList();
+		if (toRelate.stream().anyMatch(related -> !SecurityUtil.hasSectionFor(related.getRelationType()))) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
+
+		// Via addRelation, so an already existing relation is reused instead of duplicated.
+		toRelate.forEach(relatable -> relationService.addRelation(relateTo, relatable));
 
         final Set<Long> addedIds = new HashSet<>();
         final List<AddedRelationDTO> relationsToReturn = new ArrayList<>();

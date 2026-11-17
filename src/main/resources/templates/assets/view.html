@@ -821,8 +821,8 @@
         </div>
     </div>
 
-    <div sec:authorize="hasAnyRole('ROLE_update_all','ROLE_update_owner_only')" class="modal fade" id="subsupplierDialog" tabindex="-1" aria-labelledby="subsupplierLabel" aria-hidden="true"></div>
-    <div sec:authorize="hasAnyRole('ROLE_update_all','ROLE_update_owner_only')" class="modal fade" id="oversightDialog" tabindex="-1" aria-labelledby="oversightLabel" aria-hidden="true"></div>
+    <div sec:authorize="hasAnyRole('ROLE_update_all','ROLE_update_owner')" class="modal fade" id="subsupplierDialog" tabindex="-1" aria-labelledby="subsupplierLabel" aria-hidden="true"></div>
+    <div sec:authorize="hasAnyRole('ROLE_update_all','ROLE_update_owner')" class="modal fade" id="oversightDialog" tabindex="-1" aria-labelledby="oversightLabel" aria-hidden="true"></div>
 
     <div th:replace="~{fragments/addRelation :: addRelation(relatableId=${asset.id}, modalId=AssetRelationModal, relationType=aktiver)}"></div>
     <div th:replace="~{fragments/addRelation :: addRelation(relatableId=${asset.id}, modalId=DocumentRelationModal, relationType=dokumenter)}"></div>
