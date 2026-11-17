@@ -91,13 +91,14 @@ public class IncidentController {
         return "redirect:/incidents/questions";
     }
 
-	@RequireUpdateAll
+	// editing needs update-all and creating needs create-all, so the role is checked below for the case at hand
+	@RequireReadAll
     @GetMapping("logForm")
     public String logForm(final Model model, @RequestParam(name = "id", required = false) final Long incidentId) {
 
         if (incidentId != null) {
 
-			if (!SecurityUtil.isOperationAllowed(Roles.CREATE_ALL)) {
+			if (!SecurityUtil.isOperationAllowed(Roles.UPDATE_ALL)) {
 				throw new ResponseStatusException(HttpStatus.FORBIDDEN);
 			}
         	model.addAttribute("superuser", true);
@@ -114,7 +115,7 @@ public class IncidentController {
             model.addAttribute("responseOrganisations", incidentService.lookupResponseOrganisations(incident));
         } else {
 
-			if (!SecurityUtil.isOperationAllowed(Roles.UPDATE_ALL)) {
+			if (!SecurityUtil.isOperationAllowed(Roles.CREATE_ALL)) {
 				throw new ResponseStatusException(HttpStatus.FORBIDDEN);
 			}
         	model.addAttribute("superuser", true);
@@ -146,10 +147,14 @@ public class IncidentController {
         return "incidents/logs/view";
     }
 
-	@RequireCreateAll
+	// saves both new and existing incidents: update-all for existing ones, create-all for new ones
+	@RequireReadAll
     @PostMapping("log")
     public String createOrUpdateIncident(@ModelAttribute final Incident incident,
                                          @RequestParam(name = "formToken", required = false) final String formToken) {
+		if (!SecurityUtil.isOperationAllowed(incident.getId() != null ? Roles.UPDATE_ALL : Roles.CREATE_ALL)) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
 		if (!incident.isDraft() && incident.getResponses().stream().anyMatch(r ->
 				r.getIncidentField().isObligatoryAnswer() && (
 						(r.getAnswerText() == null || r.getAnswerText().isEmpty())
