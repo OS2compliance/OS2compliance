@@ -12,11 +12,8 @@ import dk.digitalidentity.statistic.interfaces.StatisticEnabled;
 import dk.digitalidentity.statistic.StatisticService;
 import dk.digitalidentity.statistic.model.ChartConfiguration.ChartConfiguration;
 import dk.digitalidentity.statistic.model.ChartConfiguration.ChartConfigurationService;
-import dk.digitalidentity.model.entity.enums.RelationType;
-import dk.digitalidentity.security.SecurityUtil;
+import dk.digitalidentity.statistic.StatisticSectionAccess;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
@@ -47,14 +44,6 @@ public class StatisticRestController {
 					"threatAssessment".toLowerCase(), ThreatAssessment.class
 			);
 
-	private final Map<String, RelationType> entityTypes = Map.of(
-			"asset", RelationType.ASSET,
-			"incident", RelationType.INCIDENT,
-			"task", RelationType.TASK,
-			"dpia", RelationType.DPIA,
-			"threatassessment", RelationType.THREAT_ASSESSMENT
-	);
-
 	@GetMapping("{chartId}")
 	public ResponseEntity<ChartJsConfigDTO> getChart(
 			@PathVariable Long chartId,
@@ -70,10 +59,7 @@ public class StatisticRestController {
 				.orElseThrow();
 
 		// the chart exposes data for the entity type, so the user must have that module
-		final RelationType entityType = entityTypes.get(chartConfig.getEntityName().toLowerCase());
-		if (entityType != null && !SecurityUtil.hasSectionFor(entityType)) {
-			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
-		}
+		StatisticSectionAccess.ensureSectionFor(chartConfig.getEntityName());
 
 		// find the relevant class
 		Class<? extends StatisticEnabled> entityClass = entityMap.get(chartConfig.getEntityName().toLowerCase());

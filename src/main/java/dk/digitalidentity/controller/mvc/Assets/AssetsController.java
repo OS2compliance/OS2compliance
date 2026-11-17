@@ -1,6 +1,5 @@
 package dk.digitalidentity.controller.mvc.Assets;
 
-import dk.digitalidentity.security.annotations.sections.RequireDPIA;
 import dk.digitalidentity.security.annotations.sections.RequireConfiguration;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import dk.digitalidentity.Constants;
@@ -585,10 +584,10 @@ public class AssetsController {
 
 	@RequireUpdateOwnerOnly
     @Transactional
-    @RequireAsset
-    @RequireDPIA
     @PostMapping("dpia")
     public String dpia(@ModelAttribute final AssetDPIAPageDTO dpiaForm) {
+		// assets (class level) + DPIA are both required
+		SecurityUtil.requireSection(Roles.SECTION_DPIA);
         final Asset asset = assetService.get(dpiaForm.getAssetId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         if(!SecurityUtil.isOperationAllowed(Roles.UPDATE_ALL) && !assetService.isOwning(asset)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);

@@ -1,6 +1,5 @@
 package dk.digitalidentity.controller.rest;
 
-import dk.digitalidentity.security.annotations.sections.RequireDPIA;
 import dk.digitalidentity.security.annotations.sections.RequireConfiguration;
 import dk.digitalidentity.dao.grid.AssetGridDao;
 import dk.digitalidentity.event.AssetDPIAKitosEvent;
@@ -194,11 +193,11 @@ public class AssetsRestController {
 	}
 
 	@RequireUpdateOwnerOnly
-    @RequireAsset
-    @RequireDPIA
     @PutMapping("{id}/dpiascreening/setfield")
     public void setDpiaScreeningField(@PathVariable("id") final Long id, @RequestParam("name") final String fieldName,
                                       @RequestParam(value = "value", required = false) final String value) {
+		// assets (class level) + DPIA are both required
+		SecurityUtil.requireSection(Roles.SECTION_DPIA);
         canSetFieldDPIAScreeningGuard(fieldName);
 		DPIA dpia = dPIAService.find(id);
 
@@ -331,10 +330,10 @@ public class AssetsRestController {
     }
 
 	@RequireCreateAll
-	@RequireAsset
-	@RequireDPIA
 	@PostMapping("{assetId}/dpia/kitos")
 	public ResponseEntity<HttpStatus> syncDPIAToKitos(@PathVariable("assetId") final long assetId, HttpServletRequest request) {
+		// assets (class level) + DPIA are both required
+		SecurityUtil.requireSection(Roles.SECTION_DPIA);
 		final Asset asset = assetService.get(assetId)
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 

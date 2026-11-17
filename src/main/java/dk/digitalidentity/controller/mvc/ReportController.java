@@ -1,6 +1,5 @@
 package dk.digitalidentity.controller.mvc;
 
-import dk.digitalidentity.security.annotations.sections.RequireDPIA;
 import dk.digitalidentity.Constants;
 
 import com.lowagie.text.DocumentException;
@@ -39,6 +38,7 @@ import dk.digitalidentity.report.riskimage.RiskImageView;
 import dk.digitalidentity.report.riskimage.dto.ThreatRow;
 import dk.digitalidentity.report.systemowneroverview.SystemOwnerOverviewView;
 import dk.digitalidentity.report.systemowneroverview.SystemOwnerOverviewService;
+import dk.digitalidentity.security.Roles;
 import dk.digitalidentity.security.SecurityUtil;
 import dk.digitalidentity.security.annotations.crud.RequireReadOwnerOnly;
 import dk.digitalidentity.security.annotations.sections.RequireReport;
@@ -421,12 +421,12 @@ public class ReportController {
     }
 
 	@RequireReadOwnerOnly
-    @RequireReport
-    @RequireDPIA
     @GetMapping("dpia")
     public @ResponseBody ResponseEntity<StreamingResponseBody> dpiaReport(@RequestParam(name = "dpiaId") final Long dpiaId,
                                                                           @RequestParam(name = "type", required = false, defaultValue = "PDF") String type,
                                                                           final HttpServletResponse response) throws IOException {
+		// reports + DPIA are both required (section annotations are any-of)
+		SecurityUtil.requireSection(Roles.SECTION_DPIA);
         DPIA dpia = dpiaService.find(dpiaId);
 
 		final String filename = "konsekvensanalyse vedr " + sanitizeFileName(dpia.getName());
@@ -494,12 +494,12 @@ public class ReportController {
     }
 
 	@RequireReadOwnerOnly
-    @RequireReport
-    @RequireDPIA
     @GetMapping("dpia/screening")
     public @ResponseBody ResponseEntity<StreamingResponseBody> dpiaScreeningReport(@RequestParam(name = "dpiaId") final Long dpiaId,
                                                                           @RequestParam(name = "type", required = false, defaultValue = "PDF") String type,
                                                                           final HttpServletResponse response) throws IOException {
+		// reports + DPIA are both required (section annotations are any-of)
+		SecurityUtil.requireSection(Roles.SECTION_DPIA);
         DPIA dpia = dpiaService.find(dpiaId);
         if (type.equals("PDF")) {
             byte[] byteData = assetService.getDPIAScreeningPdf(dpia);

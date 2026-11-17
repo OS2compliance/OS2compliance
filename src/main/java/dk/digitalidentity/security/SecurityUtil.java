@@ -4,6 +4,7 @@ import dk.digitalidentity.model.entity.enums.RelationType;
 import dk.digitalidentity.samlmodule.model.SamlGrantedAuthority;
 import dk.digitalidentity.samlmodule.model.TokenUser;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -135,6 +136,16 @@ public class SecurityUtil {
 			case Roles.READ_OWNER_ONLY -> authorities.stream().anyMatch(a -> a.getAuthority().equals(Roles.READ_OWNER_ONLY) || a.getAuthority().equals(Roles.READ_ALL));
 			default -> authorities.stream().anyMatch(a -> a.getAuthority().equals(role));
 		};
+	}
+
+	/**
+	 * For endpoints that need several modules at once (all-of). Section annotations are any-of, so the extra
+	 * module is checked explicitly instead of stacking annotations.
+	 */
+	public static void requireSection(final String sectionRole) {
+		if (!isOperationAllowed(sectionRole)) {
+			throw new AccessDeniedException("Ingen adgang til modulet");
+		}
 	}
 
 	public static Set<String> getSectionRoles() {
