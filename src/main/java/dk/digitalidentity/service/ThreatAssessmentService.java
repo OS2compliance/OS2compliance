@@ -1144,7 +1144,6 @@ public class ThreatAssessmentService implements TagableService<ThreatAssessment>
 			context.setVariable("customSystemResponsibleInput", settingsService.findBySettingKey(KITOS_RESPONSIBLE_ROLE_SETTING_INPUT_FIELD_NAME).getSettingValue());
 			context.setVariable("customSystemOperationResponsibleInput", settingsService.findBySettingKey(KITOS_OPERATION_RESPONSIBLE_ROLE_SETTING_INPUT_FIELD_NAME).getSettingValue());
             context.setVariable("systemType", riskAsset.getAssetType().getCaption());
-			context.setVariable("purpose", riskRegister != null ? riskRegister.getPurpose() : null);
 			String systemOwners = riskAsset.getResponsibleUsers().stream().map(User::getName).collect(Collectors.joining(", "));
             context.setVariable("systemOwners", systemOwners.isBlank() ? "Ikke udfyldt" : systemOwners);
             context.setVariable("supplier", riskAsset.getSupplier() != null ?  riskAsset.getSupplier().getName() : "Ukendt");
@@ -1184,7 +1183,7 @@ public class ThreatAssessmentService implements TagableService<ThreatAssessment>
         }
 
         if (riskRegister != null) {
-			context.setVariable("purpose", riskRegister.getPurpose());
+			context.setVariable("purpose", StringUtils.isNotBlank(riskRegister.getPurpose()) ? riskRegister.getPurpose() : "Ikke angivet");
 			context.setVariable("systemType", "Fortegnelse");
             String systemOwners = riskRegister.getResponsibleUsers().stream().map(User::getName).collect(Collectors.joining(", "));
             context.setVariable("systemOwners", systemOwners.isBlank() ? "Ikke udfyldt" : systemOwners);

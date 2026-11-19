@@ -262,8 +262,8 @@ public class ReportThreatAssessmentXlsView extends AbstractXlsxView {
 				.orElse("Ikke angivet");
 		createCell(row, cellNum++, assetType, cellStyle);
 
-		// Purpose (column 9) - Not available for Asset
-		createCell(row, cellNum++, "Ikke udfyldt", cellStyle);
+		// Purpose (column 9) - Not applicable for Asset
+		createCell(row, cellNum++, "", cellStyle);
 
 		// Risk areas (column 10) - Will be filled later
 		createCell(row, cellNum++, String.join(", ", buildRiskAreas(threatAssessment)), cellStyle);
