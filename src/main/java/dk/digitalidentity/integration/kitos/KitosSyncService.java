@@ -28,6 +28,7 @@ import dk.kitos.api.model.ItContractValidationErrorChoice;
 import dk.kitos.api.model.LifeCycleStatusChoice;
 import dk.kitos.api.model.OrganizationUserResponseDTO;
 import dk.kitos.api.model.RoleOptionResponseDTO;
+import dk.kitos.api.model.ShallowOrganizationResponseDTO;
 import dk.kitos.api.model.TrackingEventResponseDTO;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -449,17 +450,13 @@ public class KitosSyncService {
     private void updateAsset(final Asset asset, final ItSystemResponseDTO responseDTO) {
         asset.setName(responseDTO.getName());
         asset.setDescription(responseDTO.getDescription());
-        if (!supplierOverriden(asset)) {
+        // The field is locked on kitos assets, so a missing rights holder must not leave it empty.
+        if (responseDTO.getRightsHolder() != null) {
             asset.setSupplier(findOrCreateSupplier(responseDTO));
         }
 
 		setLinksFromKitosSystem(responseDTO, asset);
 	}
-
-    private boolean supplierOverriden(final Asset asset) {
-        return asset.getSupplier() != null
-            && asset.getSupplier().getProperties().stream().anyMatch(p -> KITOS_UUID_PROPERTY_KEY.equals(p.getKey()));
-    }
 
     private void createAsset(final ItSystemResponseDTO responseDTO) {
         final Supplier supplier = findOrCreateSupplier(responseDTO);
@@ -489,16 +486,16 @@ public class KitosSyncService {
     }
 
 	private Supplier findOrCreateSupplier(final ItSystemResponseDTO responseDTO) {
-        if (responseDTO.getRightsHolder() == null) {
+        final ShallowOrganizationResponseDTO rightsHolder = responseDTO.getRightsHolder();
+        if (rightsHolder == null) {
             return null;
         }
-        if (validCvr(responseDTO.getRightsHolder().getCvr())) {
-            return supplierService.findByCvr(responseDTO.getRightsHolder().getCvr())
-                .orElseGet(() -> createSupplier(responseDTO));
-        } else {
-            return supplierService.findByName(responseDTO.getRightsHolder().getName())
-                .orElseGet(() -> createSupplier(responseDTO));
-        }
+        // The kitos uuid still matches a supplier renamed in OS2compliance, where the name lookup would create a duplicate.
+        return supplierService.findByProperty(KITOS_UUID_PROPERTY_KEY, rightsHolder.getUuid().toString())
+            .or(() -> validCvr(rightsHolder.getCvr())
+                ? supplierService.findByCvr(rightsHolder.getCvr())
+                : supplierService.findByName(rightsHolder.getName()))
+            .orElseGet(() -> createSupplier(responseDTO));
     }
 
 	private Supplier createSupplier(final ItSystemResponseDTO responseDTO) {
