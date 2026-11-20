@@ -38,22 +38,36 @@ public class DefaultController implements ErrorController {
 	private final AssetService assetService;
 	private final ChoiceService choiceService;
 
+	/**
+	 * Et modul brugeren kan lande på, med den læserolle siden kræver ud over modulet.
+	 */
+	public record StartPage(String section, String url, String readRole) {
+		StartPage(final String section, final String url) {
+			this(section, url, Roles.READ_OWNER_ONLY);
+		}
+
+		boolean isAccessible() {
+			return SecurityUtil.isOperationAllowed(section) && SecurityUtil.isOperationAllowed(readRole);
+		}
+	}
+
 	/** Moduler i samme rækkefølge som navigationen. Bruges når brugeren ikke har adgang til dashboardet. */
-	public static final List<Map.Entry<String, String>> MODULE_START_PAGES = List.of(
-			Map.entry(Roles.SECTION_STANDARD, "/standards"),
-			Map.entry(Roles.SECTION_REGISTER, "/registers"),
-			Map.entry(Roles.SECTION_ASSET, "/assets"),
-			Map.entry(Roles.SECTION_DBS, "/dbs/assets"),
-			Map.entry(Roles.SECTION_SUPPLIER, "/suppliers"),
-			Map.entry(Roles.SECTION_RISK_ASSESSMENT, "/risks"),
-			Map.entry(Roles.SECTION_DPIA, "/dpia"),
-			Map.entry(Roles.SECTION_DOCUMENT, "/documents"),
-			Map.entry(Roles.SECTION_TASK, "/tasks"),
-			Map.entry(Roles.SECTION_INCIDENT, "/incidents/logs"),
-			Map.entry(Roles.SECTION_REPORT, "/reports"),
-			Map.entry(Roles.SECTION_ADMIN, "/admin/inactive"),
-			Map.entry(Roles.SECTION_SETTINGS, "/settings/form"),
-			Map.entry(Roles.SECTION_CONFIGURATION, "/assets/measures/schema")
+	public static final List<StartPage> MODULE_START_PAGES = List.of(
+			new StartPage(Roles.SECTION_STANDARD, "/standards"),
+			new StartPage(Roles.SECTION_REGISTER, "/registers"),
+			new StartPage(Roles.SECTION_ASSET, "/assets"),
+			new StartPage(Roles.SECTION_DBS, "/dbs/assets"),
+			new StartPage(Roles.SECTION_SUPPLIER, "/suppliers"),
+			new StartPage(Roles.SECTION_RISK_ASSESSMENT, "/risks"),
+			new StartPage(Roles.SECTION_DPIA, "/dpia"),
+			new StartPage(Roles.SECTION_DOCUMENT, "/documents"),
+			new StartPage(Roles.SECTION_TASK, "/tasks"),
+			// hændelsesloggen kræver læs alle
+			new StartPage(Roles.SECTION_INCIDENT, "/incidents/logs", Roles.READ_ALL),
+			new StartPage(Roles.SECTION_REPORT, "/reports"),
+			new StartPage(Roles.SECTION_ADMIN, "/admin/inactive"),
+			new StartPage(Roles.SECTION_SETTINGS, "/settings/form", Roles.UPDATE_ALL),
+			new StartPage(Roles.SECTION_CONFIGURATION, "/assets/measures/schema")
 	);
 
 	@Transactional
@@ -64,8 +78,8 @@ public class DefaultController implements ErrorController {
 			// Brugere uden dashboard-modulet sendes til det første modul de har adgang til
 			if (!SecurityUtil.isOperationAllowed(Roles.SECTION_DASHBOARD)) {
 				final var startPage = MODULE_START_PAGES.stream()
-						.filter(e -> SecurityUtil.isOperationAllowed(e.getKey()))
-						.map(Map.Entry::getValue)
+						.filter(StartPage::isAccessible)
+						.map(StartPage::url)
 						.findFirst();
 				if (startPage.isPresent()) {
 					return "redirect:" + startPage.get();

@@ -49,6 +49,7 @@ class ModuleAnnotationCoverageTest {
 			}
 			for (final Method method : controller.getDeclaredMethods()) {
 				if (AnnotatedElementUtils.hasAnnotation(method, RequestMapping.class)
+						&& !SectionAccessInterceptor.isExempt(method, controller)
 						&& SectionAccessInterceptor.resolveRequiredSections(method, controller).isEmpty()) {
 					unguarded.add(controller.getSimpleName() + "#" + method.getName());
 				}

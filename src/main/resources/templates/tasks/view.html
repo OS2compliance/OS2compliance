@@ -266,7 +266,7 @@
                                     <div th:unless="${taskLog.documentName} == null" class="row mb-3">
                                         <label for="documentRelationLink" class="col-sm-2 col-form-label">Relation ved dokument</label>
                                         <div class="col-sm-10" style="padding-top: 10px;">
-                                            <a id="documentRelationLink" th:if="${@accessEvaluator.document()}" th:text="${taskLog.documentName}" th:href="'/documents/' + ${taskLog.documentId}"></a><span th:unless="${@accessEvaluator.document()}" class="text-muted" title="Du har ikke adgang til dette modul" aria-disabled="true" th:text="${taskLog.documentName}"></span>
+                                            <th:block th:replace="~{fragments/sectionLink :: link(${@accessEvaluator.canOpen(T(dk.digitalidentity.model.entity.enums.RelationType).DOCUMENT, taskLog.documentId)}, '/documents/' + ${taskLog.documentId}, ${taskLog.documentName})}"></th:block>
                                         </div>
                                     </div>
                                 </th:block>

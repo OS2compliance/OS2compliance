@@ -93,12 +93,13 @@ public class StatisticController {
 
 	@GetMapping("chart/{entityName}/{id}")
 	public String getDiagramConfig(final Model model, @PathVariable String entityName, @PathVariable Long id) {
-		StatisticSectionAccess.ensureSectionFor(entityName);
-
 		ChartConfiguration chartConfig = chartConfigurationService.findById(id)
 				.orElseThrow();
 
-		model.addAttribute("config", chartConfigurationService.toDTO(chartConfig, entityMap.get(entityName.toLowerCase())));
+		// The path says which entity the chart is for, but the stored chart decides what it exposes
+		StatisticSectionAccess.ensureSectionFor(chartConfig.getEntityName());
+
+		model.addAttribute("config", chartConfigurationService.toDTO(chartConfig, entityMap.get(chartConfig.getEntityName().toLowerCase())));
 		return "statistic/fragment/chartConfig";
 	}
 

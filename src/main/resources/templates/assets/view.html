@@ -69,7 +69,7 @@
                             <li class="nav-item" role="presentation" sec:authorize="@accessEvaluator.risk()">
                                 <button class="nav-link" data-bs-toggle="tab" data-bs-target="#riskAssessmentTab" type="button" role="tab" aria-controls="historik" aria-selected="false"><span id="riskAssessmentBadge" class="badge">&nbsp</span>&nbspRisikovurdering</button>
                             </li>
-                            <li class="nav-item" role="presentation" sec:authorize="@accessEvaluator.dbs()">
+                            <li class="nav-item" role="presentation">
                                 <button class="nav-link" data-bs-toggle="tab" data-bs-target="#oversightTab" type="button" role="tab" aria-controls="historik" aria-selected="false"><span th:if="${oversights.size() > 0}" class="badge" th:classappend="${oversight?.status?.name() == 'RED'} ? 'bg-red' : (${oversight?.status?.name() == 'YELLOW'} ? 'bg-yellow' : 'bg-green')">&nbsp</span>&nbspTilsyn</button>
                             </li>
                             <li class="nav-item" role="presentation" sec:authorize="@accessEvaluator.dpia()">
@@ -494,7 +494,7 @@
                                                         <tbody>
                                                         <tr th:each="register : ${registers}">
                                                             <td class="col-lg-10">
-                                                                <a th:text="${register.name}" th:href="@{/registers/{id}(id=${register.id})}"></a>
+                                                                <th:block th:replace="~{fragments/sectionLink :: link(${@accessEvaluator.canOpen(T(dk.digitalidentity.model.entity.enums.RelationType).REGISTER, register.id)}, @{/registers/{id}(id=${register.id})}, ${register.name})}"></th:block>
                                                             </td>
                                                             <td class="col-lg-2 text-end ps-3 pe-3" title="Fjern Behandlingsaktivitet">
                                                                 <i class="pli-cross fs-5 me-2" onclick="relationService.deleteRelation(this)" th:attr="data-relatableid=${asset.id}, data-relationid=${register.id}, data-relationtype=${register.relationType}"></i>
@@ -508,7 +508,7 @@
                                     </div>
                                 </div>
 
-                                <div class="row mb-3" sec:authorize="@accessEvaluator.configuration()">
+                                <div class="row mb-3">
                                     <div class="col-12 mb-3">
                                         <div class="card shadow-none h-100 border-1">
                                             <div class="card-header toolbar">
@@ -563,7 +563,7 @@
                                                         <tbody>
                                                         <tr th:each="task : ${tasks}">
                                                             <td>
-                                                                <a th:text="${task.title}" th:href="@{/tasks/{id}(id=${task.id},referral='asset-' + ${asset.id})}"></a>
+                                                                <th:block th:replace="~{fragments/sectionLink :: link(${@accessEvaluator.canOpen(T(dk.digitalidentity.model.entity.enums.RelationType).TASK, task.id)}, @{/tasks/{id}(id=${task.id},referral='asset-' + ${asset.id})}, ${task.title})}"></th:block>
                                                             </td>
                                                             <td th:text="${task.responsibleUserName}"></td>
                                                             <td th:text="${task.responsibleOuName}"></td>
@@ -641,7 +641,7 @@
                                                         <tbody>
                                                         <tr th:each="document : ${documents}">
                                                             <td class="col-lg-10">
-                                                                <a th:text="${document.name}" th:href="@{/documents/{id}(id=${document.id})}"></a>
+                                                                <th:block th:replace="~{fragments/sectionLink :: link(${@accessEvaluator.canOpen(T(dk.digitalidentity.model.entity.enums.RelationType).DOCUMENT, document.id)}, @{/documents/{id}(id=${document.id})}, ${document.name})}"></th:block>
                                                             </td>
                                                             <td class="col-lg-2 text-end ps-3 pe-3" title="Fjern relation" style="text-align: right;">
                                                                 <i class="pli-cross fs-5 me-2" onclick="relationService.deleteRelation(this)" th:attr="data-relatableid=${asset.id}, data-relationid=${document.id}, data-relationtype=${document.relationType}"></i>
@@ -654,8 +654,8 @@
                                         </div>
                                     </div>
                                 </div>
-                                <div class="row mb-3" sec:authorize="@accessEvaluator.incident()">
-                                    <div class="col-4 mb-3">
+                                <div class="row mb-3">
+                                    <div class="col-4 mb-3" sec:authorize="@accessEvaluator.incident()">
                                         <div class="card shadow-none h-100 border-1">
                                             <div class="card-header toolbar">
                                                 <h5 class="toolbar-start m-0">Hændelser</h5>
@@ -676,7 +676,7 @@
                                                         <tbody>
                                                         <tr th:each="incident : ${relatedIncidents}">
                                                             <td class="col-lg-5">
-                                                                <a th:text="${incident.name}" th:href="@{/incidents/logs/{id}(id=${incident.id})}"></a>
+                                                                <th:block th:replace="~{fragments/sectionLink :: link(${@accessEvaluator.canOpen(T(dk.digitalidentity.model.entity.enums.RelationType).INCIDENT, incident.id)}, @{/incidents/logs/{id}(id=${incident.id})}, ${incident.name})}"></th:block>
                                                             </td>
                                                             <td class="col-lg-5" th:text="${#temporals.format(incident?.createdAt, 'dd/MM-yyyy')}"></td>
                                                             <td class="col-lg-2 text-end ps-3 pe-3" title="Fjern relation" style="text-align: right;">
@@ -740,10 +740,9 @@
                                     </div>
                                 </div>
                             </div><!-- Risk Assessment tab end -->
-                            <th:block sec:authorize="@accessEvaluator.dbs()">
                             <div id="oversightTab" class="tab-pane fade" role="tabpanel" aria-labelledby="oversight-tab" th:replace="~{assets/fragments/oversight :: oversight(${asset}, ${oversights})}">
                                 Oversight
-                            </div><!-- Oversight tab end --></th:block>
+                            </div><!-- Oversight tab end -->
                             <th:block sec:authorize="@accessEvaluator.dpia()">
                             <div id="dpiaTab" class="tab-pane fade" role="tabpanel" aria-labelledby="dpia-tab" th:replace="~{assets/fragments/dpia :: dpia(${asset})}">
                                 Data Protection Impact Assessment

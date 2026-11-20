@@ -105,13 +105,13 @@
                             <i class="pli-check fs-5 me-2 nav-icons"></i> <span class="nav-label mininav-content ms-1">Opgavecenter</span>
                         </a>
                     </li>
-                    <li class="nav-item has-sub" sec:authorize="@accessEvaluator.configuration() || @accessEvaluator.incident()">
+                    <li class="nav-item has-sub" sec:authorize="@accessEvaluator.configuration() || (@accessEvaluator.incident() and hasRole('ROLE_read_all'))">
                         <a href="#" class="mininav-toggle nav-link collapsed"
                            th:classappend="${page == 'incidentlogs' || page == 'incidentquestions'} ? 'active' : ''">
                             <i class="pli-exclamation fs-5 me-2 nav-icons"></i> <span class="nav-label ms-1">Hændelser</span>
                         </a>
                         <ul class="mininav-content nav collapse">
-                            <li class="nav-item" sec:authorize="@accessEvaluator.incident()">
+                            <li class="nav-item" sec:authorize="@accessEvaluator.incident() and hasRole('ROLE_read_all')">
                                 <a th:href="@{/incidents/logs}" class="nav-link"
                                    th:classappend="${page} == 'incidentlogs' ? 'active' : ''">Hændelseslog</a>
                             </li>

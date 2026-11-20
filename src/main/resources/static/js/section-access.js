@@ -39,13 +39,32 @@ function canAccessUrl(url) {
     return section == null || userSections == null || userSections.has(section);
 }
 
-function sectionLink(url, labelHtml, attributes = '') {
-    if (canAccessUrl(url)) {
-        return `<a href="${url}" ${attributes}>${labelHtml}</a>`;
+// Escapes text before it is put into the HTML strings built below. Not named escapeHtml, as other scripts define that globally.
+function escapeForSectionLink(value) {
+    if (value == null) {
+        return '';
     }
-    return `<span class="text-muted" title="Du har ikke adgang til dette modul" aria-disabled="true">${labelHtml}</span>`;
+    return String(value)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
 }
 
-function gridSectionLink(url, labelHtml, attributes = '') {
-    return gridjs.html(sectionLink(url, labelHtml, attributes));
+/**
+ * Builds a link when the user has access to the module the url belongs to, otherwise a disabled label.
+ * `url` and `label` are plain text and are escaped here. `attributes` is trusted markup written by the caller
+ * (e.g. 'class="x"'), so never pass user data in it.
+ */
+function sectionLink(url, label, attributes = '') {
+    const safeLabel = escapeForSectionLink(label);
+    if (canAccessUrl(url)) {
+        return `<a href="${escapeForSectionLink(url)}" ${attributes}>${safeLabel}</a>`;
+    }
+    return `<span class="text-muted" title="Du har ikke adgang til dette modul" aria-disabled="true">${safeLabel}</span>`;
+}
+
+function gridSectionLink(url, label, attributes = '') {
+    return gridjs.html(sectionLink(url, label, attributes));
 }

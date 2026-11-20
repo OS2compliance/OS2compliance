@@ -315,6 +315,10 @@ export default function RegisterAssessmentService() {
         const maxOrganisation = document.getElementById('maxOrganisation');
         const maxRegistered = document.getElementById('maxRegistered');
         const maxSociety = document.getElementById('maxSociety');
+        if (!maxOrganisation || !maxRegistered || !maxSociety) {
+            // The consequence assessment is not on the page (the user has no access to the risk module)
+            return;
+        }
         const confidentialityRegistered = document.getElementById('confidentialityRegistered');
         const integrityRegistered = document.getElementById('integrityRegistered');
         const availabilityRegistered = document.getElementById('availabilityRegistered');

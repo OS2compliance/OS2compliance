@@ -302,7 +302,7 @@ function addRelations() {
             var cell1 = row.insertCell(0);
             var cell2 = row.insertCell(1);
             var cell3 = row.insertCell(2);
-            cell1.innerHTML = sectionLink('/' + item.typeForUrl + '/' + (item.standardIdentifier == null ? item.id : item.standardIdentifier), '<span>' + item.title + '</span>');
+            cell1.innerHTML = sectionLink('/' + item.typeForUrl + '/' + (item.standardIdentifier == null ? item.id : item.standardIdentifier), item.title);
             cell2.innerHTML = item.typeMessage;
             cell3.innerHTML = '<i class="pli-cross fs-5 me-2" onclick="customDeleteRelation(this)" data-relatableid="' + relatableId + '" data-relationid="' + item.id + '" data-relationtype="' + item.type + '"></i>';
         });

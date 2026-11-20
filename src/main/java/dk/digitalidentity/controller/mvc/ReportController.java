@@ -38,9 +38,14 @@ import dk.digitalidentity.report.riskimage.RiskImageView;
 import dk.digitalidentity.report.riskimage.dto.ThreatRow;
 import dk.digitalidentity.report.systemowneroverview.SystemOwnerOverviewView;
 import dk.digitalidentity.report.systemowneroverview.SystemOwnerOverviewService;
-import dk.digitalidentity.security.Roles;
 import dk.digitalidentity.security.SecurityUtil;
 import dk.digitalidentity.security.annotations.crud.RequireReadOwnerOnly;
+import dk.digitalidentity.security.annotations.sections.RequireTask;
+import dk.digitalidentity.security.annotations.sections.RequireStandard;
+import dk.digitalidentity.security.annotations.sections.RequireRisk;
+import dk.digitalidentity.security.annotations.sections.RequireDPIA;
+import dk.digitalidentity.security.annotations.sections.RequireIncident;
+import dk.digitalidentity.security.annotations.sections.RequireDashboard;
 import dk.digitalidentity.security.annotations.sections.RequireReport;
 import dk.digitalidentity.service.AssetService;
 import dk.digitalidentity.service.ChoiceService;
@@ -133,6 +138,8 @@ public class ReportController {
         return "reports/index";
     }
 
+	// Linked from the dashboard pages, so it belongs to that module and not to the report module the class requires
+	@RequireDashboard
 	@RequireReadOwnerOnly
 	@GetMapping("overview/systemowner")
 	public ModelAndView systemOwnerOverview(final HttpServletResponse response) {
@@ -170,6 +177,8 @@ public class ReportController {
 		return new ModelAndView(new SystemOwnerOverviewView(), model);
 	}
 
+	// Linked from the incident pages, so it belongs to that module and not to the report module the class requires
+	@RequireIncident
 	@RequireReadOwnerOnly
     @GetMapping("incidents")
     public String incidents(final Model model,
@@ -183,6 +192,8 @@ public class ReportController {
         return "reports/incidentReport";
     }
 
+	// Linked from the incident pages, so it belongs to that module and not to the report module the class requires
+	@RequireIncident
 	@RequireReadOwnerOnly
     @GetMapping("incidents/excel")
     public ModelAndView incidentsExcel(final HttpServletResponse response,
@@ -228,6 +239,8 @@ public class ReportController {
         return incidents;
     }
 
+	// Linked from the risk pages, so it belongs to that module and not to the report module the class requires
+	@RequireRisk
 	@RequireReadOwnerOnly
 	@GetMapping("/threat-assessment/{id}/excel")
 	public ModelAndView exportThreatAssessmentToExcel(final HttpServletResponse response, @PathVariable("id") final Long threatAssessmentId) {
@@ -334,6 +347,8 @@ public class ReportController {
         return "reports/tagReport";
     }
 
+	// Linked from the task pages, so it belongs to that module and not to the report module the class requires
+	@RequireTask
 	@RequireReadOwnerOnly
     @GetMapping("taskLog/{taskId}")
     public String taskLogReport(final Model model, @PathVariable("taskId") final Long taskId,
@@ -365,6 +380,8 @@ public class ReportController {
         return new ModelAndView(new YearWheelView(), model);
     }
 
+	// Linked from the standards pages, so it belongs to that module and not to the report module the class requires
+	@RequireStandard
 	@RequireReadOwnerOnly
     @GetMapping("sheet")
     public ModelAndView sheet(@RequestParam(name = "identifier", required = true) final String identifier, final HttpServletResponse response) {
@@ -390,6 +407,9 @@ public class ReportController {
         return new ModelAndView(view, model);
     }
 
+	// Linked from the standards and risk pages, so it belongs to that module and not to the report module the class requires
+	@RequireStandard
+	@RequireRisk
 	@RequireReadOwnerOnly
     @GetMapping("word")
     public @ResponseBody ResponseEntity<?> word(@RequestParam(name = "identifier") final String identifier,
@@ -420,13 +440,13 @@ public class ReportController {
         return new ResponseEntity<>(HttpStatus.NOT_FOUND);
     }
 
+	// Linked from the DPIA pages, so it belongs to that module and not to the report module the class requires
+	@RequireDPIA
 	@RequireReadOwnerOnly
     @GetMapping("dpia")
     public @ResponseBody ResponseEntity<StreamingResponseBody> dpiaReport(@RequestParam(name = "dpiaId") final Long dpiaId,
                                                                           @RequestParam(name = "type", required = false, defaultValue = "PDF") String type,
                                                                           final HttpServletResponse response) throws IOException {
-		// reports + DPIA are both required (section annotations are any-of)
-		SecurityUtil.requireSection(Roles.SECTION_DPIA);
         DPIA dpia = dpiaService.find(dpiaId);
 
 		final String filename = "konsekvensanalyse vedr " + sanitizeFileName(dpia.getName());
@@ -493,13 +513,13 @@ public class ReportController {
         return new ResponseEntity<>(HttpStatus.NOT_FOUND);
     }
 
+	// Linked from the DPIA pages, so it belongs to that module and not to the report module the class requires
+	@RequireDPIA
 	@RequireReadOwnerOnly
     @GetMapping("dpia/screening")
     public @ResponseBody ResponseEntity<StreamingResponseBody> dpiaScreeningReport(@RequestParam(name = "dpiaId") final Long dpiaId,
                                                                           @RequestParam(name = "type", required = false, defaultValue = "PDF") String type,
                                                                           final HttpServletResponse response) throws IOException {
-		// reports + DPIA are both required (section annotations are any-of)
-		SecurityUtil.requireSection(Roles.SECTION_DPIA);
         DPIA dpia = dpiaService.find(dpiaId);
         if (type.equals("PDF")) {
             byte[] byteData = assetService.getDPIAScreeningPdf(dpia);

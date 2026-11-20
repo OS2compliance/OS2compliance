@@ -90,7 +90,7 @@
                                         <tbody>
                                         <tr th:each="asset : ${assetRelationListDTOs}">
                                             <td>
-                                                <th:block th:replace="~{fragments/sectionLink :: link(${@accessEvaluator.asset()}, '/assets/' + ${asset?.assetId}, ${asset?.assetName})}"></th:block>
+                                                <th:block th:replace="~{fragments/sectionLink :: link(${@accessEvaluator.canOpen(T(dk.digitalidentity.model.entity.enums.RelationType).ASSET, asset?.assetId)}, '/assets/' + ${asset?.assetId}, ${asset?.assetName})}"></th:block>
                                             </td>
                                             <td>
                                                 <a th:text="${primaryFor.contains(asset.assetId()) ? 'Primær' : 'Underleverandør'}"></a>
@@ -144,7 +144,7 @@
                                             <tbody>
                                             <tr th:each="task : ${tasks}">
                                                 <td class="col-lg-10">
-                                                    <th:block th:replace="~{fragments/sectionLink :: link(${@accessEvaluator.task()}, '/tasks/' + ${task.id}, ${task.name})}"></th:block>
+                                                    <th:block th:replace="~{fragments/sectionLink :: link(${@accessEvaluator.canOpen(T(dk.digitalidentity.model.entity.enums.RelationType).TASK, task.id)}, '/tasks/' + ${task.id}, ${task.name})}"></th:block>
                                                 </td>
                                                 <td class="col-lg-2" title="Fjern relation" style="text-align: right;">
                                                     <i class="pli-cross fs-5 me-2" onclick="relationService.deleteRelation(this)" th:attr="data-relatableid=${supplier.id}, data-relationid=${task.id}, data-relationtype=${task.relationType}"></i>
