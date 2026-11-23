@@ -1,5 +1,6 @@
 package dk.digitalidentity.controller.mvc.statistic;
 
+import dk.digitalidentity.security.annotations.sections.RequireNoSection;
 import dk.digitalidentity.model.entity.Asset;
 import dk.digitalidentity.model.entity.DPIA;
 import dk.digitalidentity.model.entity.Incident;
@@ -32,6 +33,7 @@ import java.util.Set;
 // No section security annotation as this is accessible for many different sections
 @Slf4j
 @Controller
+@RequireNoSection
 @RequestMapping("statistic")
 @RequiredArgsConstructor
 public class StatisticController {

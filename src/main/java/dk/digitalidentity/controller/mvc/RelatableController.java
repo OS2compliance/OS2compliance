@@ -1,5 +1,6 @@
 package dk.digitalidentity.controller.mvc;
 
+import dk.digitalidentity.security.annotations.sections.RequireNoSection;
 import dk.digitalidentity.model.entity.Relatable;
 import dk.digitalidentity.model.entity.Relation;
 import dk.digitalidentity.model.entity.enums.RelationType;
@@ -30,6 +31,7 @@ import java.util.Map;
 @SuppressWarnings("ClassEscapesDefinedScope")
 @Slf4j
 @Controller
+@RequireNoSection
 @RequestMapping("relatables")
 @RequiredArgsConstructor
 public class RelatableController {

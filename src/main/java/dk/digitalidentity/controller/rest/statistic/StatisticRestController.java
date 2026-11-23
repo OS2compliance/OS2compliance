@@ -1,5 +1,6 @@
 package dk.digitalidentity.controller.rest.statistic;
 
+import dk.digitalidentity.security.annotations.sections.RequireNoSection;
 import dk.digitalidentity.model.entity.Asset;
 import dk.digitalidentity.model.entity.DPIA;
 import dk.digitalidentity.model.entity.Incident;
@@ -29,6 +30,7 @@ import java.util.NoSuchElementException;
 
 @Slf4j
 @RestController
+@RequireNoSection
 @RequestMapping("rest/statistic")
 @RequiredArgsConstructor
 public class StatisticRestController {

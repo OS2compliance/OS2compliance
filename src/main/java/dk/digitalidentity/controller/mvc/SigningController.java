@@ -1,5 +1,6 @@
 package dk.digitalidentity.controller.mvc;
 
+import dk.digitalidentity.security.annotations.sections.RequireNoSection;
 import com.itextpdf.kernel.geom.Rectangle;
 import com.itextpdf.kernel.pdf.PdfReader;
 import com.itextpdf.kernel.pdf.StampingProperties;
@@ -62,6 +63,7 @@ import java.util.Objects;
 @RequireAuthenticated
 @Slf4j
 @Controller
+@RequireNoSection
 @RequestMapping("sign")
 @RequiredArgsConstructor
 public class SigningController {

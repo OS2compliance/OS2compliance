@@ -1,5 +1,6 @@
 package dk.digitalidentity.controller.rest.Admin;
 
+import dk.digitalidentity.security.annotations.sections.RequireNoSection;
 import dk.digitalidentity.dao.UserDao;
 import dk.digitalidentity.mapping.UserMapper;
 import dk.digitalidentity.model.dto.PageDTO;
@@ -32,6 +33,7 @@ import java.util.List;
 
 @Slf4j
 @RestController
+@RequireNoSection
 @RequestMapping("rest/users")
 @RequireAuthenticated
 @RequiredArgsConstructor

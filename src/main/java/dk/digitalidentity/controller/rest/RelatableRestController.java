@@ -1,5 +1,6 @@
 package dk.digitalidentity.controller.rest;
 
+import dk.digitalidentity.security.annotations.sections.RequireNoSection;
 import dk.digitalidentity.security.SecurityUtil;
 
 import dk.digitalidentity.dao.RelatableDao;
@@ -54,6 +55,7 @@ import java.util.Set;
 @SuppressWarnings("ClassEscapesDefinedScope")
 @Slf4j
 @RestController
+@RequireNoSection
 @RequestMapping("rest/relatable")
 @RequireAuthenticated
 @RequiredArgsConstructor
