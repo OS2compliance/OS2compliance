@@ -17,7 +17,7 @@
                 </tr>
                 <tr th:classappend="'sectionRow' + ${section.id}" style="border: 0.5px solid #E8E8E8;">
                     <td style="padding: 30px;">
-                        <p th:utext="${section.explainer}"></p>
+                        <p th:utext="${@htmlSanitizer.clean(section.explainer)}"></p>
                         <table class="table" style="table-layout: fixed; width: 100%;">
                             <thead>
                                 <tr>
@@ -56,7 +56,7 @@
                             </th:block>
                             <tr th:each="question : ${section.questions}">
                                 <td th:text="${question.question}"></td>
-                                <td th:utext="${question.instructions}">
+                                <td th:utext="${@htmlSanitizer.clean(question.instructions)}">
                                 </td>
                                 <td>
 <!--                                    <div th:if="${question.templateAnswer != null} AND ${question.templateAnswer != ''}" th:utext="${question.templateAnswer}"></div>-->

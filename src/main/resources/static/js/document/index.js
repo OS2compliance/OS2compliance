@@ -87,7 +87,7 @@ function initGrid() {
                 },
                 formatter: (cell, row) => {
                     const url = viewUrl + row.cells[0]['data'];
-                    return gridjs.html(`<a href="${url}">${cell}</a>`);
+                    return gridjs.html(`<a href="${url}">${escapeHtml(cell)}</a>`);
                 }
             },
             {

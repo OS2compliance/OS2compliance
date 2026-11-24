@@ -16,7 +16,7 @@ class ChoiceService {
             return;
         }
         // Otherwise add it as a new option and select it
-        choices.setChoices([{ value, label, selected: true }], 'value', 'label', false);
+        choices.setChoices([{ value, label: choiceLabel(label), selected: true }], 'value', 'label', false);
     }
 
     /**
@@ -179,7 +179,7 @@ class ChoiceService {
                 throw new Error(`Kunne ikke hente valgmuligheder (${response.status})`);
             }
             const data = await response.json();
-            choices.setChoices(data.content.map(toChoice), 'value', 'label', true);
+            choices.setChoices(data.content.map(toChoice).map(choice => ({ ...choice, label: choiceLabel(choice.label) })), 'value', 'label', true);
         } catch (error) {
             toastService.error(error);
         }

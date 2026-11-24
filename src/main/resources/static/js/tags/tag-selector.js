@@ -23,7 +23,7 @@ function updateTags (choices, search) {
                 choices.setChoices(data.content.map(reg => {
                     return {
                         id: reg.id + "",
-                        name: reg.value
+                        name: choiceLabel(reg.value)
                     }
                 }), 'id', 'name', true);
             }))

@@ -71,7 +71,7 @@
                         <div id="editDescId" class="editor-container d-flex flex-column" style="display: none !important">
                             <textarea name="description" id="description-editor" class="p-2" th:text="${supplier.description}"></textarea>
                         </div>
-                        <div id="readDescId" style="display: block" th:utext="${supplier.description}"></div>
+                        <div id="readDescId" style="display: block" th:utext="${@htmlSanitizer.clean(supplier.description)}"></div>
                     </div>
                 </div>
             </form>

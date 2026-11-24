@@ -182,18 +182,6 @@ async function showAuditHistory(entityType, entityId, revision) {
     }
 }
 
-function escapeHtml(value) {
-    if (value == null) {
-        return '';
-    }
-    return String(value)
-        .replaceAll('&', '&amp;')
-        .replaceAll('<', '&lt;')
-        .replaceAll('>', '&gt;')
-        .replaceAll('"', '&quot;')
-        .replaceAll("'", '&#39;');
-}
-
 function renderHistoryModal(diffs) {
     if (!diffs || diffs.length === 0) {
         historyModalBody.innerHTML = '<p>Ingen tidligere ændringer fundet.</p>';

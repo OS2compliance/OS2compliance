@@ -72,7 +72,7 @@ function initGrid() {
                     const id = row.cells[0]['data'];
                     const name = row.cells[1]['data'];
                     const editButton = `<button type="button" class="btn btn-icon btn-outline-light btn-xs me-1 btn-precaution-edit" data-id="${id}"><i class="pli-pencil fs-5"></i></button>`;
-                    const deleteButton = `<button type="button" class="btn btn-icon btn-outline-light btn-xs me-1 btn-precaution-delete" data-id="${id}" data-name="${name}"><i class="pli-trash fs-5"></i></button>`;
+                    const deleteButton = `<button type="button" class="btn btn-icon btn-outline-light btn-xs me-1 btn-precaution-delete" data-id="${id}" data-name="${escapeHtml(name)}"><i class="pli-trash fs-5"></i></button>`;
                     return gridjs.html(editButton + deleteButton);
                 }
             }

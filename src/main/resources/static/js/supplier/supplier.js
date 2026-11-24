@@ -88,9 +88,9 @@ function initGrid() {
                     const url = viewUrl + row.cells[0]['data'];
                     const uuid = row.cells[6]['data'];
                     if (uuid) {
-                        return gridjs.html(`<a href="${url}">${cell}</a> <img src="/img/kitos_icon.svg" alt="OS2kitos Logo" width="40">`);
+                        return gridjs.html(`<a href="${url}">${escapeHtml(cell)}</a> <img src="/img/kitos_icon.svg" alt="OS2kitos Logo" width="40">`);
                     }
-                    return gridjs.html(`<a href="${url}">${cell}</a>`);
+                    return gridjs.html(`<a href="${url}">${escapeHtml(cell)}</a>`);
                 },
                 width: '40%'
             },
