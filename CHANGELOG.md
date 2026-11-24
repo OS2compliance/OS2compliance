@@ -11,6 +11,7 @@ and this project adheres to adher to [Semantic Versioning](http://semver.org/).
 - (https://os2web.atlassian.net/browse/COMPLY-131) API'et kan nu læse og skrive fortegnelser (inkl. databehandling og konsekvensvurdering), risikovurderinger (inkl. trusler), konsekvensanalyser (DPIA), hændelser og opgaver. Et ER-diagram over datamodellen findes under den nye menu "Udvikler" sammen med API-dokumentationen
 - (https://os2web.atlassian.net/browse/COMPLY-360) (Opgaver/Aktiver) Links på opgaver og kontroller og produktlinks på aktiver kan nu få et navn. Navnet vises som linktekst med den fulde adresse ved mouseover, og links uden navn vises som før
 - (https://os2web.atlassian.net/browse/COMPLY-466) API'et kan nu også håndtere kontaktpersoner, foranstaltninger, relationer, standarder med grupper og afsnit, trusselskataloger, tags, valglister, mailskabeloner og DPIA-skabelonen. Opgaver og kontroller kan udføres, foranstaltninger knyttes til trusler, risikovurderinger fravælges, TIA på aktiver accepteres og ansvar overdrages fra én bruger til en anden
+- (https://os2web.atlassian.net/browse/COMPLY-480) (Risikovurderinger) Ny risikomodel "4x4 Ringsted" kan vælges under indstillinger. Matricen har fire farvetrin fra grøn til rød, fordelt efter risikoscoren
 
 ### Changed
 - (Ad-hoc) (Drift) Containeren kører nu som bruger 1000 med read-only filsystem og uden capabilities. Selvhostede installationer skal sikre, at monterede filer kan læses af uid 1000, og at /tmp er skrivbar
@@ -30,6 +31,7 @@ and this project adheres to adher to [Semantic Versioning](http://semver.org/).
 - (gitlab #117) (Administration) "Overfør ansvar" under Inaktive ansvarlige tog ikke tilsynsansvarlig på aktiver med, og en bruger der kun var tilsynsansvarlig, blev ikke vist som ansvarlig. Tilsynsansvar vises nu som en gruppe for sig i dialogen og kan overdrages, også via API'et
 - (Ad-hoc) (Generelt) Detaljesider med relaterede poster, fx et aktiv med opgaver, blev afbrudt midt i visningen. Siderne vises nu helt igen
 - (Ad-hoc) (Generelt) Navne, titler og formateret tekst gemt af én bruger kunne i visse lister, dropdowns og beskrivelser blive fortolket som HTML hos andre brugere. Navne og titler vises nu altid som tekst, og formateret tekst begrænses til almindelig formatering, links og billeder
+- (Ad-hoc) (Fortegnelse) Tags kunne stå flere gange i listevisningen og Excel-udtrækket, når en behandlingsaktivitet havde flere ansvarlige, afdelinger eller forvaltninger. Hvert tag vises nu én gang, som på aktivlisten
 
 
 ## [2.9.1] - 2026-11-10
