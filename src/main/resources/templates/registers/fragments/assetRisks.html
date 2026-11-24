@@ -16,7 +16,7 @@
                 <tbody>
                 <tr th:each="assetThreatAssessment : ${assetThreatAssessments}" th:with="threatAssessment = ${assetThreatAssessment.threatAssessment}">
                     <td>
-                        <th:block th:replace="~{fragments/sectionLink :: link(${@accessEvaluator.canOpen(T(dk.digitalidentity.model.entity.enums.RelationType).THREAT_ASSESSMENT, threatAssessment.id)}, '/risks/' + ${threatAssessment.id}, ${threatAssessment.name})}"></th:block>
+                        <th:block th:replace="~{fragments/sectionLink :: link(${@accessEvaluator.canOpen('THREAT_ASSESSMENT', threatAssessment.id)}, '/risks/' + ${threatAssessment.id}, ${threatAssessment.name})}"></th:block>
                     </td>
                     <td th:text="${#temporals.format(assetThreatAssessment.date, 'dd-MM-yyyy')}"></td>
                     <td th:unless="${threatAssessment.assessment == null}">
