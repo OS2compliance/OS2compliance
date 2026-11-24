@@ -1,5 +1,5 @@
 <th:block th:fragment="tasksfragment">
-    <div class="card shadow-none col-md-12">
+    <div class="card shadow-none col-md-12" sec:authorize="@accessEvaluator.task()">
         <div class="card-header toolbar">
             <h5 class="toolbar-start m-0" th:unless="${customTitle}">Tilknyttede opgaver</h5>
             <h5 class="toolbar-start m-0" th:if="${customTitle}" th:text="${customTitle}"></h5>
@@ -19,9 +19,7 @@
                 <tbody>
                 <tr th:each="task : ${tasks}">
                     <td class="col-lg-3">
-                        <a th:href="'/tasks/' + ${task.id}">
-                            <span th:text="${task.name}"></span>
-                        </a>
+                        <th:block th:replace="~{fragments/sectionLink :: link(${@accessEvaluator.canOpen(T(dk.digitalidentity.model.entity.enums.RelationType).TASK, task.id)}, '/tasks/' + ${task.id}, ${task.name})}"></th:block>
                     </td>
                     <td th:text="${task.taskType.getMessage()}" class="col-lg-2"></td>
                     <td th:text="${task.responsibleUser}" class="col-lg-3"></td>

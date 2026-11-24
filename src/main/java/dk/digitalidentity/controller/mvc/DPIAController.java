@@ -1,5 +1,6 @@
 package dk.digitalidentity.controller.mvc;
 
+import dk.digitalidentity.security.annotations.sections.RequireDPIA;
 import dk.digitalidentity.Constants;
 import dk.digitalidentity.dao.ChoiceDPIADao;
 import dk.digitalidentity.model.dto.DataProtectionImpactScreeningAnswerDTO;
@@ -27,7 +28,6 @@ import dk.digitalidentity.security.SecurityUtil;
 import dk.digitalidentity.security.annotations.crud.RequireCreateAll;
 import dk.digitalidentity.security.annotations.crud.RequireReadOwnerOnly;
 import dk.digitalidentity.security.annotations.crud.RequireUpdateOwnerOnly;
-import dk.digitalidentity.security.annotations.sections.RequireConfiguration;
 import dk.digitalidentity.service.AssetService;
 import dk.digitalidentity.service.ChoiceService;
 import dk.digitalidentity.service.DPIAService;
@@ -63,7 +63,7 @@ import java.util.stream.Collectors;
 @Slf4j
 @Controller
 @RequestMapping("dpia")
-@RequireConfiguration
+@RequireDPIA
 @RequiredArgsConstructor
 public class DPIAController {
     private final DPIAService dpiaService;
@@ -91,6 +91,10 @@ public class DPIAController {
     public String dpiaDetails(final Model model, @PathVariable Long id) {
 
         DPIA dpia = dpiaService.find(id);
+		// Users without read-all may only open what they are responsible for (same rule as the list)
+		if (!SecurityUtil.isOperationAllowed(Roles.READ_ALL) && !dpiaService.isResponsibleFor(dpia)) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
         List<Asset> assets = dpia.getAssets();
 
         //

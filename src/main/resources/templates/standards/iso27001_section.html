@@ -42,7 +42,7 @@
             <td>
                 <div th:id="${'documentsShow' + section.id}">
                     <div th:each="doc : ${standardSectionDto.relatedDocuments}">
-                        <a th:href="@{/documents/__${doc.id}__}" th:text="${doc.name}"></a>
+                        <th:block th:replace="~{fragments/sectionLink :: link(${@accessEvaluator.canOpen(T(dk.digitalidentity.model.entity.enums.RelationType).DOCUMENT, doc.id)}, @{/documents/__${doc.id}__}, ${doc.name})}"></th:block>
                     </div>
                 </div>
                 <div th:id="${'documentsEdit' + section.id}" style="display: none">

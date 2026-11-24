@@ -1556,6 +1556,9 @@ public class ThreatAssessmentService implements TagableService<ThreatAssessment>
 		if (SecurityUtil.isOperationAllowed(Roles.CREATE_ALL)) {
 			return;
 		}
+		if (!SecurityUtil.canCreateAnalysis()) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
 		if (type != ThreatAssessmentType.ASSET || selectedAssets == null || selectedAssets.isEmpty()) {
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
 		}

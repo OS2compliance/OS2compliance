@@ -2,6 +2,8 @@ package dk.digitalidentity.controller.rest;
 
 import dk.digitalidentity.model.entity.ChoiceMeasure;
 import dk.digitalidentity.model.entity.ChoiceMeasureCategory;
+import dk.digitalidentity.security.annotations.crud.RequireDeleteOwnerOnly;
+import dk.digitalidentity.security.annotations.crud.RequireUpdateOwnerOnly;
 import dk.digitalidentity.security.annotations.sections.RequireConfiguration;
 import dk.digitalidentity.service.ChoiceMeasureCategoryService;
 import dk.digitalidentity.service.ChoiceMeasuresService;
@@ -30,6 +32,7 @@ public class MeasuresSchemaRestController {
 	private final ChoiceMeasuresService measuresService;
 
 	// Category endpoints
+	@RequireUpdateOwnerOnly
 	@PostMapping("category/{id}/up")
 	@Transactional
 	public void categorySortUp(@PathVariable final Long id) {
@@ -47,6 +50,7 @@ public class MeasuresSchemaRestController {
 		}
 	}
 
+	@RequireUpdateOwnerOnly
 	@PostMapping("category/{id}/down")
 	@Transactional
 	public void categorySortDown(@PathVariable final Long id) {
@@ -64,6 +68,7 @@ public class MeasuresSchemaRestController {
 		}
 	}
 
+	@RequireDeleteOwnerOnly
 	@DeleteMapping("category/{id}/delete")
 	@Transactional
 	public void categoryDelete(@PathVariable final Long id) {
@@ -73,6 +78,7 @@ public class MeasuresSchemaRestController {
 	}
 
 	// Measure endpoints
+	@RequireUpdateOwnerOnly
 	@PostMapping("measure/{id}/up")
 	@Transactional
 	public void measureSortUp(@PathVariable final Long id) {
@@ -91,6 +97,7 @@ public class MeasuresSchemaRestController {
 		}
 	}
 
+	@RequireUpdateOwnerOnly
 	@PostMapping("measure/{id}/down")
 	@Transactional
 	public void measureSortDown(@PathVariable final Long id) {
@@ -109,6 +116,7 @@ public class MeasuresSchemaRestController {
 		}
 	}
 
+	@RequireDeleteOwnerOnly
 	@DeleteMapping("measure/{id}/delete")
 	@Transactional
 	public void measureDelete(@PathVariable final Long id) {

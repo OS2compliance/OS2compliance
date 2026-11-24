@@ -234,6 +234,9 @@ public class RiskController {
 	@RequireCreateOwnerOnly
     @GetMapping("{id}/copy")
     public String riskCopyDialog(final Model model, @PathVariable("id") final long id) {
+		if (!SecurityUtil.canCreateAnalysis()) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
         final ThreatAssessment threatAssessment = threatAssessmentService.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         final List<Relation> registerRelations = relationService.findRelatedToWithType(threatAssessment, RelationType.REGISTER);
         final List<Relation> assetRelations = relationService.findRelatedToWithType(threatAssessment, RelationType.ASSET);
@@ -252,6 +255,9 @@ public class RiskController {
                               @RequestParam(name = "selectedRegister", required = false) final Long selectedRegister,
                               @RequestParam(name = "presentAtMeeting", required = false) final Set<String> presentUserUuids,
                               @RequestParam(name = "selectedAsset", required = false) final Set<Long> selectedAsset) {
+		if (!SecurityUtil.canCreateAnalysis()) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
         if (assessment.getThreatAssessmentType().equals(ThreatAssessmentType.ASSET) && (selectedAsset == null || selectedAsset.isEmpty())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Der skal vælges et aktiv.");
         }

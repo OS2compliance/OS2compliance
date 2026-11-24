@@ -1,5 +1,6 @@
 package dk.digitalidentity.controller.rest.statistic;
 
+import dk.digitalidentity.security.annotations.sections.RequireNoSection;
 import dk.digitalidentity.model.entity.Asset;
 import dk.digitalidentity.model.entity.DPIA;
 import dk.digitalidentity.model.entity.Incident;
@@ -12,6 +13,7 @@ import dk.digitalidentity.statistic.interfaces.StatisticEnabled;
 import dk.digitalidentity.statistic.StatisticService;
 import dk.digitalidentity.statistic.model.ChartConfiguration.ChartConfiguration;
 import dk.digitalidentity.statistic.model.ChartConfiguration.ChartConfigurationService;
+import dk.digitalidentity.statistic.StatisticSectionAccess;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -28,6 +30,7 @@ import java.util.NoSuchElementException;
 
 @Slf4j
 @RestController
+@RequireNoSection
 @RequestMapping("rest/statistic")
 @RequiredArgsConstructor
 public class StatisticRestController {
@@ -56,6 +59,9 @@ public class StatisticRestController {
 		// find the relevant chart config
 		ChartConfiguration chartConfig = chartConfigurationService.findById(chartId)
 				.orElseThrow();
+
+		// the chart exposes data for the entity type, so the user must have that module
+		StatisticSectionAccess.ensureSectionFor(chartConfig.getEntityName());
 
 		// find the relevant class
 		Class<? extends StatisticEnabled> entityClass = entityMap.get(chartConfig.getEntityName().toLowerCase());

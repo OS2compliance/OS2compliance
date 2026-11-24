@@ -13,9 +13,9 @@ import dk.digitalidentity.model.entity.User;
 import dk.digitalidentity.model.entity.enums.StandardSectionStatus;
 import dk.digitalidentity.security.SecurityUtil;
 import dk.digitalidentity.security.annotations.crud.RequireCreateOwnerOnly;
-import dk.digitalidentity.security.annotations.crud.RequireDeleteOwnerOnly;
-import dk.digitalidentity.security.annotations.crud.RequireUpdateAll;
+import dk.digitalidentity.security.annotations.crud.RequireUpdateAllOrUser;
 import dk.digitalidentity.security.annotations.sections.RequireStandard;
+import dk.digitalidentity.security.annotations.crud.RequireDeleteAllOrUser;
 import dk.digitalidentity.service.RelationService;
 import dk.digitalidentity.service.StandardStructureService;
 import jakarta.transaction.Transactional;
@@ -53,7 +53,7 @@ public class StandardRestController {
 	private static final int MAX_REORDER_SECTIONS = 1000;
 
 	record SetFieldDTO(@NotNull SetFieldStandardType setFieldType, @NotNull String value) {}
-	@RequireUpdateAll
+	@RequireUpdateAllOrUser
     @PostMapping("{templateIdentifier}/supporting/standardsection/{id}")
     public ResponseEntity<HttpStatus> setField(@PathVariable final String templateIdentifier, @PathVariable final long id, @Valid @RequestBody final SetFieldDTO dto) {
         final StandardSection standardSection = standardSectionDao.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
@@ -98,7 +98,7 @@ public class StandardRestController {
         return new ResponseEntity<>(HttpStatus.OK);
     }
 
-	@RequireDeleteOwnerOnly
+	@RequireDeleteAllOrUser
 	@Transactional
 	@PostMapping("/section/delete/{identifier}")
 	public ResponseEntity<?> deleteSection(@PathVariable(name = "identifier") final String identifier) {
@@ -107,7 +107,7 @@ public class StandardRestController {
 		return new ResponseEntity<>(HttpStatus.OK);
 	}
 
-	@RequireUpdateAll
+	@RequireUpdateAllOrUser
 	@Transactional
 	@PostMapping("{templateIdentifier}/section/reorder")
 	public ResponseEntity<?> reorderSections(@PathVariable(name = "templateIdentifier") final String templateIdentifier,
@@ -139,6 +139,7 @@ public class StandardRestController {
 	}
 
 	@Transactional
+	@RequireDeleteAllOrUser
 	@PostMapping("/header/delete/{identifier}")
 	public ResponseEntity<HttpStatus> deleteHeader(@PathVariable(name = "identifier") final String identifier) {
 		StandardTemplateSection section = standardTemplateSectionDao.findById(identifier).orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST));
@@ -147,6 +148,7 @@ public class StandardRestController {
 	}
 
 	@Transactional
+	@RequireDeleteAllOrUser
 	@PostMapping("/delete/{id}")
 	public ResponseEntity<HttpStatus> deleteStandard(@PathVariable(name = "id") final String id) {
 		StandardTemplate template = standardTemplateDao.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST));

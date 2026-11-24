@@ -1,5 +1,6 @@
 package dk.digitalidentity.controller.rest;
 
+import dk.digitalidentity.security.annotations.sections.RequireConfiguration;
 import dk.digitalidentity.dao.grid.AssetGridDao;
 import dk.digitalidentity.event.AssetDPIAKitosEvent;
 import dk.digitalidentity.exception.DpiaTemplateException;
@@ -30,7 +31,6 @@ import dk.digitalidentity.security.annotations.crud.RequireCreateAll;
 import dk.digitalidentity.security.annotations.crud.RequireDeleteAll;
 import dk.digitalidentity.security.annotations.crud.RequireDeleteOwnerOnly;
 import dk.digitalidentity.security.annotations.crud.RequireReadOwnerOnly;
-import dk.digitalidentity.security.annotations.crud.RequireUpdateAll;
 import dk.digitalidentity.security.annotations.crud.RequireUpdateOwnerOnly;
 import dk.digitalidentity.security.annotations.sections.RequireAsset;
 import dk.digitalidentity.service.AssetOversightService;
@@ -195,6 +195,8 @@ public class AssetsRestController {
     @PutMapping("{id}/dpiascreening/setfield")
     public void setDpiaScreeningField(@PathVariable("id") final Long id, @RequestParam("name") final String fieldName,
                                       @RequestParam(value = "value", required = false) final String value) {
+		// assets (class level) + DPIA are both required
+		SecurityUtil.requireSection(Roles.SECTION_DPIA);
         canSetFieldDPIAScreeningGuard(fieldName);
 		DPIA dpia = dPIAService.find(id);
 
@@ -239,7 +241,8 @@ public class AssetsRestController {
     }
 
     public record DPIASetFieldDTO(long id, String fieldName, String value) {}
-    @RequireUpdateAll
+    @RequireUpdateOwnerOnly
+    @RequireConfiguration
     @PutMapping("dpia/schema/section/setfield")
 	@Transactional
 	public void setDPIASectionField(@RequestBody final DPIASetFieldDTO dto) {
@@ -252,7 +255,8 @@ public class AssetsRestController {
 		}
 	}
 
-    @RequireUpdateAll
+    @RequireUpdateOwnerOnly
+    @RequireConfiguration
     @PostMapping("dpia/schema/section/{id}/up")
 	@Transactional
 	public ResponseEntity<HttpStatus> reorderUp(@PathVariable("id") final long id) {
@@ -260,7 +264,8 @@ public class AssetsRestController {
 		return new ResponseEntity<>(HttpStatus.OK);
 	}
 
-	@RequireUpdateAll
+	@RequireUpdateOwnerOnly
+    @RequireConfiguration
     @PostMapping("dpia/schema/section/{id}/down")
 	@Transactional
 	public ResponseEntity<HttpStatus> reorderDown(@PathVariable("id") final long id) {
@@ -268,7 +273,8 @@ public class AssetsRestController {
 		return new ResponseEntity<>(HttpStatus.OK);
 	}
 
-	@RequireUpdateAll
+	@RequireUpdateOwnerOnly
+    @RequireConfiguration
     @PostMapping("dpia/schema/question/{id}/up")
 	@Transactional
 	public ResponseEntity<HttpStatus> reorderQuestionUp(@PathVariable("id") final long id) {
@@ -276,7 +282,8 @@ public class AssetsRestController {
 		return new ResponseEntity<>(HttpStatus.OK);
 	}
 
-	@RequireUpdateAll
+	@RequireUpdateOwnerOnly
+    @RequireConfiguration
     @PostMapping("dpia/schema/question/{id}/down")
 	@Transactional
 	public ResponseEntity<HttpStatus> reorderQuestionDown(@PathVariable("id") final long id) {
@@ -284,7 +291,8 @@ public class AssetsRestController {
 		return new ResponseEntity<>(HttpStatus.OK);
 	}
 
-    @RequireDeleteAll
+    @RequireDeleteOwnerOnly
+    @RequireConfiguration
     @DeleteMapping("dpia/schema/question/{id}/delete")
 	@Transactional
 	public ResponseEntity<HttpStatus> deleteQuestion(@PathVariable("id") final long id) {
@@ -323,6 +331,8 @@ public class AssetsRestController {
 	@RequireCreateAll
 	@PostMapping("{assetId}/dpia/kitos")
 	public ResponseEntity<HttpStatus> syncDPIAToKitos(@PathVariable("assetId") final long assetId, HttpServletRequest request) {
+		// assets (class level) + DPIA are both required
+		SecurityUtil.requireSection(Roles.SECTION_DPIA);
 		final Asset asset = assetService.get(assetId)
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 

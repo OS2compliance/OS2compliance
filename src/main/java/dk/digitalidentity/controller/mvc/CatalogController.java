@@ -2,9 +2,9 @@ package dk.digitalidentity.controller.mvc;
 
 import dk.digitalidentity.model.entity.ThreatCatalog;
 import dk.digitalidentity.model.entity.ThreatCatalogThreat;
-import dk.digitalidentity.security.annotations.crud.RequireCreateAll;
-import dk.digitalidentity.security.annotations.crud.RequireReadAll;
-import dk.digitalidentity.security.annotations.crud.RequireUpdateAll;
+import dk.digitalidentity.security.annotations.crud.RequireUpdateOwnerOnly;
+import dk.digitalidentity.security.annotations.crud.RequireCreateOwnerOnly;
+import dk.digitalidentity.security.annotations.crud.RequireReadOwnerOnly;
 import dk.digitalidentity.security.annotations.sections.RequireConfiguration;
 import dk.digitalidentity.service.CatalogService;
 import lombok.RequiredArgsConstructor;
@@ -32,13 +32,13 @@ import java.util.Optional;
 public class CatalogController {
     private final CatalogService threatCatalogService;
 
-	@RequireReadAll
+	@RequireReadOwnerOnly
     @GetMapping
     public String riskList() {
         return "catalogs/index";
     }
 
-	@RequireReadAll
+	@RequireReadOwnerOnly
     @GetMapping("{identifier}")
     public String view(final Model model, @PathVariable final String identifier) {
         final ThreatCatalog threatCatalog = threatCatalogService.get(identifier)
@@ -47,7 +47,7 @@ public class CatalogController {
         return "catalogs/view";
     }
 
-	@RequireReadAll
+	@RequireReadOwnerOnly
     @GetMapping("threatForm")
     public String threatForm(final Model model, @RequestParam(name = "catalogIdentifier") final String catalogIdentifier, @RequestParam(name = "identifier", required = false) final String identifier) {
         final ThreatCatalog catalog = threatCatalogService.get(catalogIdentifier)
@@ -69,7 +69,7 @@ public class CatalogController {
         return "catalogs/threatForm";
     }
 
-	@RequireUpdateAll
+	@RequireUpdateOwnerOnly
     @Transactional
     @PostMapping("threatForm")
 	public String threatFormPost(@RequestParam(name = "catalogIdentifier") final String catalogIdentifier, @ModelAttribute final ThreatCatalogThreat threat) {
@@ -86,7 +86,7 @@ public class CatalogController {
 		return "redirect:/catalogs/" + catalogIdentifier;
 	}
 
-	@RequireReadAll
+	@RequireReadOwnerOnly
     @GetMapping("form")
     public String form(final Model model, @RequestParam(name = "id", required = false) final String id) {
         model.addAttribute("action", "catalogs/form");
@@ -104,7 +104,7 @@ public class CatalogController {
         return "catalogs/form";
     }
 
-	@RequireCreateAll
+	@RequireCreateOwnerOnly
     @GetMapping("copy")
     public String copyForm(final Model model, @RequestParam(name = "id") final String id) {
         final ThreatCatalog catalog = threatCatalogService.get(id)
@@ -116,7 +116,7 @@ public class CatalogController {
         return "catalogs/form";
     }
 
-	@RequireCreateAll
+	@RequireCreateOwnerOnly
     @Transactional
     @PostMapping("form")
 	public String formPost(@ModelAttribute final ThreatCatalog catalog) {
@@ -130,7 +130,7 @@ public class CatalogController {
 		return "redirect:/catalogs";
 	}
 
-	@RequireUpdateAll
+	@RequireUpdateOwnerOnly
     @Transactional
     @PostMapping("copy")
     public String copyPost(@ModelAttribute final ThreatCatalog catalog) {

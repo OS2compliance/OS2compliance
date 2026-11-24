@@ -1,5 +1,5 @@
 <th:block th:fragment="risksfragment">
-    <div class="card shadow-none col-lg-12 mb-3">
+    <div class="card shadow-none col-lg-12 mb-3" sec:authorize="@accessEvaluator.risk()">
         <div class="card-header toolbar">
             <h5 class="toolbar-start m-0">Tilknyttede risikovurderinger</h5>
         </div>
@@ -15,9 +15,7 @@
                 <tbody>
                 <tr th:each="threatAssessment : ${threatAssessments}">
                     <td class="col-lg-8">
-                        <a th:href="'/risks/' + ${threatAssessment.id}">
-                            <span th:text="${threatAssessment.name}"></span>
-                        </a>
+                        <th:block th:replace="~{fragments/sectionLink :: link(${@accessEvaluator.canOpen(T(dk.digitalidentity.model.entity.enums.RelationType).THREAT_ASSESSMENT, threatAssessment.id)}, '/risks/' + ${threatAssessment.id}, ${threatAssessment.name})}"></th:block>
                     </td>
                     <td th:text="${#temporals.format(threatAssessment.createdAt, 'dd-MM-yyyy')}" class="col-lg-2" />
                     <td th:unless="${threatAssessment.assessment == null}" class="col-lg-2">

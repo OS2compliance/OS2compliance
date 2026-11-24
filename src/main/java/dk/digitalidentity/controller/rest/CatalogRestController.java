@@ -12,9 +12,9 @@ import dk.digitalidentity.model.dto.excel.ExportMetadataDTO;
 import dk.digitalidentity.model.entity.ThreatCatalog;
 import dk.digitalidentity.model.entity.ThreatCatalogThreat;
 import dk.digitalidentity.model.entity.grid.ThreatCatalogGrid;
-import dk.digitalidentity.security.annotations.crud.RequireDeleteAll;
-import dk.digitalidentity.security.annotations.crud.RequireReadAll;
-import dk.digitalidentity.security.annotations.crud.RequireUpdateAll;
+import dk.digitalidentity.security.annotations.crud.RequireDeleteOwnerOnly;
+import dk.digitalidentity.security.annotations.crud.RequireUpdateOwnerOnly;
+import dk.digitalidentity.security.annotations.crud.RequireReadOwnerOnly;
 import dk.digitalidentity.security.annotations.sections.RequireConfiguration;
 import dk.digitalidentity.service.CatalogService;
 import dk.digitalidentity.service.ExcelExportHelperService;
@@ -53,7 +53,7 @@ public class CatalogRestController {
 
 	record CatalogGridDTO(String identifier, String name, int threatCount, boolean hidden, boolean inUse) {}
 
-	@RequireReadAll
+	@RequireReadOwnerOnly
     @PostMapping("list")
     public PageDTO<CatalogGridDTO> list(
             @RequestParam(value = "page", defaultValue = "0") final int page,
@@ -69,7 +69,7 @@ public class CatalogRestController {
         return new PageDTO<>(catalogs.getTotalElements(), content);
     }
 
-	@RequireDeleteAll
+	@RequireDeleteOwnerOnly
     @Transactional
     @DeleteMapping(value = "{catalogIdentifier}", consumes = "application/json", produces = "application/json")
     public ResponseEntity<?> delete(@PathVariable("catalogIdentifier") final String catalogIdentifier) {
@@ -79,7 +79,7 @@ public class CatalogRestController {
         return new ResponseEntity<>(HttpStatus.NO_CONTENT);
     }
 
-	@RequireReadAll
+	@RequireReadOwnerOnly
     @Transactional
     @GetMapping(value = "{catalogIdentifier}", produces = "application/json")
     public List<ThreatCatalogThreatDTO> list(@PathVariable("catalogIdentifier") final String catalogIdentifier) {
@@ -94,7 +94,7 @@ public class CatalogRestController {
             .collect(Collectors.toList());
     }
 
-	@RequireDeleteAll
+	@RequireDeleteOwnerOnly
     @Transactional
     @DeleteMapping(value = "{catalogIdentifier}/{identifier}", consumes = "application/json", produces = "application/json")
 	public ResponseEntity<?> delete(@PathVariable("catalogIdentifier") final String catalogIdentifier,
@@ -111,7 +111,7 @@ public class CatalogRestController {
 		return new ResponseEntity<>(HttpStatus.NO_CONTENT);
 	}
 
-	@RequireUpdateAll
+	@RequireUpdateOwnerOnly
     @Transactional
     @PostMapping(value = "{catalogIdentifier}/{identifier}/up", consumes = "application/json", produces = "application/json")
     public ResponseEntity<?> reorderUp(@PathVariable("catalogIdentifier") final String catalogIdentifier,
@@ -120,7 +120,7 @@ public class CatalogRestController {
         return new ResponseEntity<>(HttpStatus.NO_CONTENT);
     }
 
-	@RequireUpdateAll
+	@RequireUpdateOwnerOnly
     @Transactional
     @PostMapping(value = "{catalogIdentifier}/{identifier}/down", consumes = "application/json", produces = "application/json")
     public ResponseEntity<?> reorderDown(@PathVariable("catalogIdentifier") final String catalogIdentifier,
@@ -149,7 +149,7 @@ public class CatalogRestController {
 	) {}
 
 	@GetMapping("export-metadata")
-	@RequireReadAll
+	@RequireReadOwnerOnly
 	public ExportMetadataDTO getExportMetadata() {
 		return excelExportHelperService.getMetadata(CatalogExportDTO.class);
 	}
@@ -157,7 +157,7 @@ public class CatalogRestController {
 	record CatalogEntityListItemDTO(String id, String name) {}
 
 	@PostMapping("export-entities")
-	@RequireReadAll
+	@RequireReadOwnerOnly
 	public List<CatalogEntityListItemDTO> getEntitiesForExport(@RequestBody final EntityListRequest request) {
 		final Page<ThreatCatalogGrid> catalogs = catalogService.getCatalogs(
 			request.getSortColumn(),
@@ -172,7 +172,7 @@ public class CatalogRestController {
 	}
 
 	@PostMapping("export-custom")
-	@RequireReadAll
+	@RequireReadOwnerOnly
 	public void exportCustom(
 			@RequestBody ExcelExportRequest request,
 			HttpServletResponse response

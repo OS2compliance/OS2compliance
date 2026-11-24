@@ -186,7 +186,7 @@ function pageLoaded() {
 
     transferFromSelect = document.getElementById('transferFrom');
     if(transferFromSelect !== null) {
-        transferFromChoice = choiceService.initUserSelect('transferFrom', false);
+        transferFromChoice = choiceService.initUserSelect('transferFrom', false, true);
         transferFromSelect.addEventListener('change', (event) => updateEntityListForTransferFrom(event.detail.value));
     }
     transferToSelect = document.getElementById('transferTo');
@@ -258,7 +258,7 @@ function pageLoaded() {
                                 url = "#"; // Fallback link, hvis typen ikke er genkendt
                                 break;
                         }
-                        htmlResponsibleFor += `<li><a href="${url}">${responsibleFor.typeMessage}: ${responsibleFor.name}</a></li>`;
+                        htmlResponsibleFor += `<li>${sectionLink(url, `${responsibleFor.typeMessage}: ${responsibleFor.name}`)}</li>`;
                     });
                     htmlResponsibleFor += "</ul>";
                     return gridjs.html(htmlResponsibleFor);

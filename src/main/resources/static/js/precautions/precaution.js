@@ -57,7 +57,7 @@ function initGrid() {
                     const relatedAssets = assetRelations.filter((relation) => relation.precautionId == id);
                     var html = '<ul>'
                     for (const relation of relatedAssets) {
-                        html += '<li><a href="/assets/' + relation.assetId + '">' + relation.assetName + '</a></li>'
+                        html += '<li>' + sectionLink('/assets/' + relation.assetId, relation.assetName) + '</li>'
                     }
                     html += '</ul>'
                     return gridjs.html(html);

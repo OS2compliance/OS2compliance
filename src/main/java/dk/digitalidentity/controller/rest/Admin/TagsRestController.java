@@ -1,5 +1,6 @@
 package dk.digitalidentity.controller.rest.Admin;
 
+import dk.digitalidentity.security.annotations.sections.RequireNoSection;
 import dk.digitalidentity.model.ExcelColumn;
 import dk.digitalidentity.model.ExcludeFromExport;
 import dk.digitalidentity.model.dto.excel.ExcelExportRequest;
@@ -28,9 +29,6 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.stream.Collectors;
 
 @Slf4j
 @RestController
@@ -56,6 +54,8 @@ public class TagsRestController {
         return new ResponseEntity<>(HttpStatus.NO_CONTENT);
     }
 
+	// Called from the detail pages of many modules, so not tied to the admin section the class requires
+	@RequireNoSection
 	@RequireUpdateAll
 	@PostMapping("add/{targetType}/{targetId}")
 	public ResponseEntity<Void> addTag(@PathVariable final Long targetId, @PathVariable final String targetType, @RequestBody final List<Long> tags) {
@@ -73,6 +73,8 @@ public class TagsRestController {
 		return ResponseEntity.ok().build();
 	}
 
+	// Called from the detail pages of many modules, so not tied to the admin section the class requires
+	@RequireNoSection
 	@RequireDeleteAll
 	@DeleteMapping("{tagId}/remove/{targetType}/{targetId}")
 	public ResponseEntity<Void> removeTag(@PathVariable final Long tagId, @PathVariable final Long targetId, @PathVariable final String targetType) {

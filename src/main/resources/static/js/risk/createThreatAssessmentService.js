@@ -112,7 +112,7 @@ export class CreateThreatAssessmentService {
     initPresentSelect() {
         const presentSelect = this.getScopedElementById('presentAtMeetingSelect');
         if (presentSelect !== null) {
-            choiceService.initUserSelect('presentAtMeetingSelect');
+            choiceService.initUserSelect('presentAtMeetingSelect', true, true);
         }
     }
 

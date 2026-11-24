@@ -7,11 +7,15 @@ and this project adheres to adher to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 ### Added
+- (https://os2web.atlassian.net/browse/COMPLY-377) (Generelt) Adgangen kan nu afgrænses til ét eller flere af de ni moduler, enten via en FK-adgangsstyring-systemrolle eller pr. bruger. Navigation, lister, detaljesider, søgning og autocomplete viser kun de moduler brugeren har adgang til, og et direkte kald til et skjult modul giver 403. Administrator og Superbruger påvirkes ikke
 - (https://os2web.atlassian.net/browse/COMPLY-131) API'et kan nu læse og skrive fortegnelser (inkl. databehandling og konsekvensvurdering), risikovurderinger (inkl. trusler), konsekvensanalyser (DPIA), hændelser og opgaver. Et ER-diagram over datamodellen findes under den nye menu "Udvikler" sammen med API-dokumentationen
 - (https://os2web.atlassian.net/browse/COMPLY-360) (Opgaver/Aktiver) Links på opgaver og kontroller og produktlinks på aktiver kan nu få et navn. Navnet vises som linktekst med den fulde adresse ved mouseover, og links uden navn vises som før
 - (https://os2web.atlassian.net/browse/COMPLY-466) API'et kan nu også håndtere kontaktpersoner, foranstaltninger, relationer, standarder med grupper og afsnit, trusselskataloger, tags, valglister, mailskabeloner og DPIA-skabelonen. Opgaver og kontroller kan udføres, foranstaltninger knyttes til trusler, risikovurderinger fravælges, TIA på aktiver accepteres og ansvar overdrages fra én bruger til en anden
 
 ### Changed
+- (https://os2web.atlassian.net/browse/COMPLY-377) (Risikovurderinger/Konsekvensanalyser) Begrænset adgang kan ikke længere oprette eller kopiere risikovurderinger og konsekvensanalyser
+- (https://os2web.atlassian.net/browse/COMPLY-377) (Generelt) Læseadgang har ikke dashboardet og lander derfor på Standarder, og mister Hændelser
+- (https://os2web.atlassian.net/browse/COMPLY-377) (Leverandører/Dokumenter) Bruger kan redigere og slette alle leverandører, men kan kun åbne de dokumenter, brugeren er ansvarlig for
 - (https://os2web.atlassian.net/browse/COMPLY-131) PUT på et aktiv via API'et fjerner nu leverandøren, når `supplier` udelades. Tidligere blev den eksisterende leverandør beholdt
 
 ### Fixed

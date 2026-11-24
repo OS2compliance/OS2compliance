@@ -6,6 +6,8 @@
 <meta http-equiv="content-type" content="text/html; charset=UTF-8">
 <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1">
 <meta th:if="${_csrf != null}" name="_csrf" th:content="${_csrf.token}" />
+<meta sec:authorize="isAuthenticated()" name="user-sections" th:content="${#strings.listJoin(#authentication.authorities.![authority], ',')}" />
+<script th:src="@{/js/section-access.js}"></script>
 <title>OS2compliance</title>
 
 <link th:href="@{/webjars/nifty/3.0.1/css/fonts.css}" rel="stylesheet">
