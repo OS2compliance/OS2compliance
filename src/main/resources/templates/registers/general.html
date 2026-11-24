@@ -146,7 +146,7 @@
                             <tbody>
                             <tr th:with="relatedAsset = ${relatedAssetEntry.value}" th:each="relatedAssetEntry : ${relatedAssetsSubSuppliers}">
                                 <td>
-                                    <th:block th:replace="~{fragments/sectionLink :: link(${@accessEvaluator.canOpen(T(dk.digitalidentity.model.entity.enums.RelationType).ASSET, relatedAsset.asset.id)}, @{/assets/{id}(id=${relatedAsset.asset.id})}, ${relatedAsset.asset.name + ' (' + relatedAsset.asset.assetType.caption + ')'})}"></th:block>
+                                    <th:block th:replace="~{fragments/sectionLink :: link(${@accessEvaluator.canOpen('ASSET', relatedAsset.asset.id)}, @{/assets/{id}(id=${relatedAsset.asset.id})}, ${relatedAsset.asset.name + ' (' + relatedAsset.asset.assetType.caption + ')'})}"></th:block>
                                 </td>
                                 <td th:text="${relatedAsset.asset.supplier?.name}"></td>
                                 <td th:text="${relatedAsset.asset.DataProcessingAgreementStatus?.message}"></td>
@@ -202,7 +202,7 @@
                             <tbody>
                             <tr th:each="task : ${tasks}">
                                 <td>
-                                    <th:block th:replace="~{fragments/sectionLink :: link(${@accessEvaluator.canOpen(T(dk.digitalidentity.model.entity.enums.RelationType).TASK, task.id)}, @{/tasks/{id}(id=${task.id},referral='register-' + ${register.id})}, ${task.title})}"></th:block>
+                                    <th:block th:replace="~{fragments/sectionLink :: link(${@accessEvaluator.canOpen('TASK', task.id)}, @{/tasks/{id}(id=${task.id},referral='register-' + ${register.id})}, ${task.title})}"></th:block>
                                 </td>
                                 <td th:text="${task.responsibleUserName}"></td>
                                 <td th:text="${task.responsibleOuName}"></td>
@@ -240,7 +240,7 @@
                             <tbody>
                             <tr th:each="document : ${documents}">
                                 <td class="col-lg-10">
-                                    <th:block th:replace="~{fragments/sectionLink :: link(${@accessEvaluator.canOpen(T(dk.digitalidentity.model.entity.enums.RelationType).DOCUMENT, document.id)}, @{/documents/{id}(id=${document.id})}, ${document.name} + ' - ' + ${document.nextRevision})}"></th:block>
+                                    <th:block th:replace="~{fragments/sectionLink :: link(${@accessEvaluator.canOpen('DOCUMENT', document.id)}, @{/documents/{id}(id=${document.id})}, ${document.name} + ' - ' + ${document.nextRevision})}"></th:block>
                                 </td>
                                 <td class="col-lg-2 text-end ps-3 pe-3" title="Fjern relation">
                                     <i class="pli-cross fs-5 me-2" onclick="relationService.deleteRelation(this)" th:attr="data-relatableid=${register.id}, data-relationid=${document.id}, data-relationtype=${document.relationType}"></i>
