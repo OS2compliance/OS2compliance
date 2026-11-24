@@ -7,9 +7,10 @@ import dk.digitalidentity.model.entity.Incident;
 import dk.digitalidentity.model.entity.IncidentField;
 import dk.digitalidentity.security.Roles;
 import dk.digitalidentity.security.SecurityUtil;
-import dk.digitalidentity.security.annotations.crud.RequireCreateAll;
+import dk.digitalidentity.security.annotations.crud.RequireUpdateOwnerOnly;
+import dk.digitalidentity.security.annotations.crud.RequireCreateOwnerOnly;
+import dk.digitalidentity.security.annotations.crud.RequireReadOwnerOnly;
 import dk.digitalidentity.security.annotations.crud.RequireReadAll;
-import dk.digitalidentity.security.annotations.crud.RequireUpdateAll;
 import dk.digitalidentity.service.IncidentService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -47,14 +48,14 @@ public class IncidentController {
         return "incidents/logs/index";
     }
 
-    @RequireReadAll
+    @RequireReadOwnerOnly
     @RequireConfiguration
     @GetMapping("questions")
     public String incidentQuestions() {
         return "incidents/questions/index";
     }
 
-    @RequireCreateAll
+    @RequireCreateOwnerOnly
     @RequireConfiguration
     @GetMapping("questionForm")
     public String questionForm(final Model model, @RequestParam(name = "id", required = false) Long questionId) {
@@ -71,7 +72,7 @@ public class IncidentController {
         return "incidents/questions/form";
     }
 
-    @RequireUpdateAll
+    @RequireUpdateOwnerOnly
     @RequireConfiguration
     @PostMapping("questionForm")
     public String questionForm(@Valid @ModelAttribute final IncidentField form) {

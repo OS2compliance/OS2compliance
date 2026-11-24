@@ -14,9 +14,10 @@ import dk.digitalidentity.model.dto.excel.ExportMetadataDTO;
 import dk.digitalidentity.model.entity.Incident;
 import dk.digitalidentity.model.entity.IncidentField;
 import dk.digitalidentity.security.annotations.crud.RequireDeleteAll;
+import dk.digitalidentity.security.annotations.crud.RequireDeleteOwnerOnly;
+import dk.digitalidentity.security.annotations.crud.RequireUpdateOwnerOnly;
 import dk.digitalidentity.security.annotations.crud.RequireReadAll;
 import dk.digitalidentity.security.annotations.crud.RequireReadOwnerOnly;
-import dk.digitalidentity.security.annotations.crud.RequireUpdateAll;
 import dk.digitalidentity.service.ExcelExportHelperService;
 import dk.digitalidentity.service.IncidentService;
 import jakarta.servlet.http.HttpServletResponse;
@@ -57,14 +58,14 @@ public class IncidentRestController {
     private final IncidentMapper incidentMapper;
 	private final ExcelExportHelperService excelExportHelperService;
 
-    @RequireReadAll
+    @RequireReadOwnerOnly
     @RequireConfiguration
     @GetMapping("questions")
     public List<IncidentFieldDTO> list() {
         return incidentMapper.toFieldDTOs(incidentService.getAllFields());
     }
 
-	@RequireDeleteAll
+	@RequireDeleteOwnerOnly
     @RequireConfiguration
     @DeleteMapping("questions/{id}")
     @Transactional
@@ -75,7 +76,7 @@ public class IncidentRestController {
         return new ResponseEntity<>(HttpStatus.NO_CONTENT);
     }
 
-	@RequireUpdateAll
+	@RequireUpdateOwnerOnly
     @Transactional
     @RequireConfiguration
     @PostMapping("questions/{id}/up")
@@ -86,7 +87,7 @@ public class IncidentRestController {
         return new ResponseEntity<>(HttpStatus.NO_CONTENT);
     }
 
-	@RequireUpdateAll
+	@RequireUpdateOwnerOnly
     @Transactional
     @RequireConfiguration
     @PostMapping("questions/{id}/down")

@@ -31,7 +31,6 @@ import dk.digitalidentity.security.annotations.crud.RequireCreateAll;
 import dk.digitalidentity.security.annotations.crud.RequireDeleteAll;
 import dk.digitalidentity.security.annotations.crud.RequireDeleteOwnerOnly;
 import dk.digitalidentity.security.annotations.crud.RequireReadOwnerOnly;
-import dk.digitalidentity.security.annotations.crud.RequireUpdateAll;
 import dk.digitalidentity.security.annotations.crud.RequireUpdateOwnerOnly;
 import dk.digitalidentity.security.annotations.sections.RequireAsset;
 import dk.digitalidentity.service.AssetOversightService;
@@ -242,7 +241,7 @@ public class AssetsRestController {
     }
 
     public record DPIASetFieldDTO(long id, String fieldName, String value) {}
-    @RequireUpdateAll
+    @RequireUpdateOwnerOnly
     @RequireConfiguration
     @PutMapping("dpia/schema/section/setfield")
 	@Transactional
@@ -256,7 +255,7 @@ public class AssetsRestController {
 		}
 	}
 
-    @RequireUpdateAll
+    @RequireUpdateOwnerOnly
     @RequireConfiguration
     @PostMapping("dpia/schema/section/{id}/up")
 	@Transactional
@@ -265,7 +264,7 @@ public class AssetsRestController {
 		return new ResponseEntity<>(HttpStatus.OK);
 	}
 
-	@RequireUpdateAll
+	@RequireUpdateOwnerOnly
     @RequireConfiguration
     @PostMapping("dpia/schema/section/{id}/down")
 	@Transactional
@@ -274,7 +273,7 @@ public class AssetsRestController {
 		return new ResponseEntity<>(HttpStatus.OK);
 	}
 
-	@RequireUpdateAll
+	@RequireUpdateOwnerOnly
     @RequireConfiguration
     @PostMapping("dpia/schema/question/{id}/up")
 	@Transactional
@@ -283,7 +282,7 @@ public class AssetsRestController {
 		return new ResponseEntity<>(HttpStatus.OK);
 	}
 
-	@RequireUpdateAll
+	@RequireUpdateOwnerOnly
     @RequireConfiguration
     @PostMapping("dpia/schema/question/{id}/down")
 	@Transactional
@@ -292,7 +291,7 @@ public class AssetsRestController {
 		return new ResponseEntity<>(HttpStatus.OK);
 	}
 
-    @RequireDeleteAll
+    @RequireDeleteOwnerOnly
     @RequireConfiguration
     @DeleteMapping("dpia/schema/question/{id}/delete")
 	@Transactional

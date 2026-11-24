@@ -54,7 +54,6 @@ import dk.digitalidentity.security.Roles;
 import dk.digitalidentity.security.SecurityUtil;
 import dk.digitalidentity.security.annotations.crud.RequireDeleteOwnerOnly;
 import dk.digitalidentity.security.annotations.crud.RequireReadOwnerOnly;
-import dk.digitalidentity.security.annotations.crud.RequireUpdateAll;
 import dk.digitalidentity.security.annotations.crud.RequireUpdateOwnerOnly;
 import dk.digitalidentity.security.annotations.sections.RequireAsset;
 import dk.digitalidentity.service.AiAssessmentService;
@@ -1034,7 +1033,7 @@ public class AssetsController {
         return "dpia/fragments/questionForm";
     }
 
-	@RequireUpdateAll
+	@RequireUpdateOwnerOnly
 	@Transactional
 	@RequireConfiguration
 	@PostMapping("dpia/schema/question/form")
