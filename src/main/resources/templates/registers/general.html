@@ -256,8 +256,8 @@
         <div class="col-6 mb-3">
             <div th:replace="~{tags/fragment/related_tag_list :: related_tag_list (
                                         tags=${register.tags}, parentId=${register.id}, parentType='register',
-                                        allowAdd=${#authorization.expression('hasAnyRole(''ROLE_update_owner'',''ROLE_update_all'')')},
-                                        allowRemove=${#authorization.expression('hasAnyRole(''ROLE_update_owner'',''ROLE_update_all'')')})}"></div>
+                                        allowAdd=${changeableRegister},
+                                        allowRemove=${changeableRegister})}"></div>
         </div>
     </div>
 

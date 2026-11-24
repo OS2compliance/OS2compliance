@@ -180,8 +180,8 @@
 
                                 <div th:replace="~{tags/fragment/related_tag_list :: related_tag_list (
                                         tags=${supplier.tags}, parentId=${supplier.id}, parentType='supplier',
-                                        allowAdd=${#authorization.expression('hasAnyRole(''ROLE_update_owner'',''ROLE_update_all'')')},
-                                        allowRemove=${#authorization.expression('hasAnyRole(''ROLE_update_owner'',''ROLE_update_all'')')})}"></div>
+                                        allowAdd=${changeableSupplier},
+                                        allowRemove=${changeableSupplier})}"></div>
 
                             </div>
                         </div>
