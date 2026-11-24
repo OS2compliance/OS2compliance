@@ -3,9 +3,11 @@ package dk.digitalidentity.controller.rest;
 import dk.digitalidentity.BaseIntegrationTest;
 import dk.digitalidentity.dao.ChoiceValueDao;
 import dk.digitalidentity.dao.DocumentDao;
+import dk.digitalidentity.dao.SupplierDao;
 import dk.digitalidentity.dao.TagDao;
 import dk.digitalidentity.dao.UserDao;
 import dk.digitalidentity.model.entity.Document;
+import dk.digitalidentity.model.entity.Supplier;
 import dk.digitalidentity.model.entity.Tag;
 import dk.digitalidentity.model.entity.User;
 import dk.digitalidentity.model.entity.enums.DocumentRevisionInterval;
@@ -39,6 +41,7 @@ public class TagsRestControllerTest extends BaseIntegrationTest {
 
 	@Autowired private MockMvc mockMvc;
 	@Autowired private DocumentDao documentDao;
+	@Autowired private SupplierDao supplierDao;
 	@Autowired private TagDao tagDao;
 	@Autowired private UserDao userDao;
 	@Autowired private ChoiceValueDao choiceValueDao;
@@ -68,13 +71,26 @@ public class TagsRestControllerTest extends BaseIntegrationTest {
 
 	@Test
 	public void responsibleUserCanAddTag() throws Exception {
-		mockMvc.perform(add().with(as(responsible)))
+		mockMvc.perform(add("document", document.getId()).with(as(responsible)))
 				.andExpect(status().isOk());
 	}
 
 	@Test
 	public void userWithoutRelationCannotAddTag() throws Exception {
-		mockMvc.perform(add().with(as(outsider)))
+		mockMvc.perform(add("document", document.getId()).with(as(outsider)))
+				.andExpect(status().isForbidden());
+	}
+
+	/** Leverandører må redigeres af alle brugere, men ikke af begrænsede brugere. */
+	@Test
+	public void userCanTagSupplierWithoutBeingResponsible() throws Exception {
+		mockMvc.perform(add("supplier", supplier().getId()).with(as(outsider)))
+				.andExpect(status().isOk());
+	}
+
+	@Test
+	public void limitedUserCannotTagSupplierWithoutBeingResponsible() throws Exception {
+		mockMvc.perform(add("supplier", supplier().getId()).with(as(outsider, SecurityUtil.getLimitedUserRoles())))
 				.andExpect(status().isForbidden());
 	}
 
@@ -97,15 +113,26 @@ public class TagsRestControllerTest extends BaseIntegrationTest {
 				.with(csrf().asHeader());
 	}
 
-	private MockHttpServletRequestBuilder add() {
-		return post("/rest/tags/add/document/{id}", document.getId())
+	private MockHttpServletRequestBuilder add(final String targetType, final Long targetId) {
+		return post("/rest/tags/add/{type}/{id}", targetType, targetId)
 				.with(csrf().asHeader())
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("[" + tag.getId() + "]");
 	}
 
+	private Supplier supplier() {
+		final Supplier supplier = new Supplier();
+		supplier.setName("Leverandør");
+		supplier.setResponsibleUser(responsible);
+		return supplierDao.save(supplier);
+	}
+
 	private static RequestPostProcessor as(final User user) {
-		final Set<SamlGrantedAuthority> authorities = SecurityUtil.getUserRoles().stream().map(SamlGrantedAuthority::new).collect(Collectors.toSet());
+		return as(user, SecurityUtil.getUserRoles());
+	}
+
+	private static RequestPostProcessor as(final User user, final Set<String> roles) {
+		final Set<SamlGrantedAuthority> authorities = roles.stream().map(SamlGrantedAuthority::new).collect(Collectors.toSet());
 		final UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(user.getUuid(), null, authorities);
 		auth.setDetails(TokenUser.builder()
 				.cvr("1234556")

@@ -6,6 +6,7 @@ import dk.digitalidentity.model.ExcludeFromExport;
 import dk.digitalidentity.model.dto.excel.ExcelExportRequest;
 import dk.digitalidentity.model.dto.excel.ExportMetadataDTO;
 import dk.digitalidentity.model.entity.Relatable;
+import dk.digitalidentity.model.entity.Supplier;
 import dk.digitalidentity.model.entity.Tag;
 import dk.digitalidentity.security.Roles;
 import dk.digitalidentity.security.SecurityUtil;
@@ -106,6 +107,10 @@ public class TagsRestController {
 		final Relatable target = relatableService.findById(targetId)
 				.filter(tagableServiceRegistry.getService(targetType).getEntityType()::isInstance)
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+		// Alle brugere må redigere leverandører, så tags på dem følger samme regel
+		if (target instanceof Supplier && SecurityUtil.canUpdateAllOrUser()) {
+			return;
+		}
 		if (!relatableService.isOwner(target)) {
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
 		}
