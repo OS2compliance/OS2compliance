@@ -13,6 +13,7 @@ and this project adheres to adher to [Semantic Versioning](http://semver.org/).
 - (https://os2web.atlassian.net/browse/COMPLY-466) API'et kan nu også håndtere kontaktpersoner, foranstaltninger, relationer, standarder med grupper og afsnit, trusselskataloger, tags, valglister, mailskabeloner og DPIA-skabelonen. Opgaver og kontroller kan udføres, foranstaltninger knyttes til trusler, risikovurderinger fravælges, TIA på aktiver accepteres og ansvar overdrages fra én bruger til en anden
 
 ### Changed
+- (Ad-hoc) (Drift) Containeren kører nu som bruger 1000 med read-only filsystem og uden capabilities. Selvhostede installationer skal sikre, at monterede filer kan læses af uid 1000, og at /tmp er skrivbar
 - (https://os2web.atlassian.net/browse/COMPLY-377) (Risikovurderinger/Konsekvensanalyser) Begrænset adgang kan ikke længere oprette eller kopiere risikovurderinger og konsekvensanalyser
 - (https://os2web.atlassian.net/browse/COMPLY-377) (Generelt) Læseadgang har ikke dashboardet og lander derfor på Standarder, og mister Hændelser
 - (https://os2web.atlassian.net/browse/COMPLY-377) (Leverandører/Dokumenter) Bruger kan redigere og slette alle leverandører, men kan kun åbne de dokumenter, brugeren er ansvarlig for
