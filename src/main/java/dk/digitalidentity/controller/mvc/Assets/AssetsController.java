@@ -474,6 +474,7 @@ public class AssetsController {
     @Transactional
     public void assetDelete(@PathVariable final Long id) {
         final Asset asset = assetService.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        ensureDeleteAllowed(asset);
 
         // All related checks should be deleted along with the asset
         final List<Task> tasks = taskService.findRelatedTasks(asset, t -> t.getTaskType() == TaskType.CHECK);
@@ -773,10 +774,17 @@ public class AssetsController {
 	public String subSupplierDelete(@RequestParam(name = "id") final Long id, @RequestParam(name = "asset") final Long assetId) {
 		final Asset asset = assetService.get(assetId)
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+		ensureDeleteAllowed(asset);
 		final AssetSupplierMapping subsupplier = asset.getSuppliers().stream().filter(s -> Objects.equals(s.getId(), id)).findAny()
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 		asset.getSuppliers().remove(subsupplier);
 		return "/assets/" + asset.getId();
+	}
+
+	private void ensureDeleteAllowed(final Asset asset) {
+		if (!(SecurityUtil.isOperationAllowed(Roles.DELETE_ALL) || (SecurityUtil.isOperationAllowed(Roles.DELETE_OWNER_ONLY) && assetService.isOwning(asset)))) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
 	}
 
 	@RequireUpdateOwnerOnly
