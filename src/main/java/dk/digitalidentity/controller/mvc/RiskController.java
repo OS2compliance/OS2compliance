@@ -30,6 +30,7 @@ import dk.digitalidentity.security.Roles;
 import dk.digitalidentity.security.SecurityUtil;
 import dk.digitalidentity.security.annotations.crud.RequireCreateOwnerOnly;
 import dk.digitalidentity.security.annotations.crud.RequireDeleteOwnerOnly;
+import dk.digitalidentity.security.annotations.crud.RequireReadAll;
 import dk.digitalidentity.security.annotations.crud.RequireReadOwnerOnly;
 import dk.digitalidentity.security.annotations.crud.RequireUpdateOwnerOnly;
 import dk.digitalidentity.security.annotations.sections.RequireRisk;
@@ -643,6 +644,7 @@ public class RiskController {
         return "risks/fragments/create_external_riskassessment_modal :: create_external_riskassessment_modal";
     }
 
+	@RequireReadAll
 	@GetMapping("dashboard")
 	public String riskDashboard(final Model model) {
 		model.addAttribute("reversedScale", scaleService.getConsequenceScale().keySet().stream()

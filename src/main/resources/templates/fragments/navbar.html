@@ -70,7 +70,7 @@
                                 <a th:href="@{/risks}" class="nav-link"
                                    th:classappend="${page} == 'risikovurderinger' ? 'active' : ''">Risikovurderinger</a>
                             </li>
-                            <li class="nav-item" sec:authorize="@accessEvaluator.risk() && @accessEvaluator.configuration()">
+                            <li class="nav-item" sec:authorize="@accessEvaluator.risk() && @accessEvaluator.configuration() && hasRole('ROLE_read_all')">
                                 <a th:href="@{/risks/dashboard}" class="nav-link"
                                    th:classappend="${page} == 'riskDashboard' ? 'active' : ''">Risikobillede</a>
                             </li>

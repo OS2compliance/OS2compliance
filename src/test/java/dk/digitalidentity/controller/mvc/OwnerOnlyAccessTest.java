@@ -57,6 +57,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -258,6 +259,25 @@ public class OwnerOnlyAccessTest extends BaseIntegrationTest {
 
 		flushAndClear();
 		assertThat(registerDao.findById(id).orElseThrow().getName()).isEqualTo("Behandlingsaktivitet");
+	}
+
+	static Stream<String> overviewRequests() {
+		return Stream.of(
+				"/risks/dashboard",
+				"/rest/risks/dashboard/risk-matrix",
+				"/rest/risks/dashboard/risk-matrix/1/1",
+				"/rest/risks/dashboard/risk-over-time/2026",
+				"/rest/statistic/1",
+				"/statistic/chart/asset/1",
+				"/statistic/chart/asset/entityList?entityIds=1");
+	}
+
+	/** Oversigter går på tværs af alle poster og kræver derfor fuld læseadgang. */
+	@ParameterizedTest
+	@MethodSource("overviewRequests")
+	public void ownerOnlyIsRejectedFromOverviews(final String path) throws Exception {
+		mockMvc.perform(get(path).with(as(outsider)))
+				.andExpect(status().isForbidden());
 	}
 
 	private MockHttpServletRequestBuilder editTask(final Long id, final User responsible) {

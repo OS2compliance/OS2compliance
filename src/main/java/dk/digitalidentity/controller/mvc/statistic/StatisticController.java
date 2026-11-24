@@ -93,6 +93,7 @@ public class StatisticController {
 		return "statistic/pageView/" + lowercaseSection;
 	}
 
+	@RequireReadAll
 	@GetMapping("chart/{entityName}/{id}")
 	public String getDiagramConfig(final Model model, @PathVariable String entityName, @PathVariable Long id) {
 		ChartConfiguration chartConfig = chartConfigurationService.findById(id)
@@ -108,6 +109,7 @@ public class StatisticController {
 	record EntityListDTO(String name, String url) {
 	}
 
+	@RequireReadAll
 	@GetMapping("chart/{entityName}/entityList")
 	public String getRelevantEntitiesForChart(
 			final Model model,
