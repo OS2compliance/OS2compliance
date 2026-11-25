@@ -36,6 +36,7 @@ and this project adheres to adher to [Semantic Versioning](http://semver.org/).
 - (Ad-hoc) (Fortegnelse) Tags kunne stå flere gange i listevisningen og Excel-udtrækket, når en behandlingsaktivitet havde flere ansvarlige, afdelinger eller forvaltninger. Hvert tag vises nu én gang, som på aktivlisten
 - (Ad-hoc) (Aktiver) Skiftede et system rettighedshaver i OS2kitos, beholdt aktivet den gamle leverandør, når den var oprettet af OS2kitos-synkroniseringen. Leverandøren på OS2kitos-aktiver følger nu rettighedshaveren, og en leverandør omdøbt i OS2compliance genkendes stadig
 - (Ad-hoc) (Risikovurderinger) Når en risikovurdering blev signeret, blev den markeret som signeret, men rapporten fik ingen signatur. Rapporten signeres nu
+- (Ad-hoc) CI: En integrationstest kunne efterlade sin databaseforbindelse med en anden kollation, så en senere test fejlede afhængigt af rækkefølgen. Kollationen sættes nu tilbage
 
 
 ## [2.9.1] - 2026-11-10
