@@ -32,6 +32,7 @@ and this project adheres to adher to [Semantic Versioning](http://semver.org/).
 - (Ad-hoc) (Generelt) Detaljesider med relaterede poster, fx et aktiv med opgaver, blev afbrudt midt i visningen. Siderne vises nu helt igen
 - (Ad-hoc) (Generelt) Navne, titler og formateret tekst gemt af én bruger kunne i visse lister, dropdowns og beskrivelser blive fortolket som HTML hos andre brugere. Navne og titler vises nu altid som tekst, og formateret tekst begrænses til almindelig formatering, links og billeder
 - (Ad-hoc) (Fortegnelse) Tags kunne stå flere gange i listevisningen og Excel-udtrækket, når en behandlingsaktivitet havde flere ansvarlige, afdelinger eller forvaltninger. Hvert tag vises nu én gang, som på aktivlisten
+- (Ad-hoc) (Aktiver) Skiftede et system rettighedshaver i OS2kitos, beholdt aktivet den gamle leverandør, når den var oprettet af OS2kitos-synkroniseringen. Leverandøren på OS2kitos-aktiver følger nu rettighedshaveren, og en leverandør omdøbt i OS2compliance genkendes stadig
 
 
 ## [2.9.1] - 2026-11-10
