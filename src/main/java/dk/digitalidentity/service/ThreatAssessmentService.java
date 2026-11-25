@@ -1189,9 +1189,9 @@ public class ThreatAssessmentService implements TagableService<ThreatAssessment>
             context.setVariable("systemOwners", systemOwners.isBlank() ? "Ikke udfyldt" : systemOwners);
             context.setVariable("deletionProcedureCreated", riskRegister.getDataProcessing().getDeletionProcedure() != null ? riskRegister.getDataProcessing().getDeletionProcedure().getMessage() : "Ikke udfyldt");
             context.setVariable("deletionProcedureLink", riskRegister.getDataProcessing().getDeletionProcedureLink());
-			context.setVariable("userManagementProcedureCreated", nullSafe(() -> riskAsset.getDataProcessing().getManagementProcedure().getMessage(), "Ikke udfyldt"));
+			context.setVariable("userManagementProcedureCreated", nullSafe(() -> riskRegister.getDataProcessing().getManagementProcedure().getMessage(), "Ikke udfyldt"));
 			context.setVariable("userManagementProcedureLink", nullSafe(() -> riskRegister.getDataProcessing().getUserManagementProcedureLink()));
-			context.setVariable("loggingProcedureCreated", nullSafe(() -> riskAsset.getDataProcessing().getLoggingProcedure().getMessage(), "Ikke udfyldt"));
+			context.setVariable("loggingProcedureCreated", nullSafe(() -> riskRegister.getDataProcessing().getLoggingProcedure().getMessage(), "Ikke udfyldt"));
 			context.setVariable("loggingProcedureLink", nullSafe(() -> riskRegister.getDataProcessing().getLoggingProcedureLink()));
             String dataAccessPersons = riskRegister.getDataProcessing().getAccessWhoIdentifiers().stream()
                 .map(identifier ->
