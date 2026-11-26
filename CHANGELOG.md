@@ -8,6 +8,7 @@ and this project adheres to adher to [Semantic Versioning](http://semver.org/).
 ## [Unreleased]
 ### Fixed
 - (Ad-hoc) CI: En integrationstest kunne efterlade sin databaseforbindelse med en anden kollation, så en senere test fejlede afhængigt af rækkefølgen. Kollationen sættes nu tilbage
+- (Ad-hoc) (Fortegnelse, Risikovurderinger) Fortegnelsen og listen over risikovurderinger var flere sekunder om at loade ved mange risikovurderinger. De loader nu lige så hurtigt som aktivlisten
 
 
 ## [2.9.2] - 2026-11-25
