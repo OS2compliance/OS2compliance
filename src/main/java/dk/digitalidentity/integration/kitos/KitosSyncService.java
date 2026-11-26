@@ -71,33 +71,45 @@ public class KitosSyncService {
 
     // Not @Transactional: the Kitos lookups between the read and the writes must not hold a database connection.
     public void syncDeletions(final Map<UUID, UUID> itSystemByUsageInKitos) {
+        if (itSystemByUsageInKitos.isEmpty()) {
+            log.warn("Kitos returned no it-system usages for the municipality, skipping deletion synchronisation");
+            return;
+        }
+        final Set<UUID> itSystemsInUse = new HashSet<>(itSystemByUsageInKitos.values());
         final TransactionTemplate transaction = new TransactionTemplate(transactionManager);
         final List<KitosLink> candidates = transaction.execute(status ->
             assetService.findWithProperty(KITOS_UUID_PROPERTY_KEY).stream()
-                .map(asset -> deletionCandidate(asset, itSystemByUsageInKitos))
+                .filter(asset -> !asset.isDeleted())
+                .map(asset -> deletionCandidate(asset, itSystemByUsageInKitos.keySet(), itSystemsInUse))
                 .flatMap(Optional::stream)
                 .toList());
         final List<KitosLink> deleted = candidates.stream().filter(this::deletedInKitos).toList();
         if (deleted.isEmpty()) {
             return;
         }
+        // By id, not by property: after Kitos migrates a usage to another system, two assets can share its uuid.
         transaction.executeWithoutResult(status -> deleted.forEach(link ->
-            assetService.findByProperty(link.key(), link.uuid().toString()).ifPresent(asset -> {
-                log.info("Kitos {} {} is deleted, deactivating asset id={}", link.key(), link.uuid(), asset.getId());
-                removeKitosUuid(asset);
-            })));
+            assetService.findById(link.assetId())
+                .filter(asset -> kitosLink(asset, link.key()).equals(Optional.of(link)))
+                .ifPresent(asset -> {
+                    log.info("Kitos {} {} is deleted, deactivating asset id={}", link.key(), link.uuid(), asset.getId());
+                    removeKitosUuid(asset);
+                })));
     }
 
-    private record KitosLink(String key, UUID uuid) {}
+    private record KitosLink(Long assetId, String key, UUID uuid) {}
 
-    // Kitos can migrate a usage to another it-system, so the asset's system is looked up unless a listed usage still points to it.
-    private static Optional<KitosLink> deletionCandidate(final Asset asset, final Map<UUID, UUID> itSystemByUsageInKitos) {
+    // A system still in use cannot be deleted in Kitos, and the regular sync moves the asset to its current usage.
+    private static Optional<KitosLink> deletionCandidate(final Asset asset, final Set<UUID> listedUsages, final Set<UUID> itSystemsInUse) {
+        final Optional<KitosLink> itSystem = kitosLink(asset, KITOS_UUID_PROPERTY_KEY);
+        if (itSystem.isPresent() && itSystemsInUse.contains(itSystem.get().uuid())) {
+            return Optional.empty();
+        }
         final Optional<KitosLink> usage = kitosLink(asset, KITOS_USAGE_UUID_PROPERTY_KEY);
-        if (usage.isPresent() && !itSystemByUsageInKitos.containsKey(usage.get().uuid())) {
+        if (usage.isPresent() && !listedUsages.contains(usage.get().uuid())) {
             return usage;
         }
-        final UUID listedItSystem = usage.map(link -> itSystemByUsageInKitos.get(link.uuid())).orElse(null);
-        return kitosLink(asset, KITOS_UUID_PROPERTY_KEY).filter(link -> !link.uuid().equals(listedItSystem));
+        return itSystem;
     }
 
     private static Optional<KitosLink> kitosLink(final Asset asset, final String key) {
@@ -105,7 +117,7 @@ public class KitosSyncService {
             .filter(p -> p.getKey().equals(key))
             .findFirst()
             .flatMap(p -> parseUuid(p.getValue()))
-            .map(uuid -> new KitosLink(key, uuid));
+            .map(uuid -> new KitosLink(asset.getId(), key, uuid));
     }
 
     // Properties can be written through the API, so the value is not necessarily a uuid.
