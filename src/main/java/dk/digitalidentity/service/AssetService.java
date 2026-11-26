@@ -226,6 +226,10 @@ public class AssetService implements TagableService<Asset> {
 		return assetDao.findByPropertyValue(key, value);
 	}
 
+	public List<Asset> findWithProperty(final String key) {
+		return assetDao.findWithPropertyKey(key);
+	}
+
 	public List<Asset> findAllByRelations(final List<Relation> relations) {
 		final List<Long> lookupIds = relations.stream()
 				.map(r -> r.getRelationAType() == RelationType.ASSET
