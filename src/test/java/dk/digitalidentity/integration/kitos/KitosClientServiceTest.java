@@ -276,8 +276,12 @@ public class KitosClientServiceTest {
         doThrow(HttpClientErrorException.create(HttpStatus.FORBIDDEN, "Forbidden", HttpHeaders.EMPTY, null, null))
             .when(itSystemUsageApiMock).getSingleItSystemUsageV2GetItSystemUsage(forbiddenUuid);
 
+        doThrow(HttpClientErrorException.create(HttpStatus.NOT_FOUND, "Not Found", HttpHeaders.EMPTY, null, null))
+            .when(itSystemApiMock).getSingleItSystemV2GetItSystem(deletedUuid);
+
         // Then
         assertThat(kitosClientService.itSystemUsageExists(deletedUuid)).isFalse();
+        assertThat(kitosClientService.itSystemExists(deletedUuid)).isFalse();
         assertThatThrownBy(() -> kitosClientService.itSystemUsageExists(forbiddenUuid))
             .isInstanceOf(HttpClientErrorException.Forbidden.class);
     }
