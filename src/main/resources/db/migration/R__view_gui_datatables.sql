@@ -136,10 +136,16 @@ SELECT r.id,
        concat(COALESCE(r.localized_enums, ''), ' ', COALESCE(ta.localized_enums, '')) as localized_enums,
        cv_status.caption                                                              as status,
        cv_status.id                                                                   as status_order,
+       -- one lookup per side so each uses its index; <> r.id keeps a self-relation counted once
        (SELECT COUNT(rel.id)
         FROM relations rel
-        WHERE (rel.relation_a_id = r.id OR rel.relation_b_id = r.id)
-          AND (rel.relation_a_type = 'ASSET' OR rel.relation_b_type = 'ASSET'))       AS asset_count,
+        WHERE rel.relation_a_id = r.id
+          AND (rel.relation_a_type = 'ASSET' OR rel.relation_b_type = 'ASSET'))
+       + (SELECT COUNT(rel.id)
+          FROM relations rel
+          WHERE rel.relation_b_id = r.id
+            AND rel.relation_a_id <> r.id
+            AND (rel.relation_a_type = 'ASSET' OR rel.relation_b_type = 'ASSET'))      AS asset_count,
        pr.prop_value                                                                  as asset_assessment,
        (CASE
             WHEN pr.prop_value = 'GREEN' THEN 1
@@ -176,18 +182,29 @@ SELECT r.id,
 FROM registers r
          LEFT JOIN choice_values cv_status ON cv_status.id = r.status
          LEFT JOIN consequence_assessments ca on ca.register_id = r.id
-         LEFT JOIN threat_assessments ta ON ta.id = (
-             SELECT tb.id
-             FROM threat_assessments tb
-             JOIN relations rel ON (
-                 rel.relation_a_id = r.id AND rel.relation_b_id = tb.id AND rel.relation_b_type = 'THREAT_ASSESSMENT'
-                 OR rel.relation_b_id = r.id AND rel.relation_a_id = tb.id AND rel.relation_a_type = 'THREAT_ASSESSMENT'
-             )
-             WHERE tb.deleted = false
-               AND tb.hidden = false
-             ORDER BY tb.created_at DESC
-             LIMIT 1
-         )
+         -- ranked in one pass like the asset view; a correlated OR lookup per register cannot use the relation indexes
+         LEFT JOIN (
+             SELECT ranked.register_id, ranked.threat_assessment_id
+             FROM (
+                 SELECT links.register_id,
+                        tb.id AS threat_assessment_id,
+                        ROW_NUMBER() OVER (PARTITION BY links.register_id ORDER BY tb.created_at DESC, tb.id ASC) AS rn
+                 FROM (
+                     SELECT rel.relation_a_id AS register_id, rel.relation_b_id AS threat_assessment_id
+                     FROM relations rel
+                     WHERE rel.relation_b_type = 'THREAT_ASSESSMENT'
+                     UNION ALL
+                     SELECT rel.relation_b_id, rel.relation_a_id
+                     FROM relations rel
+                     WHERE rel.relation_a_type = 'THREAT_ASSESSMENT'
+                 ) links
+                 JOIN threat_assessments tb ON tb.id = links.threat_assessment_id
+                 WHERE tb.deleted = false
+                   AND tb.hidden = false
+             ) ranked
+             WHERE ranked.rn = 1
+         ) latest_ta ON latest_ta.register_id = r.id
+         LEFT JOIN threat_assessments ta ON ta.id = latest_ta.threat_assessment_id
          LEFT JOIN (
              SELECT
                  tar.threat_assessment_id,
@@ -573,19 +590,21 @@ SELECT t.id,
             WHEN t.assessment = 'ORANGE' THEN 4
             WHEN t.assessment = 'RED' THEN 5
            END)                                                                                                                                                      AS assessment_order,
-       (SELECT COUNT(r.id) FROM relations r WHERE (r.relation_a_id = t.id OR r.relation_b_id = t.id) AND (r.relation_a_type = 'TASK' OR r.relation_b_type = 'TASK')) AS tasks,
+       -- one lookup per side so each uses its index; <> t.id keeps a self-relation counted once
+       (SELECT COUNT(r.id) FROM relations r WHERE r.relation_a_id = t.id AND (r.relation_a_type = 'TASK' OR r.relation_b_type = 'TASK'))
+       + (SELECT COUNT(r.id) FROM relations r WHERE r.relation_b_id = t.id AND r.relation_a_id <> t.id AND (r.relation_a_type = 'TASK' OR r.relation_b_type = 'TASK')) AS tasks,
        (SELECT COUNT(r.id)
         FROM relations r
-                 JOIN tasks task ON (
-            (r.relation_a_id = task.id AND r.relation_a_type = 'TASK' AND r.relation_b_id = t.id) OR
-            (r.relation_b_id = task.id AND r.relation_b_type = 'TASK' AND r.relation_a_id = t.id)
-            )
-        WHERE (SELECT CASE
-                          WHEN EXISTS (SELECT 1 FROM task_logs tl WHERE tl.task_id = task.id) THEN 'COMPLETED'
-                          WHEN task.next_deadline > CURRENT_TIMESTAMP() THEN 'FUTURE'
-                          ELSE 'EXCEEDED'
-                          END) = 'COMPLETED'
-       )                                                                                                                                                            AS completed_tasks,
+                 JOIN tasks task ON task.id = r.relation_a_id
+        WHERE r.relation_b_id = t.id
+          AND r.relation_a_type = 'TASK'
+          AND EXISTS (SELECT 1 FROM task_logs tl WHERE tl.task_id = task.id))
+       + (SELECT COUNT(r.id)
+          FROM relations r
+                   JOIN tasks task ON task.id = r.relation_b_id
+          WHERE r.relation_a_id = t.id
+            AND r.relation_b_type = 'TASK'
+            AND EXISTS (SELECT 1 FROM task_logs tl WHERE tl.task_id = task.id))                                                                                      AS completed_tasks,
        t.from_external_source,
        t.external_link,
        GROUP_CONCAT(DISTINCT
@@ -613,19 +632,28 @@ SELECT t.id,
        (SELECT GROUP_CONCAT(DISTINCT tg.id ORDER BY tg.value SEPARATOR ',')
         FROM threat_assessment_tag rt LEFT JOIN tags tg ON rt.tag_id = tg.id
         WHERE rt.threat_assessment_id = t.id)                                                                                                                       AS tag_ids,
-       (SELECT GROUP_CONCAT(DISTINCT arum.user_uuid SEPARATOR ',')
-        FROM relations r2
-                 JOIN assets a2 ON a2.deleted = false AND a2.id = (CASE WHEN r2.relation_a_type = 'ASSET' THEN r2.relation_a_id ELSE r2.relation_b_id END)
-                 JOIN assets_responsible_users_mapping arum ON arum.asset_id = a2.id
-        WHERE (r2.relation_a_type = 'THREAT_ASSESSMENT' AND r2.relation_a_id = t.id AND r2.relation_b_type = 'ASSET')
-           OR (r2.relation_b_type = 'THREAT_ASSESSMENT' AND r2.relation_b_id = t.id AND r2.relation_a_type = 'ASSET'))                                              AS responsible_user_uuids,
-       (SELECT GROUP_CONCAT(DISTINCT aum.user_uuid SEPARATOR ',')
-        FROM relations r2
-                 JOIN assets a2 ON a2.deleted = false AND a2.id = (CASE WHEN r2.relation_a_type = 'ASSET' THEN r2.relation_a_id ELSE r2.relation_b_id END)
-                 JOIN assets_users_mapping aum ON aum.asset_id = a2.id
-        WHERE (r2.relation_a_type = 'THREAT_ASSESSMENT' AND r2.relation_a_id = t.id AND r2.relation_b_type = 'ASSET')
-           OR (r2.relation_b_type = 'THREAT_ASSESSMENT' AND r2.relation_b_id = t.id AND r2.relation_a_type = 'ASSET'))                                              AS manager_uuids
+       asset_users.responsible_user_uuids,
+       asset_users.manager_uuids
 FROM threat_assessments t
+         -- collected in one pass; a correlated OR lookup per assessment cannot use the relation indexes
+         LEFT JOIN (
+             SELECT links.threat_assessment_id,
+                    GROUP_CONCAT(DISTINCT arum.user_uuid SEPARATOR ',') AS responsible_user_uuids,
+                    GROUP_CONCAT(DISTINCT aum.user_uuid SEPARATOR ',')  AS manager_uuids
+             FROM (
+                 SELECT rel.relation_a_id AS threat_assessment_id, rel.relation_b_id AS asset_id
+                 FROM relations rel
+                 WHERE rel.relation_a_type = 'THREAT_ASSESSMENT' AND rel.relation_b_type = 'ASSET'
+                 UNION ALL
+                 SELECT rel.relation_b_id, rel.relation_a_id
+                 FROM relations rel
+                 WHERE rel.relation_b_type = 'THREAT_ASSESSMENT' AND rel.relation_a_type = 'ASSET'
+             ) links
+             JOIN assets a2 ON a2.id = links.asset_id AND a2.deleted = false
+             LEFT JOIN assets_responsible_users_mapping arum ON arum.asset_id = a2.id
+             LEFT JOIN assets_users_mapping aum ON aum.asset_id = a2.id
+             GROUP BY links.threat_assessment_id
+         ) asset_users ON asset_users.threat_assessment_id = t.id
          LEFT JOIN relations rel ON (
     (rel.relation_a_type = 'THREAT_ASSESSMENT' AND rel.relation_a_id = t.id AND rel.relation_b_type IN ('ASSET', 'REGISTER'))
         OR (rel.relation_b_type = 'THREAT_ASSESSMENT' AND rel.relation_b_id = t.id AND rel.relation_a_type IN ('ASSET', 'REGISTER'))
