@@ -18,11 +18,16 @@ import dk.digitalidentity.security.annotations.crud.RequireUpdateAll;
 import dk.digitalidentity.security.annotations.sections.RequireConfiguration;
 import dk.digitalidentity.service.CatalogService;
 import dk.digitalidentity.service.ExcelExportHelperService;
+import dk.digitalidentity.service.catalogimport.ThreatExcelWriter;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.data.domain.Page;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -36,6 +41,8 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -50,6 +57,8 @@ public class CatalogRestController {
     private final CatalogService catalogService;
     private final ThreatMapper threatMapper;
 	private final ExcelExportHelperService excelExportHelperService;
+	private final ThreatExcelWriter threatExcelWriter;
+	private static final MediaType XLSX = MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
 
 	record CatalogGridDTO(String identifier, String name, int threatCount, boolean hidden, boolean inUse) {}
 
@@ -93,6 +102,21 @@ public class CatalogRestController {
             })
             .collect(Collectors.toList());
     }
+
+	@RequireReadAll
+	@Transactional
+	@GetMapping("{catalogIdentifier}/export")
+	public ResponseEntity<byte[]> exportThreats(@PathVariable("catalogIdentifier") final String catalogIdentifier) {
+		final ThreatCatalog catalog = catalogService.get(catalogIdentifier)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+		final String name = StringUtils.defaultIfBlank(catalog.getName(), "trusselkatalog").replaceAll("[\\\\/:*?\"<>|]", "_");
+		final String filename = name + " " + LocalDate.now() + ".xlsx";
+
+		return ResponseEntity.ok()
+				.header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(filename, StandardCharsets.UTF_8).build().toString())
+				.contentType(XLSX)
+				.body(threatExcelWriter.write(catalog.getThreats()));
+	}
 
 	@RequireDeleteAll
     @Transactional
