@@ -20,6 +20,8 @@
                     </div>
                     <div class="align-self-center d-inline-flex gap-2">
                         <div th:replace="~{fragments/component/pageTopButton :: openModalInfoButton(id='createThreatButton', text='Ny Trussel', iconClass='ti-plus', target='#createThreatDialog')}"></div>
+                        <div th:replace="~{fragments/component/pageTopButton :: infoButton(id='saveAsExcelButton', text='Gem som Excel', iconClass='ti-bookmark')}"></div>
+                        <div th:replace="~{fragments/component/pageTopButton :: openModalInfoButton(id='importThreatsButton', text='Importér trusler', iconClass='ti-import', target='#catalogImportModal')}"></div>
                         <div th:replace="~{fragments/component/createTaskButton :: createTaskButton}"></div>
                     </div>
                 </div>
@@ -52,6 +54,9 @@
 
 
 <div th:replace="~{fragments/footer :: footer (taskDialog = true, gridjs = true, sweetalerts = true)}"></div>
+
+<div th:replace="~{catalogs/catalog-import-modal :: catalogImportModal(catalogIdentifier=${catalog.identifier})}"></div>
+<script type="module" th:src="@{/js/catalogs/catalog-import.js}" defer></script>
 
 <script th:inline="javascript">
     /*<![CDATA[*/
@@ -149,6 +154,10 @@
     }
 
     document.addEventListener("DOMContentLoaded", function(event) {
+        document.getElementById('saveAsExcelButton').addEventListener('click', () => {
+            window.location.href = `${restUrl}/${catalogIdentifier}/export`;
+        });
+
         fetch(`${formUrl}?catalogIdentifier=${catalogIdentifier}`)
                 .then(response => response.text()
                         .then(data => {

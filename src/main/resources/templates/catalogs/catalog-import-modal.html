@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="da">
+<head></head>
+<body>
+
+<div th:fragment="catalogImportModal(catalogIdentifier)">
+    <div class="modal fade" id="catalogImportModal" tabindex="-1" aria-hidden="true"
+         th:data-catalog-identifier="${catalogIdentifier}"
+         th:data-preview-url="@{/rest/catalogs/import/preview}"
+         th:data-import-url="@{/rest/catalogs/import}"
+         th:data-view-url="@{/catalogs/}">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="catalogImportTitle"></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Luk"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="catalogImportError" class="alert alert-danger d-none" role="alert"></div>
+
+                    <form id="catalogImportForm">
+                        <div class="row mb-3" id="catalogImportNameRow">
+                            <label for="catalogImportName" class="col-sm-4 col-form-label">Navn</label>
+                            <div class="col-sm-8">
+                                <input id="catalogImportName" type="text" class="form-control" maxlength="255">
+                            </div>
+                        </div>
+                        <div class="row mb-3" id="catalogImportHiddenRow">
+                            <div class="col-sm-4"></div>
+                            <div class="col-sm-8">
+                                <input id="catalogImportHidden" class="form-check-input" type="checkbox" checked>
+                                <label for="catalogImportHidden" class="form-check-label">Skjult</label>
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <label for="catalogImportFile" class="col-sm-4 col-form-label">Fil</label>
+                            <div class="col-sm-8">
+                                <input id="catalogImportFile" type="file" class="form-control" accept=".xlsx,.csv">
+                                <small class="form-text text-muted d-block mt-2">
+                                    Excel (.xlsx) med to kolonner: trusselstype og trussel. Første række er overskrifter.
+                                    CSV skal være semikolonsepareret og gemt som UTF-8. Maks. 1.000 rækker og 1 MB.
+                                </small>
+                                <a class="small" th:href="@{/rest/catalogs/import/template}">Hent skabelon (.xlsx)</a>
+                            </div>
+                        </div>
+                    </form>
+
+                    <div id="catalogImportReceipt" class="d-none">
+                        <p id="catalogImportSummary" class="fw-bold"></p>
+                        <table class="table table-sm table-striped">
+                            <thead>
+                            <tr>
+                                <th>Type</th>
+                                <th class="text-end">Antal</th>
+                            </tr>
+                            </thead>
+                            <tbody id="catalogImportTypes"></tbody>
+                        </table>
+
+                        <div id="catalogImportErrors" class="d-none">
+                            <p id="catalogImportErrorSummary" class="fw-bold text-danger"></p>
+                            <table class="table table-sm table-striped">
+                                <thead>
+                                <tr>
+                                    <th>Række</th>
+                                    <th>Fejl</th>
+                                </tr>
+                                </thead>
+                                <tbody id="catalogImportErrorRows"></tbody>
+                            </table>
+                            <p id="catalogImportMoreErrors" class="text-muted d-none"></p>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuller</button>
+                    <button type="button" class="btn btn-secondary d-none" id="catalogImportBackButton">Tilbage</button>
+                    <button type="button" class="btn btn-primary" id="catalogImportPreviewButton">Fortsæt</button>
+                    <button type="button" class="btn btn-primary d-none" id="catalogImportConfirmButton">Importér</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <template id="catalogImportTypeRowTemplate">
+        <tr>
+            <td data-field="type"></td>
+            <td data-field="count" class="text-end"></td>
+        </tr>
+    </template>
+
+    <template id="catalogImportErrorRowTemplate">
+        <tr>
+            <td data-field="row"></td>
+            <td data-field="message"></td>
+        </tr>
+    </template>
+</div>
+
+</body>
+</html>
