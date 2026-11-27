@@ -4,6 +4,8 @@ import dk.digitalidentity.Constants;
 import dk.digitalidentity.model.entity.ChoiceMeasure;
 import dk.digitalidentity.model.entity.ChoiceMeasureCategory;
 import dk.digitalidentity.model.entity.ChoiceValue;
+import dk.digitalidentity.security.annotations.crud.RequireCreateOwnerOnly;
+import dk.digitalidentity.security.annotations.crud.RequireReadOwnerOnly;
 import dk.digitalidentity.security.annotations.sections.RequireConfiguration;
 import dk.digitalidentity.service.ChoiceMeasureCategoryService;
 import dk.digitalidentity.service.ChoiceMeasuresService;
@@ -41,6 +43,7 @@ public class MeasuresSchemaController {
 	private final ChoiceService choiceService;
 
 
+	@RequireReadOwnerOnly
 	@GetMapping
 	public String schema() {
 		return "assets/measures/schema";
@@ -49,6 +52,7 @@ public class MeasuresSchemaController {
 	record CategoryDTO(Long id, String name, Integer sortOrder, List<MeasureDTO> measures) {}
 	record MeasureDTO(Long id, String identifier, String name, Boolean multiSelect, Integer sortOrder, boolean isFirst, boolean isLast) {}
 
+	@RequireReadOwnerOnly
 	@GetMapping("fragment")
 	@Transactional
 	public String fragment(final Model model) {
@@ -98,6 +102,7 @@ public class MeasuresSchemaController {
 	// Category endpoints
 	record CategoryFormDTO(Long id, String name) {}
 
+	@RequireCreateOwnerOnly
 	@GetMapping("category/form")
 	public String categoryForm(final Model model, @RequestParam(name = "id", required = false) final Long id) {
 		if (id == null) {
@@ -114,6 +119,7 @@ public class MeasuresSchemaController {
 		return "assets/measures/fragments/categoryForm :: categoryForm";
 	}
 
+	@RequireCreateOwnerOnly
 	@PostMapping("category/form")
 	@Transactional
 	public String categoryFormPost(@ModelAttribute final CategoryFormDTO dto, final Model model) {
@@ -163,6 +169,7 @@ public class MeasuresSchemaController {
 	// Measure endpoints
 	record MeasureFormDTO(Long id, Long categoryId, String name, Boolean multiSelect, List<Long> valueIds) {}
 
+	@RequireCreateOwnerOnly
 	@GetMapping("measure/form")
 	public String measureForm(final Model model, @RequestParam(name = "id", required = false) final Long id) {
 		List<ChoiceMeasureCategory> categories = categoryService.findAll().stream()
@@ -200,6 +207,7 @@ public class MeasuresSchemaController {
 		}
 		return "assets/measures/fragments/measureForm :: measureForm";
 	}
+	@RequireCreateOwnerOnly
 	@PostMapping("measure/form")
 	@Transactional
 	public String measureFormPost(@ModelAttribute final MeasureFormDTO dto, final Model model) {

@@ -3,7 +3,8 @@ import {renderChart, destroyChart} from "./statistic-service.js";
 export async function initStatisticView(domain) {
 
     const statisticButton = document.getElementById('toggleStatisticButton');
-    statisticButton.addEventListener('click', async (e) => openStatisticModal(domain))
+    // The button is not on the page when the user has no access to the module the statistics belong to
+    statisticButton?.addEventListener('click', async (e) => openStatisticModal(domain))
 
 }
 

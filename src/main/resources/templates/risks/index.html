@@ -23,7 +23,7 @@
                     <div class="align-self-center d-inline-flex gap-2">
                         <div th:replace="~{fragments/component/pageTopButton :: infoButton(id='saveAsExcelButton', text='Gem som Excel', iconClass='ti-bookmark')}"></div>
                         <div th:replace="~{fragments/component/pageTopButton :: infoButton(id='createExternalThreatassessmentButton', text='Tilknyt Ekstern Risikovurdering', iconClass='ti-plus')}"></div>
-                        <div th:replace="~{fragments/component/pageTopButton :: openModalInfoButton(id='createThreatassessmentButton', text='Ny risikovurdering', iconClass='ti-plus', target='#createModal')}"></div>
+                        <th:block sec:authorize="hasRole('ROLE_s_risk')"><div th:replace="~{fragments/component/pageTopButton :: openModalInfoButton(id='createThreatassessmentButton', text='Ny risikovurdering', iconClass='ti-plus', target='#createModal')}"></div></th:block>
                         <div th:replace="~{fragments/component/createTaskButton :: createTaskButton}"></div>
                     </div>
                 </div>

@@ -1,5 +1,6 @@
 package dk.digitalidentity.controller.mvc.Assets;
 
+import dk.digitalidentity.security.annotations.sections.RequireConfiguration;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import dk.digitalidentity.Constants;
 import dk.digitalidentity.config.OS2complianceConfiguration;
@@ -51,10 +52,8 @@ import dk.digitalidentity.model.entity.enums.ThirdCountryTransfer;
 import dk.digitalidentity.model.entity.enums.ThreatAssessmentType;
 import dk.digitalidentity.security.Roles;
 import dk.digitalidentity.security.SecurityUtil;
-import dk.digitalidentity.security.annotations.crud.RequireCreateAll;
 import dk.digitalidentity.security.annotations.crud.RequireDeleteOwnerOnly;
 import dk.digitalidentity.security.annotations.crud.RequireReadOwnerOnly;
-import dk.digitalidentity.security.annotations.crud.RequireUpdateAll;
 import dk.digitalidentity.security.annotations.crud.RequireUpdateOwnerOnly;
 import dk.digitalidentity.security.annotations.sections.RequireAsset;
 import dk.digitalidentity.service.AiAssessmentService;
@@ -171,6 +170,10 @@ public class AssetsController {
 	@GetMapping("form")
 	public String form(final Model model, @RequestParam(name = "id", required = false) final Long id) {
 		if (id == null) {
+			// creating requires create-all, editing is checked against the asset below
+			if (!SecurityUtil.isOperationAllowed(Roles.CREATE_ALL)) {
+				throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+			}
 			model.addAttribute("asset", new Asset());
 			model.addAttribute("formId", "createForm");
 			model.addAttribute("formTitle", "Nyt aktiv");
@@ -178,6 +181,7 @@ public class AssetsController {
 		} else {
 			final Asset asset = assetService.get(id)
 					.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+			ensureEditingIsAllowed(asset);
 			model.addAttribute("asset", asset);
 			model.addAttribute("formId", "editForm");
 			model.addAttribute("formTitle", "Rediger aktiv");
@@ -187,7 +191,7 @@ public class AssetsController {
 		return "assets/form";
 	}
 
-	@RequireCreateAll
+	@RequireUpdateOwnerOnly
 	@Transactional
 	@PostMapping("form")
 	public String formCreate(@ModelAttribute final Asset asset) {
@@ -196,6 +200,7 @@ public class AssetsController {
         if (asset.getId() != null) {
             Asset existingAsset = assetService.findById(asset.getId())
                 .orElseThrow();
+			ensureEditingIsAllowed(existingAsset);
             existingAsset.setName(asset.getName());
             existingAsset.setAssetType(asset.getAssetType());
 
@@ -203,6 +208,9 @@ public class AssetsController {
 
             return "redirect:/assets";
 		} else {
+			if (!SecurityUtil.isOperationAllowed(Roles.CREATE_ALL)) {
+				throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+			}
 			asset.setAssetStatus(AssetStatus.NOT_STARTED);
 			asset.setAiStatus(ContainsAITechnologyEnum.UNDECIDED);
 			asset.setCriticality(Criticality.NON_CRITICAL);
@@ -210,6 +218,12 @@ public class AssetsController {
             final Asset newAsset = assetService.create(asset);
             return "redirect:/assets/" + newAsset.getId();
         }
+	}
+
+	private void ensureEditingIsAllowed(final Asset asset) {
+		if (!SecurityUtil.isOperationAllowed(Roles.UPDATE_ALL) && !assetService.isOwning(asset)) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
 	}
 
 	// the riskAssessmentConductedDate has to be of type Date because LocalDate can not be parsed by JsonSimpleMessage
@@ -223,6 +237,10 @@ public class AssetsController {
     @Transactional
 	public String view(final Model model, @PathVariable final long id) {
 		final Asset asset = assetService.get(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+		// Users without read-all may only open the assets they are responsible for (same rule as the list)
+		if (!SecurityUtil.isOperationAllowed(Roles.READ_ALL) && !assetService.isOwning(asset)) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
 
         final List<Relatable> allRelatedTo = relationService.findAllRelatedTo(asset);
         final List<Relatable> relatedAssets = allRelatedTo.stream().filter(r -> r.getRelationType() == RelationType.ASSET).toList();
@@ -308,6 +326,9 @@ public class AssetsController {
 					aiAssessmentService.getRequirementQuestions(), aiAssessmentService.getPersonalDataQuestions()));
 		}
 		model.addAttribute("relatedAssets", relatedAssets);
+		model.addAttribute("openableRelatedAssetIds", relatedAssets.stream()
+				.filter(r -> SecurityUtil.isOperationAllowed(Roles.READ_ALL) || (r instanceof Asset a && assetService.isOwning(a)))
+				.map(Relatable::getId).collect(Collectors.toSet()));
         model.addAttribute("relatedAssetsRiskMap", assetService.getLatestRiskAssessment(relatedAssets));
 		model.addAttribute("relatedIncidents", relatedIncidents);
 		model.addAttribute("registers", registers);
@@ -371,7 +392,7 @@ public class AssetsController {
         }
 
 		final boolean canCreateThreatAssessment = SecurityUtil.isOperationAllowed(Roles.CREATE_ALL)
-				|| (SecurityUtil.isOperationAllowed(Roles.CREATE_OWNER_ONLY) && assetService.isOwning(asset));
+				|| (SecurityUtil.canCreateAnalysis() && assetService.isOwning(asset));
 		model.addAttribute("canCreateThreatAssessment", canCreateThreatAssessment);
 		if (canCreateThreatAssessment) {
 			final ThreatAssessment newRisk = new ThreatAssessment();
@@ -453,6 +474,7 @@ public class AssetsController {
     @Transactional
     public void assetDelete(@PathVariable final Long id) {
         final Asset asset = assetService.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        ensureDeleteAllowed(asset);
 
         // All related checks should be deleted along with the asset
         final List<Task> tasks = taskService.findRelatedTasks(asset, t -> t.getTaskType() == TaskType.CHECK);
@@ -578,6 +600,8 @@ public class AssetsController {
     @Transactional
     @PostMapping("dpia")
     public String dpia(@ModelAttribute final AssetDPIAPageDTO dpiaForm) {
+		// assets (class level) + DPIA are both required
+		SecurityUtil.requireSection(Roles.SECTION_DPIA);
         final Asset asset = assetService.get(dpiaForm.getAssetId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         if(!SecurityUtil.isOperationAllowed(Roles.UPDATE_ALL) && !assetService.isOwning(asset)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
@@ -750,10 +774,17 @@ public class AssetsController {
 	public String subSupplierDelete(@RequestParam(name = "id") final Long id, @RequestParam(name = "asset") final Long assetId) {
 		final Asset asset = assetService.get(assetId)
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+		ensureDeleteAllowed(asset);
 		final AssetSupplierMapping subsupplier = asset.getSuppliers().stream().filter(s -> Objects.equals(s.getId(), id)).findAny()
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 		asset.getSuppliers().remove(subsupplier);
 		return "/assets/" + asset.getId();
+	}
+
+	private void ensureDeleteAllowed(final Asset asset) {
+		if (!(SecurityUtil.isOperationAllowed(Roles.DELETE_ALL) || (SecurityUtil.isOperationAllowed(Roles.DELETE_OWNER_ONLY) && assetService.isOwning(asset)))) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
 	}
 
 	@RequireUpdateOwnerOnly
@@ -948,6 +979,7 @@ public class AssetsController {
 	}
 
 	@RequireReadOwnerOnly
+    @RequireConfiguration
     @GetMapping("dpia/schema")
     public String dpiaSchema(final Model model) {
         return "dpia/schema";
@@ -956,6 +988,7 @@ public class AssetsController {
 
     record TemplateSectionDTO(long id, Long sortKey, String identifier, String heading, String explainer, boolean canOptOut, boolean hasOptedOut, List<DPIATemplateQuestion> dpiaTemplateQuestions, long minQuestionSortKey, long maxQuestionSortKey) {}
 	@RequireReadOwnerOnly
+	@RequireConfiguration
 	@GetMapping("dpia/schema/fragment")
     @Transactional
     public String editRelation(final Model model) {
@@ -982,6 +1015,7 @@ public class AssetsController {
 
     record DPIATemplateQuestionForm(Long id, String title, String instructions, Long sectionId) {}
 	@RequireReadOwnerOnly
+    @RequireConfiguration
     @GetMapping("dpia/schema/question/form")
     public String questionForm(final Model model, @RequestParam(name = "id", required = false) final Long id) {
         model.addAttribute("action", "schema/question/form");
@@ -1007,8 +1041,9 @@ public class AssetsController {
         return "dpia/fragments/questionForm";
     }
 
-	@RequireUpdateAll
+	@RequireUpdateOwnerOnly
 	@Transactional
+	@RequireConfiguration
 	@PostMapping("dpia/schema/question/form")
 	public String formPost(@ModelAttribute final DPIATemplateQuestionForm dpiaTemplateQuestionForm) throws IOException {
 		DPIATemplateSection section = dpiaTemplateSectionService.findById(dpiaTemplateQuestionForm.sectionId).orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST));

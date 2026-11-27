@@ -16,7 +16,7 @@ class ChoiceService {
             return;
         }
         // Otherwise add it as a new option and select it
-        choices.setChoices([{ value, label, selected: true }], 'value', 'label', false);
+        choices.setChoices([{ value, label: choiceLabel(label), selected: true }], 'value', 'label', false);
     }
 
     /**
@@ -57,8 +57,13 @@ class ChoiceService {
             (reg) => ({ value: reg.id, label: truncateString(reg.name, 60) }));
     }
 
-    updateUsers(choices, search) {
-        return this.#loadChoices(choices, this.#url('/rest/users/autocomplete', { search }),
+    /**
+     * Read-only users cannot be responsible for anything, so they are left out unless includeReadOnly is set
+     * (for pickers where the user is not made responsible, e.g. mail recipients and meeting attendees).
+     */
+    updateUsers(choices, search, includeReadOnly = false) {
+        const params = includeReadOnly ? { search, includeReadOnly: true } : { search };
+        return this.#loadChoices(choices, this.#url('/rest/users/autocomplete', params),
             (user) => ({ value: user.uuid, label: this.userLabel(user) }));
     }
 
@@ -118,8 +123,8 @@ class ChoiceService {
         return this.#updateRelationsOfTypes(choices, 'PRECAUTION', search);
     }
 
-    initUserSelect(elementId, prefetch = true) {
-        return this.#initRemoteSelect(elementId, (choices, search) => this.updateUsers(choices, search), prefetch);
+    initUserSelect(elementId, prefetch = true, includeReadOnly = false) {
+        return this.#initRemoteSelect(elementId, (choices, search) => this.updateUsers(choices, search, includeReadOnly), prefetch);
     }
 
     initOUSelect(elementId, prefetch = true) {
@@ -174,7 +179,7 @@ class ChoiceService {
                 throw new Error(`Kunne ikke hente valgmuligheder (${response.status})`);
             }
             const data = await response.json();
-            choices.setChoices(data.content.map(toChoice), 'value', 'label', true);
+            choices.setChoices(data.content.map(toChoice).map(choice => ({ ...choice, label: choiceLabel(choice.label) })), 'value', 'label', true);
         } catch (error) {
             toastService.error(error);
         }

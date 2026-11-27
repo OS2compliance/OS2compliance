@@ -1,5 +1,6 @@
 package dk.digitalidentity.controller.mvc;
 
+import dk.digitalidentity.security.annotations.sections.RequireNoSection;
 import dk.digitalidentity.model.entity.Relatable;
 import dk.digitalidentity.model.entity.Relation;
 import dk.digitalidentity.model.entity.enums.RelationType;
@@ -30,6 +31,7 @@ import java.util.Map;
 @SuppressWarnings("ClassEscapesDefinedScope")
 @Slf4j
 @Controller
+@RequireNoSection
 @RequestMapping("relatables")
 @RequiredArgsConstructor
 public class RelatableController {
@@ -52,11 +54,16 @@ public class RelatableController {
 			return getReturnPath(dto.id(), relateTo);
 		}
         ensureModificationIsAllowed(relateTo);
+		ensureSectionAccess(relateTo);
 
-		dto.relations().stream()
+		// Resolve and validate everything first, so nothing is related if any of the entities is forbidden
+		final List<Relatable> toRelate = dto.relations().stream()
 				.map(relatedId -> relatableService.findById(relatedId)
 						.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Relateret entitet ikke fundet")))
-				.forEach(relatable -> relationService.relate(relateTo, relatable, dto.properties));
+				.toList();
+		toRelate.forEach(this::ensureSectionAccess);
+
+		toRelate.forEach(relatable -> relationService.relate(relateTo, relatable, dto.properties));
 		return getReturnPath(dto.id(), relateTo);
 	}
 
@@ -74,6 +81,7 @@ public class RelatableController {
         final Relatable relatedTo = relatableService.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 		final Relation toUpdate = relationService.findRelationEntity(relatedTo, relatedId, relatedType);
 		ensureModificationIsAllowed(relatedTo);
+		ensureSectionAccess(relatedTo);
 		relationService.updateRelationProperties(toUpdate, dto.properties);
 		return getReturnPath(id, relatedTo);
     }
@@ -86,8 +94,18 @@ public class RelatableController {
 		final Relatable relatedTo = relatableService.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         final Relation toDelete = relationService.findRelationEntity(relatedTo, relatedId, relatedType);
         ensureModificationIsAllowed(relatedTo);
+		ensureSectionAccess(relatedTo);
 		relationService.delete(toDelete);
 		return getReturnPath(id, relatedTo);
+	}
+
+    /**
+	 * Relations are shared between modules, so the user needs the module of the entity being changed.
+	 */
+	private void ensureSectionAccess(final Relatable relatable) {
+		if (!SecurityUtil.hasSectionFor(relatable.getRelationType())) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
 	}
 
     private String getReturnPath(final long id, final Relatable relatable) {

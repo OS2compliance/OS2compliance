@@ -1,6 +1,8 @@
 package dk.digitalidentity.controller.mvc;
 
+import dk.digitalidentity.security.annotations.sections.RequireNoSection;
 import dk.digitalidentity.model.entity.User;
+import dk.digitalidentity.security.Roles;
 import dk.digitalidentity.security.SecurityUtil;
 import dk.digitalidentity.security.annotations.crud.RequireReadOwnerOnly;
 import dk.digitalidentity.service.AssetService;
@@ -26,11 +28,11 @@ import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
 @Controller
+@RequireNoSection
 @RequiredArgsConstructor
 public class DefaultController implements ErrorController {
 	private final ErrorAttributes errorAttributes = new DefaultErrorAttributes();
@@ -38,11 +40,54 @@ public class DefaultController implements ErrorController {
 	private final AssetService assetService;
 	private final ChoiceService choiceService;
 
+	/**
+	 * Et modul brugeren kan lande på, med den læserolle siden kræver ud over modulet.
+	 */
+	public record StartPage(String section, String url, String readRole) {
+		StartPage(final String section, final String url) {
+			this(section, url, Roles.READ_OWNER_ONLY);
+		}
+
+		boolean isAccessible() {
+			return SecurityUtil.isOperationAllowed(section) && SecurityUtil.isOperationAllowed(readRole);
+		}
+	}
+
+	/** Moduler i samme rækkefølge som navigationen. Bruges når brugeren ikke har adgang til dashboardet. */
+	public static final List<StartPage> MODULE_START_PAGES = List.of(
+			new StartPage(Roles.SECTION_STANDARD, "/standards"),
+			new StartPage(Roles.SECTION_REGISTER, "/registers"),
+			new StartPage(Roles.SECTION_ASSET, "/assets"),
+			new StartPage(Roles.SECTION_DBS, "/dbs/assets"),
+			new StartPage(Roles.SECTION_SUPPLIER, "/suppliers"),
+			new StartPage(Roles.SECTION_RISK_ASSESSMENT, "/risks"),
+			new StartPage(Roles.SECTION_DPIA, "/dpia"),
+			new StartPage(Roles.SECTION_DOCUMENT, "/documents"),
+			new StartPage(Roles.SECTION_TASK, "/tasks"),
+			// hændelsesloggen kræver læs alle
+			new StartPage(Roles.SECTION_INCIDENT, "/incidents/logs", Roles.READ_ALL),
+			new StartPage(Roles.SECTION_REPORT, "/reports"),
+			new StartPage(Roles.SECTION_ADMIN, "/admin/inactive"),
+			new StartPage(Roles.SECTION_SETTINGS, "/settings/form", Roles.UPDATE_ALL),
+			new StartPage(Roles.SECTION_CONFIGURATION, "/assets/measures/schema")
+	);
+
 	@Transactional
     @GetMapping("/dashboard")
     @RequireReadOwnerOnly
 	public String index(final Model model) {
         if (SecurityUtil.isLoggedIn()) {
+			// Brugere uden dashboard-modulet sendes til det første modul de har adgang til
+			if (!SecurityUtil.isOperationAllowed(Roles.SECTION_DASHBOARD)) {
+				final var startPage = MODULE_START_PAGES.stream()
+						.filter(StartPage::isAccessible)
+						.map(StartPage::url)
+						.findFirst();
+				if (startPage.isPresent()) {
+					return "redirect:" + startPage.get();
+				}
+				throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+			}
             final var userUuid = SecurityUtil.getLoggedInUserUuid();
             if(userUuid != null) {
                 final User user = userService.findByUuid(userUuid).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));

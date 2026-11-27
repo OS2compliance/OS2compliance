@@ -57,7 +57,8 @@ document.addEventListener("DOMContentLoaded", function(event) {
 
 function initFormDialog() {
     const dialog = document.getElementById('formDialog')
-    if (dialog) {
+    // The create form is only preloaded for users who may create; editors load the form per asset
+    if (dialog && dialog.dataset.canCreate === 'true') {
         fetch(formUrl)
             .then(response => {
                 if (response.ok) {

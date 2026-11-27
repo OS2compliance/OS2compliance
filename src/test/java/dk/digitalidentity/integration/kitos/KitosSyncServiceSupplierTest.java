@@ -25,6 +25,8 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class KitosSyncServiceSupplierTest {
 
+    private static final UUID RIGHTS_HOLDER_UUID = UUID.randomUUID();
+
     @Mock private AssetService assetService;
     @Mock private SupplierService supplierService;
     @Mock private SettingsService settingsService;
@@ -32,33 +34,35 @@ class KitosSyncServiceSupplierTest {
     @InjectMocks private KitosSyncService kitosSyncService;
 
     @Test
-    void assetWithoutSupplierGetsTheRightsHolder() {
+    void supplierFollowsChangedRightsHolder() {
+        final Supplier previous = new Supplier();
+        previous.getProperties().add(Property.builder().key(KITOS_UUID_PROPERTY_KEY).value("tidligere").entity(previous).build());
         final Asset asset = new Asset();
+        asset.setSupplier(previous);
         final Supplier rightsHolder = new Supplier();
         when(supplierService.findByCvr("12345678")).thenReturn(Optional.of(rightsHolder));
 
-        sync(asset);
+        sync(asset, "12345678");
 
         assertThat(asset.getSupplier()).isSameAs(rightsHolder);
     }
 
     @Test
-    void supplierCreatedByKitosIsKept() {
-        final Supplier kitosSupplier = new Supplier();
-        kitosSupplier.getProperties().add(Property.builder().key(KITOS_UUID_PROPERTY_KEY).value("x").entity(kitosSupplier).build());
+    void renamedSupplierIsFoundByKitosUuid() {
+        final Supplier renamed = new Supplier();
         final Asset asset = new Asset();
-        asset.setSupplier(kitosSupplier);
+        when(supplierService.findByProperty(KITOS_UUID_PROPERTY_KEY, RIGHTS_HOLDER_UUID.toString())).thenReturn(Optional.of(renamed));
 
-        sync(asset);
+        sync(asset, null);
 
-        assertThat(asset.getSupplier()).isSameAs(kitosSupplier);
+        assertThat(asset.getSupplier()).isSameAs(renamed);
     }
 
-    private void sync(final Asset asset) {
+    private void sync(final Asset asset, final String cvr) {
         final UUID systemUuid = UUID.randomUUID();
         when(assetService.findByProperty(KITOS_UUID_PROPERTY_KEY, systemUuid.toString())).thenReturn(Optional.of(asset));
         kitosSyncService.syncItSystems(List.of(new ItSystemResponseDTO()
             .uuid(systemUuid)
-            .rightsHolder(new ShallowOrganizationResponseDTO().cvr("12345678"))));
+            .rightsHolder(new ShallowOrganizationResponseDTO().uuid(RIGHTS_HOLDER_UUID).cvr(cvr))));
     }
 }

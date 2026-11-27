@@ -635,7 +635,7 @@ function updateRelatedPrecautions(choices, search, threatType, threatId, threatI
                 choices.setChoices(data.content.map(reg => {
                     return {
                         id: reg.id,
-                        name: reg.name + ": " + reg.description,
+                        name: choiceLabel(reg.name + ": " + reg.description),
                         labelDescription: reg.description,
                         customProperties: reg.name,
                     };
@@ -813,7 +813,7 @@ function pageLoaded() {
                             const plainName = choice.customProperties ? String(choice.customProperties) : null;
                             // use the plain name for the chip when the setting is off
                             const shortName = !showFullDescription && plainName;
-                            const itemChoice = shortName ? Object.assign({}, choice, {label: shortName}) : choice;
+                            const itemChoice = shortName ? Object.assign({}, choice, {label: choiceLabel(shortName)}) : choice;
                             const itemEl = defaultTemplates.item.call(this, classNames, itemChoice, removeItemButton);
                             linkItemLabel(itemEl, choice.value, plainName);
                             if (!showFullDescription && choice.labelDescription) {
@@ -882,12 +882,12 @@ function pageLoaded() {
     // init send to select
     let responsibleSelect = document.getElementById('sendReportTo');
     if(responsibleSelect !== null) {
-        choiceService.initUserSelect('sendReportTo');
+        choiceService.initUserSelect('sendReportTo', true, true);
     }
     // init send also to select
     let sendAlsoToSelect = document.getElementById('alsoSendTo');
     if(sendAlsoToSelect !== null) {
-        choiceService.initUserSelect('alsoSendTo');
+        choiceService.initUserSelect('alsoSendTo', true, true);
     }
 
     // checkbox listener

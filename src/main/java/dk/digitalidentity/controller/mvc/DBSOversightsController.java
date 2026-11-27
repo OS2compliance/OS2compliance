@@ -1,9 +1,9 @@
 package dk.digitalidentity.controller.mvc;
 
+import dk.digitalidentity.security.annotations.sections.RequireDBS;
 import dk.digitalidentity.model.entity.ChoiceList;
 import dk.digitalidentity.model.entity.ChoiceValue;
 import dk.digitalidentity.security.annotations.crud.RequireReadOwnerOnly;
-import dk.digitalidentity.security.annotations.sections.RequireAsset;
 import dk.digitalidentity.service.ChoiceService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -18,7 +18,7 @@ import java.util.List;
 
 @Slf4j
 @Controller
-@RequireAsset
+@RequireDBS
 @RequestMapping("dbs/oversight")
 @RequiredArgsConstructor
 public class DBSOversightsController {

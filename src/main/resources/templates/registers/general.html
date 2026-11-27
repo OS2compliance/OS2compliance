@@ -117,7 +117,7 @@
         </form>
     </div>
 
-    <div class="row mb-3">
+    <div class="row mb-3" sec:authorize="@accessEvaluator.asset()">
         <div class="col-sm-12">
             <div class="card h-100 shadow-none border-1">
                 <div class="card-header toolbar">
@@ -146,7 +146,7 @@
                             <tbody>
                             <tr th:with="relatedAsset = ${relatedAssetEntry.value}" th:each="relatedAssetEntry : ${relatedAssetsSubSuppliers}">
                                 <td>
-                                    <a th:text="${relatedAsset.asset.name + ' (' + relatedAsset.asset.assetType.caption + ')'}" th:href="@{/assets/{id}(id=${relatedAsset.asset.id})}"></a>
+                                    <th:block th:replace="~{fragments/sectionLink :: link(${@accessEvaluator.canOpen('ASSET', relatedAsset.asset.id)}, @{/assets/{id}(id=${relatedAsset.asset.id})}, ${relatedAsset.asset.name + ' (' + relatedAsset.asset.assetType.caption + ')'})}"></th:block>
                                 </td>
                                 <td th:text="${relatedAsset.asset.supplier?.name}"></td>
                                 <td th:text="${relatedAsset.asset.DataProcessingAgreementStatus?.message}"></td>
@@ -174,7 +174,7 @@
             </div>
         </div>
     </div>
-    <div class="row mb-3">
+    <div class="row mb-3" sec:authorize="@accessEvaluator.task()">
         <div class="col-sm-12">
             <div class="card h-100 shadow-none border-1">
                 <div class="card-header toolbar">
@@ -202,7 +202,7 @@
                             <tbody>
                             <tr th:each="task : ${tasks}">
                                 <td>
-                                    <a th:text="${task.title}" th:href="@{/tasks/{id}(id=${task.id},referral='register-' + ${register.id})}"></a>
+                                    <th:block th:replace="~{fragments/sectionLink :: link(${@accessEvaluator.canOpen('TASK', task.id)}, @{/tasks/{id}(id=${task.id},referral='register-' + ${register.id})}, ${task.title})}"></th:block>
                                 </td>
                                 <td th:text="${task.responsibleUserName}"></td>
                                 <td th:text="${task.responsibleOuName}"></td>
@@ -226,7 +226,7 @@
 
     <div class="row">
 
-        <div class="col-6 mb-3">
+        <div class="col-6 mb-3" sec:authorize="@accessEvaluator.document()">
             <div class="card h-100 shadow-none border-1">
                 <div class="card-header toolbar">
                     <h5 class="toolbar-start m-0">Dokumenter</h5>
@@ -240,7 +240,7 @@
                             <tbody>
                             <tr th:each="document : ${documents}">
                                 <td class="col-lg-10">
-                                    <a th:text="${document.name} + ' - ' + ${document.nextRevision}" th:href="@{/documents/{id}(id=${document.id})}"></a>
+                                    <th:block th:replace="~{fragments/sectionLink :: link(${@accessEvaluator.canOpen('DOCUMENT', document.id)}, @{/documents/{id}(id=${document.id})}, ${document.name} + ' - ' + ${document.nextRevision})}"></th:block>
                                 </td>
                                 <td class="col-lg-2 text-end ps-3 pe-3" title="Fjern relation">
                                     <i class="pli-cross fs-5 me-2" onclick="relationService.deleteRelation(this)" th:attr="data-relatableid=${register.id}, data-relationid=${document.id}, data-relationtype=${document.relationType}"></i>
@@ -256,8 +256,8 @@
         <div class="col-6 mb-3">
             <div th:replace="~{tags/fragment/related_tag_list :: related_tag_list (
                                         tags=${register.tags}, parentId=${register.id}, parentType='register',
-                                        allowAdd=${#authorization.expression('hasAnyRole(''ROLE_update_owner'',''ROLE_update_all'')')},
-                                        allowRemove=${#authorization.expression('hasAnyRole(''ROLE_update_owner'',''ROLE_update_all'')')})}"></div>
+                                        allowAdd=${changeableRegister},
+                                        allowRemove=${changeableRegister})}"></div>
         </div>
     </div>
 

@@ -1,5 +1,6 @@
 package dk.digitalidentity.controller.rest;
 
+import dk.digitalidentity.security.annotations.sections.RequireNoSection;
 import dk.digitalidentity.service.GlobalSearchService;
 import dk.digitalidentity.service.GlobalSearchService.SearchResultSection;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@RequireNoSection
 @RequestMapping("rest/search")
 public class SearchRestController {
 

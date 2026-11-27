@@ -48,7 +48,7 @@ function initModalWithDefaultTransferFrom(elem) {
     let uuid = elem.dataset.uuid;
     let name = elem.dataset.name;
     transferFromChoice.setChoices([{
-        label: name,
+        label: choiceLabel(name),
         value: uuid,
         selected: true
     }]);
@@ -186,7 +186,7 @@ function pageLoaded() {
 
     transferFromSelect = document.getElementById('transferFrom');
     if(transferFromSelect !== null) {
-        transferFromChoice = choiceService.initUserSelect('transferFrom', false);
+        transferFromChoice = choiceService.initUserSelect('transferFrom', false, true);
         transferFromSelect.addEventListener('change', (event) => updateEntityListForTransferFrom(event.detail.value));
     }
     transferToSelect = document.getElementById('transferTo');
@@ -258,7 +258,7 @@ function pageLoaded() {
                                 url = "#"; // Fallback link, hvis typen ikke er genkendt
                                 break;
                         }
-                        htmlResponsibleFor += `<li><a href="${url}">${responsibleFor.typeMessage}: ${responsibleFor.name}</a></li>`;
+                        htmlResponsibleFor += `<li>${sectionLink(url, `${responsibleFor.typeMessage}: ${responsibleFor.name}`)}</li>`;
                     });
                     htmlResponsibleFor += "</ul>";
                     return gridjs.html(htmlResponsibleFor);
@@ -272,7 +272,7 @@ function pageLoaded() {
                 formatter: (cell, row) => {
                     const uuid = row.cells[0]['data'];
                     const name = row.cells[1]['data'];
-                    const transferButton = `<button type="button" title="Overfør ansvar" class="btn btn-icon btn-xs me-1 modalInitButton" data-name="${name}" data-uuid="${uuid}"><i class="ti-angle-double-right fs-5"></i></button>`;
+                    const transferButton = `<button type="button" title="Overfør ansvar" class="btn btn-icon btn-xs me-1 modalInitButton" data-name="${escapeHtml(name)}" data-uuid="${uuid}"><i class="ti-angle-double-right fs-5"></i></button>`;
                     return gridjs.html(transferButton);
                 }
             }

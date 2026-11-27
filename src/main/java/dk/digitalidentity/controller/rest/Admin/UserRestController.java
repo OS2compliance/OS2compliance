@@ -1,5 +1,6 @@
 package dk.digitalidentity.controller.rest.Admin;
 
+import dk.digitalidentity.security.annotations.sections.RequireNoSection;
 import dk.digitalidentity.dao.UserDao;
 import dk.digitalidentity.mapping.UserMapper;
 import dk.digitalidentity.model.dto.PageDTO;
@@ -7,7 +8,9 @@ import dk.digitalidentity.model.dto.ResponsibleUserTableDTO;
 import dk.digitalidentity.model.dto.UserDTO;
 import dk.digitalidentity.model.dto.excel.ExcelExportRequest;
 import dk.digitalidentity.model.dto.excel.ExportMetadataDTO;
+import dk.digitalidentity.security.Roles;
 import dk.digitalidentity.security.annotations.RequireAuthenticated;
+import dk.digitalidentity.security.annotations.sections.RequireAdmin;
 import dk.digitalidentity.security.annotations.crud.RequireReadOwnerOnly;
 import dk.digitalidentity.service.ExcelExportHelperService;
 import dk.digitalidentity.service.ResponsibleUserViewService;
@@ -30,6 +33,7 @@ import java.util.List;
 
 @Slf4j
 @RestController
+@RequireNoSection
 @RequestMapping("rest/users")
 @RequireAuthenticated
 @RequiredArgsConstructor
@@ -42,17 +46,23 @@ public class UserRestController {
 
 	@RequireReadOwnerOnly
     @GetMapping("autocomplete")
-    public PageDTO<UserDTO> autocomplete(@RequestParam("search") final String search) {
+    public PageDTO<UserDTO> autocomplete(@RequestParam("search") final String search,
+                                         @RequestParam(value = "includeReadOnly", defaultValue = "false") final boolean includeReadOnly) {
         final Pageable page = PageRequest.of(0, 25, Sort.by("name").ascending());
+        final String replacedString = search == null ? "" : search.replace(' ', '%');
+        // Skrivebeskyttede brugere kan ikke vælges som ansvarlige, medmindre kaldet udtrykkeligt beder om dem (fx modtagere af mails)
         if (StringUtils.length(search) == 0) {
-            return userMapper.toDTO(userDao.findAllByActiveTrue(page));
-        } else {
-            final String replacedString = search.replace(' ', '%');
-            return userMapper.toDTO(userDao.searchForUser("%" + replacedString + "%", page));
+            return userMapper.toDTO(includeReadOnly
+                    ? userDao.findAllByActiveTrue(page)
+                    : userDao.findAllByActiveTrueExcludingRole(Roles.READ_ONLY_USER, page));
         }
+        return userMapper.toDTO(includeReadOnly
+                ? userDao.searchForUser("%" + replacedString + "%", page)
+                : userDao.searchForUserExcludingRole("%" + replacedString + "%", Roles.READ_ONLY_USER, page));
 
     }
 
+	@RequireAdmin
 	@RequireReadOwnerOnly
 	@GetMapping("inactive/export-metadata")
 	public ExportMetadataDTO getExportMetadata() {
@@ -60,6 +70,7 @@ public class UserRestController {
 	}
 
 	@PostMapping("inactive/export-custom")
+	@RequireAdmin
 	@RequireReadOwnerOnly
 	public void exportCustom(
 			@RequestBody ExcelExportRequest request,

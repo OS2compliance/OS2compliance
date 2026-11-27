@@ -16,36 +16,18 @@
                 </tr>
                 </thead>
                 <tbody>
-                <tr th:each="relation : ${relations}" th:unless="${relation.relationType == null || relation.relationType == T(dk.digitalidentity.model.entity.enums.RelationType).THREAT_ASSESSMENT_RESPONSE}">
+                <tr th:each="relation : ${relations}" th:unless="${relation.relationType == null || !@accessEvaluator.canAccess(relation.relationType) || relation.relationType == T(dk.digitalidentity.model.entity.enums.RelationType).THREAT_ASSESSMENT_RESPONSE}">
                     <td class="col-lg-9">
                         <div th:switch="${relation.relationType}">
-                            <a th:case="${T(dk.digitalidentity.model.entity.enums.RelationType).SUPPLIER}" th:href="'/suppliers/' + ${relation.id}">
-                                <span th:text="${relation.name}"></span>
-                            </a>
-                            <a th:case="${T(dk.digitalidentity.model.entity.enums.RelationType).CONTACT}" th:href="'/contacts/' + ${relation.id}">
-                                <span th:text="${relation.name}"></span>
-                            </a>
-                            <a th:case="${T(dk.digitalidentity.model.entity.enums.RelationType).TASK}" th:href="'/tasks/' + ${relation.id}">
-                                <span th:text="${relation.name}"></span>
-                            </a>
-                            <a th:case="${T(dk.digitalidentity.model.entity.enums.RelationType).DOCUMENT}" th:href="'/documents/' + ${relation.id}">
-                                <span th:text="${relation.name}"></span>
-                            </a>
-                            <a th:case="${T(dk.digitalidentity.model.entity.enums.RelationType).REGISTER}" th:href="'/registers/' + ${relation.id}">
-                                <span th:text="${relation.name}"></span>
-                            </a>
-                            <a th:case="${T(dk.digitalidentity.model.entity.enums.RelationType).ASSET}" th:href="'/assets/' + ${relation.id}">
-                                <span th:text="${relation.name}"></span>
-                            </a>
-                            <a th:case="${T(dk.digitalidentity.model.entity.enums.RelationType).DBSASSET}" th:href="'/dbs/assets/'">
-                                <span th:text="${relation.name}"></span>
-                            </a>
-                            <a th:case="${T(dk.digitalidentity.model.entity.enums.RelationType).THREAT_ASSESSMENT}" th:href="'/risks/' + ${relation.id}">
-                                <span th:text="${relation.name}"></span>
-                            </a>
-                            <a th:case="${T(dk.digitalidentity.model.entity.enums.RelationType).STANDARD_SECTION}" th:href="'/standards/supporting/' + ${relation.standardIdentifier}">
-                                <span th:text="${relation.name}"></span>
-                            </a>
+                            <th:block th:case="${T(dk.digitalidentity.model.entity.enums.RelationType).SUPPLIER}"><th:block th:replace="~{fragments/sectionLink :: link(${@accessEvaluator.canOpen(relation.relationType, relation.id)}, '/suppliers/' + ${relation.id}, ${relation.name})}"></th:block></th:block>
+                            <th:block th:case="${T(dk.digitalidentity.model.entity.enums.RelationType).CONTACT}"><th:block th:replace="~{fragments/sectionLink :: link(${@accessEvaluator.canOpen(relation.relationType, relation.id)}, '/contacts/' + ${relation.id}, ${relation.name})}"></th:block></th:block>
+                            <th:block th:case="${T(dk.digitalidentity.model.entity.enums.RelationType).TASK}"><th:block th:replace="~{fragments/sectionLink :: link(${@accessEvaluator.canOpen(relation.relationType, relation.id)}, '/tasks/' + ${relation.id}, ${relation.name})}"></th:block></th:block>
+                            <th:block th:case="${T(dk.digitalidentity.model.entity.enums.RelationType).DOCUMENT}"><th:block th:replace="~{fragments/sectionLink :: link(${@accessEvaluator.canOpen(relation.relationType, relation.id)}, '/documents/' + ${relation.id}, ${relation.name})}"></th:block></th:block>
+                            <th:block th:case="${T(dk.digitalidentity.model.entity.enums.RelationType).REGISTER}"><th:block th:replace="~{fragments/sectionLink :: link(${@accessEvaluator.canOpen(relation.relationType, relation.id)}, '/registers/' + ${relation.id}, ${relation.name})}"></th:block></th:block>
+                            <th:block th:case="${T(dk.digitalidentity.model.entity.enums.RelationType).ASSET}"><th:block th:replace="~{fragments/sectionLink :: link(${@accessEvaluator.canOpen(relation.relationType, relation.id)}, '/assets/' + ${relation.id}, ${relation.name})}"></th:block></th:block>
+                            <th:block th:case="${T(dk.digitalidentity.model.entity.enums.RelationType).DBSASSET}"><th:block th:replace="~{fragments/sectionLink :: link(${@accessEvaluator.canOpen(relation.relationType, relation.id)}, '/dbs/assets/', ${relation.name})}"></th:block></th:block>
+                            <th:block th:case="${T(dk.digitalidentity.model.entity.enums.RelationType).THREAT_ASSESSMENT}"><th:block th:replace="~{fragments/sectionLink :: link(${@accessEvaluator.canOpen(relation.relationType, relation.id)}, '/risks/' + ${relation.id}, ${relation.name})}"></th:block></th:block>
+                            <th:block th:case="${T(dk.digitalidentity.model.entity.enums.RelationType).STANDARD_SECTION}"><th:block th:replace="~{fragments/sectionLink :: link(${@accessEvaluator.canOpen(relation.relationType, relation.id)}, '/standards/supporting/' + ${relation.standardIdentifier}, ${relation.name})}"></th:block></th:block>
                         </div>
                     </td>
                     <td th:text="${relation.relationType.getMessage()}" class="col-lg-2" />

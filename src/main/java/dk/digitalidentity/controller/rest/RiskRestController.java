@@ -40,6 +40,7 @@ import dk.digitalidentity.security.SecurityUtil;
 import dk.digitalidentity.security.annotations.crud.RequireCreateAll;
 import dk.digitalidentity.security.annotations.crud.RequireCreateOwnerOnly;
 import dk.digitalidentity.security.annotations.crud.RequireDeleteOwnerOnly;
+import dk.digitalidentity.security.annotations.crud.RequireReadAll;
 import dk.digitalidentity.security.annotations.crud.RequireReadOwnerOnly;
 import dk.digitalidentity.security.annotations.crud.RequireUpdateOwnerOnly;
 import dk.digitalidentity.security.annotations.sections.RequireRisk;
@@ -473,6 +474,7 @@ public class RiskRestController {
 	}
 
 	public record RiskMatrixItem(int probability, int consequence, int count) {}
+	@RequireReadAll
 	@GetMapping("/dashboard/risk-matrix")
 	public ResponseEntity<List<RiskMatrixItem>> getRiskMatrixData(
 			@RequestParam(value = "types", required = false) List<ThreatAssessmentType> types,
@@ -527,6 +529,7 @@ public class RiskRestController {
 	}
 
 	public record RiskDetailItem(Long id, String name, String type, String assessment, String createdAt) {}
+	@RequireReadAll
 	@GetMapping("/dashboard/risk-matrix/{probability}/{consequence}")
 	public ResponseEntity<List<RiskDetailItem>> getRiskDetails(
 			@PathVariable int probability,
@@ -563,6 +566,7 @@ public class RiskRestController {
 	}
 
 	public record RiskOverTimeData( int[] green, int[] lightGreen, int[] yellow, int[] orange, int[] red) {}
+	@RequireReadAll
 	@GetMapping("/dashboard/risk-over-time/{year}")
 	public ResponseEntity<RiskOverTimeData> getRiskOverTime(@PathVariable int year,
 			@RequestParam(value = "types", required = false) List<ThreatAssessmentType> types,

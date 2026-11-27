@@ -72,12 +72,9 @@ import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
 import org.xhtmlrenderer.pdf.ITextRenderer;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -89,12 +86,16 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
 
 import static dk.digitalidentity.Constants.ASSOCIATED_ASSET_DPIA_PROPERTY;
 import static dk.digitalidentity.service.FilterService.buildPageable;
@@ -688,15 +689,13 @@ public class AssetService implements TagableService<Asset> {
 		Elements imgTags = doc.select("img[src]");
 
 		for (Element img : imgTags) {
-			String src = img.attr("src");
-			try {
-				String processedSrc = convertImgSrcToBase64(src);
-				img.attr("src", processedSrc);
-				img = setImgResizedStyle(img);
+			String dataUri = uploadedImageAsDataUri(img.attr("src"));
+			if (dataUri == null) {
+				img.remove();
+				continue;
 			}
-			catch (IOException | InterruptedException ioE) {
-				System.out.println("Failed to convert image: " + src);
-			}
+			img.attr("src", dataUri);
+			setImgResizedStyle(img);
 		}
 
 		doc.outputSettings().syntax(Document.OutputSettings.Syntax.xml);
@@ -706,60 +705,29 @@ public class AssetService implements TagableService<Asset> {
 		return doc.body().html();
 	}
 
-	private String convertImgSrcToBase64(String imageUrl) throws IOException, InterruptedException {
-		String contentType = "image/png";
-		String result = "";
+	// Only images uploaded through the editor are embedded; the report never fetches a URL from the answer.
+	private String uploadedImageAsDataUri(String src) {
+		int keyIndex = src.indexOf("key=");
+		if (keyIndex < 0) {
+			return null;
+		}
 
-		int keyIndex = imageUrl.indexOf("key=");
-		if (imageUrl.contains("key=")) {
-			String key = imageUrl.substring(keyIndex + "key=".length());
-			String base64 = Base64.getEncoder().encodeToString(s3Service.downloadBytes(key));
-			if (key.endsWith(".jpg") || key.endsWith(".jpeg")) {
-				contentType = "image/jpeg";
-			}
-			else if (key.endsWith(".gif")) {
-				contentType = "image/gif";
-			}
-			else if (key.endsWith(".svg")) {
-				contentType = "image/svg";
-			}
-			result = "data:" + contentType + ";base64," + base64;
+		try {
+			byte[] bytes = s3Service.downloadBytes(src.substring(keyIndex + "key=".length()));
+			String mimeType = bytes == null ? null : imageMimeType(bytes);
+			return mimeType == null ? null : "data:" + mimeType + ";base64," + Base64.getEncoder().encodeToString(bytes);
 		}
-		else {
-			result = getExternalImgAsBase64(imageUrl);
+		catch (IOException e) {
+			log.warn("Could not embed image in DPIA report: {}", src);
+			return null;
 		}
-		return result;
 	}
 
-	private String getExternalImgAsBase64(String imageUrl) {
-		String contentType = "image/png";
-		String imageBytes = "";
-		try {
-			HttpClient client = HttpClient.newHttpClient();
-			HttpRequest request = HttpRequest.newBuilder()
-					.uri(URI.create(imageUrl))
-					.GET()
-					.build();
-
-			HttpResponse<byte[]> response = client.send(request, HttpResponse.BodyHandlers.ofByteArray());
-
-			if (response.statusCode() != 200) {
-				throw new IOException("Failed to fetch image from external URL: " + imageUrl);
-			}
-
-			imageBytes = Base64.getEncoder().encodeToString(response.body());
-			contentType = response.headers().firstValue("Content-Type").orElse("image/png");
-
-			// Strip any charset info, just keep the MIME type
-			int semicolonIndex = contentType.indexOf(";");
-			if (semicolonIndex != -1) {
-				contentType = contentType.substring(0, semicolonIndex);
-			}
+	private static String imageMimeType(byte[] bytes) throws IOException {
+		try (ImageInputStream in = ImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {
+			Iterator<ImageReader> readers = ImageIO.getImageReaders(in);
+			return readers.hasNext() ? readers.next().getOriginatingProvider().getMIMETypes()[0] : null;
 		}
-		catch (IOException | InterruptedException ioE) {
-			log.warn("Could not retrieve external image url for report");
-		}
-		return "data:" + contentType + ";base64," + imageBytes;
 	}
 
 	/**

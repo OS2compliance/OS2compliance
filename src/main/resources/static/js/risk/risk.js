@@ -121,9 +121,9 @@ function CreateTable() {
                         const externalLink = row.cells[columnProperties.indexOf('externalLink')]['data']
                         const url = viewUrl + row.cells[columnProperties.indexOf('id')]['data'];
                         if (external) {
-                            return gridjs.html(`<a href="${externalLink}" target="_blank">${cell} (Ekstern)</a>`);
+                            return gridjs.html(`<a href="${escapeHtml(safeUrl(externalLink))}" target="_blank">${escapeHtml(cell)} (Ekstern)</a>`);
                         } else {
-                            return gridjs.html(`<a href="${url}">${cell}</a>`);
+                            return gridjs.html(`<a href="${url}">${escapeHtml(cell)}</a>`);
                         }
                     }
                 },
@@ -234,7 +234,7 @@ function CreateTable() {
                         const catalogs = cell.split(',').map(catalog => catalog.trim()).filter(catalog => catalog !== '');
                         const badges = catalogs.map(catalog => {
                             const truncated = catalog.length > 20 ? catalog.substring(0, 19) + '...' : catalog;
-                            return `<span class="badge bg-info me-1 mb-1 small" title="${catalog}">${truncated}</span>`;
+                            return `<span class="badge bg-info me-1 mb-1 small" title="${escapeHtml(catalog)}">${escapeHtml(truncated)}</span>`;
                         });
                         return gridjs.html(`<div class="d-flex flex-wrap" style="max-height: 50px; overflow: hidden;">${badges.join('')}</div>`);
                     },
@@ -396,7 +396,7 @@ function EditRiskService() {
 
         const presentSelect = this.getScopedElementById('editPresentAtMeetingSelect');
         if (presentSelect !== null) {
-            this.presentSelect = choiceService.initUserSelect('editPresentAtMeetingSelect');
+            this.presentSelect = choiceService.initUserSelect('editPresentAtMeetingSelect', true, true);
         }
 
         this.userChoicesSelect = choiceService.initUserSelect("editUserSelect");
@@ -639,7 +639,7 @@ function CopyRiskService() {
         }
         const presentSelect = this.getScopedElementById('copyPresentAtMeetingSelect');
         if (presentSelect !== null) {
-            this.presentSelect = choiceService.initUserSelect('copyPresentAtMeetingSelect');
+            this.presentSelect = choiceService.initUserSelect('copyPresentAtMeetingSelect', true, true);
         }
 
         this.userChoicesSelect = choiceService.initUserSelect("copyUserSelect");

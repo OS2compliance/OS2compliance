@@ -82,7 +82,7 @@
                                     <tbody>
                                     <tr th:each="dpia : ${relatedDPIAs}">
                                         <td >
-                                            <a th:href="'/dpia/'+${dpia.id}" th:text="${dpia.name}"></a>
+                                            <th:block th:replace="~{fragments/sectionLink :: link(${@accessEvaluator.canOpen('DPIA', dpia.id)}, '/dpia/'+${dpia.id}, ${dpia.name})}"></th:block>
                                         </td>
                                         <td th:text="${dpia.responsibleUserName}"></td>
                                         <td th:text="${dpia.responsibleOuName}"></td>

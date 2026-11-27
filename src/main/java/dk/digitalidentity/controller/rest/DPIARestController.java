@@ -162,7 +162,11 @@ public class DPIARestController {
 	@ResponseStatus(value = HttpStatus.OK)
 	@Transactional
 	public void delete(@PathVariable final Long id) {
-		dpiaService.delete(id);
+		final DPIA dpia = dpiaService.findOptional(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+		if (!(SecurityUtil.isOperationAllowed(Roles.DELETE_ALL) || (SecurityUtil.isOperationAllowed(Roles.DELETE_OWNER_ONLY) && dpiaService.isResponsibleFor(dpia)))) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
+		dpiaService.delete(dpia.getId());
 	}
 
 	public record DPIAScreeningUpdateDTO(Long dpiaId, String answer, String choiceIdentifier) {
@@ -234,13 +238,19 @@ public class DPIARestController {
 
 	public record CreateDPIAResponse(Long dpiaId) {}
     public record CreateDPIAFormDTO (String title, List<Long> assetIds, @JsonFormat(pattern="dd/MM-yyyy") LocalDate userUpdatedDate, String responsibleUserUuid, String responsibleOuUuid){}
-	@RequireCreateAll
+	@RequireCreateOwnerOnly
     @PostMapping("create")
     public ResponseEntity<CreateDPIAResponse> createDpia (@RequestBody final  CreateDPIAFormDTO createDPIAFormDTO) throws IOException {
 
         final List<Asset> assets = createDPIAFormDTO.assetIds == null ? new ArrayList<>() : new ArrayList<>(assetService.findAllById(createDPIAFormDTO.assetIds));
 
-		// uden aktiver er der intet aktiv-ejerskab at tjekke, og adgangen styres alene af @RequireCreateAll
+		// uden CREATE_ALL må man kun oprette for aktiver man selv er ansvarlig for, og begrænsede brugere må slet ikke oprette
+		if (!SecurityUtil.isOperationAllowed(Roles.CREATE_ALL)
+				&& (!SecurityUtil.canCreateAnalysis() || assets.isEmpty() || !assets.stream().allMatch(assetService::isEditable))) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
+
+		// uden aktiver er der intet aktiv-ejerskab at tjekke
 		if (!assets.isEmpty() && !assetService.isEditable(assets)) {
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
 		}
@@ -252,12 +262,23 @@ public class DPIARestController {
 
 	public record EditDPIADTO(String title, List<Long> assetIds, @JsonFormat(pattern="dd/MM-yyyy") LocalDate userUpdatedDate, String responsibleUserUuid, String responsibleOuUuid){}
 	@Transactional
-	@RequireCreateAll
+	@RequireUpdateOwnerOnly
 	@PostMapping("{dpiaId}/edit")
 	public ResponseEntity<HttpStatus> createExternalDpia(@PathVariable Long dpiaId,  @RequestBody final EditDPIADTO editDPIADTO) {
 		List<Asset> assets	= editDPIADTO.assetIds == null ? new ArrayList<>() : new ArrayList<>(assetService.findAllById(editDPIADTO.assetIds));
 
 		DPIA dpia = dpiaService.find(dpiaId);
+
+		if (!dpiaService.isEditable(dpia)) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
+		// uden UPDATE_ALL må man kun tilføje aktiver man selv er ansvarlig for
+		if (!SecurityUtil.isOperationAllowed(Roles.UPDATE_ALL)) {
+			final Set<Long> currentAssetIds = dpia.getAssets().stream().map(Asset::getId).collect(Collectors.toSet());
+			if (!assets.stream().filter(a -> !currentAssetIds.contains(a.getId())).allMatch(assetService::isEditable)) {
+				throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+			}
+		}
 
 		dpia.setUserUpdatedDate(editDPIADTO.userUpdatedDate);
 		if(!editDPIADTO.title.isBlank()) {

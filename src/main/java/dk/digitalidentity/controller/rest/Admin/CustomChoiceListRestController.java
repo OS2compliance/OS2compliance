@@ -1,5 +1,6 @@
 package dk.digitalidentity.controller.rest.Admin;
 
+import dk.digitalidentity.security.annotations.sections.RequireTask;
 import dk.digitalidentity.exception.ChoiceValueException;
 import dk.digitalidentity.model.ExcelColumn;
 import dk.digitalidentity.model.ExcludeFromExport;
@@ -150,6 +151,8 @@ public class CustomChoiceListRestController {
 		};
 	}
 	
+	// Used by the task description templates, so it belongs to the task module and not to the admin pages
+	@RequireTask
 	@RequireReadOwnerOnly
 	@GetMapping(value = "/choiceValue/{choiceValueId}", consumes = "*/*")
 	public ResponseEntity<ChoiceValueDetailResponse> getChoiceValue(@PathVariable Long choiceValueId) {

@@ -8,7 +8,7 @@ import dk.digitalidentity.model.entity.Task;
 import dk.digitalidentity.model.entity.enums.TaskType;
 import dk.digitalidentity.security.Roles;
 import dk.digitalidentity.security.SecurityUtil;
-import dk.digitalidentity.security.annotations.crud.RequireCreateOwnerOnly;
+import dk.digitalidentity.security.annotations.crud.RequireCreateAll;
 import dk.digitalidentity.security.annotations.crud.RequireDeleteOwnerOnly;
 import dk.digitalidentity.security.annotations.crud.RequireReadOwnerOnly;
 import dk.digitalidentity.security.annotations.crud.RequireUpdateOwnerOnly;
@@ -62,7 +62,7 @@ public class DocumentsController {
     }
 
 	@Transactional
-	@RequireCreateOwnerOnly
+	@RequireCreateAll
 	@PostMapping("create")
 	public String formCreate(@Valid @ModelAttribute("documentForm") final DocumentFormDTO documentForm,
 			@RequestParam(name = "relations", required = false) final Set<Long> relations) {
@@ -99,6 +99,10 @@ public class DocumentsController {
 	public String documentView(final Model model, @PathVariable final long id) {
 		final Document document = documentService.get(id)
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+		// Users without read-all may only open what they are responsible for (same rule as the list)
+		if (!SecurityUtil.isOperationAllowed(Roles.READ_ALL) && !documentService.isResponsibleFor(document)) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
 
 		if (document.getDocumentType() == null) {
 			throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Document has no document type");
@@ -175,6 +179,9 @@ public class DocumentsController {
     public void documentDelete(@PathVariable final Long id) {
         final Document document = documentService.get(id)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (!(SecurityUtil.isOperationAllowed(Roles.DELETE_ALL) || (SecurityUtil.isOperationAllowed(Roles.DELETE_OWNER_ONLY) && documentService.isResponsibleFor(document)))) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
 
         // All related checks should be deleted along with the document
         final List<Task> tasks = taskService.findRelatedTasks(document, t -> t.getTaskType() == TaskType.CHECK);

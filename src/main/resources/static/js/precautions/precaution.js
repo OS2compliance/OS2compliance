@@ -57,7 +57,7 @@ function initGrid() {
                     const relatedAssets = assetRelations.filter((relation) => relation.precautionId == id);
                     var html = '<ul>'
                     for (const relation of relatedAssets) {
-                        html += '<li><a href="/assets/' + relation.assetId + '">' + relation.assetName + '</a></li>'
+                        html += '<li>' + sectionLink('/assets/' + relation.assetId, relation.assetName) + '</li>'
                     }
                     html += '</ul>'
                     return gridjs.html(html);
@@ -72,7 +72,7 @@ function initGrid() {
                     const id = row.cells[0]['data'];
                     const name = row.cells[1]['data'];
                     const editButton = `<button type="button" class="btn btn-icon btn-outline-light btn-xs me-1 btn-precaution-edit" data-id="${id}"><i class="pli-pencil fs-5"></i></button>`;
-                    const deleteButton = `<button type="button" class="btn btn-icon btn-outline-light btn-xs me-1 btn-precaution-delete" data-id="${id}" data-name="${name}"><i class="pli-trash fs-5"></i></button>`;
+                    const deleteButton = `<button type="button" class="btn btn-icon btn-outline-light btn-xs me-1 btn-precaution-delete" data-id="${id}" data-name="${escapeHtml(name)}"><i class="pli-trash fs-5"></i></button>`;
                     return gridjs.html(editButton + deleteButton);
                 }
             }

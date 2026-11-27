@@ -14,9 +14,10 @@ import dk.digitalidentity.model.dto.excel.ExportMetadataDTO;
 import dk.digitalidentity.model.entity.Tag;
 import dk.digitalidentity.model.entity.User;
 import dk.digitalidentity.model.entity.grid.SupplierGrid;
-import dk.digitalidentity.security.Roles;
 import dk.digitalidentity.security.SecurityUtil;
 import dk.digitalidentity.security.annotations.crud.RequireReadOwnerOnly;
+import dk.digitalidentity.security.annotations.sections.RequireAsset;
+import dk.digitalidentity.security.annotations.sections.RequireIncident;
 import dk.digitalidentity.security.annotations.sections.RequireSupplier;
 import dk.digitalidentity.service.ExcelExportHelperService;
 import dk.digitalidentity.service.SecurityUserService;
@@ -134,6 +135,9 @@ public class SupplierRestController {
 	}
 
 	@RequireReadOwnerOnly
+	@RequireSupplier
+	@RequireAsset
+	@RequireIncident
     @GetMapping("autocomplete")
     public PageDTO<SupplierDTO> autocomplete(@RequestParam("search") final String search) {
         final Pageable page = PageRequest.of(0, 25, Sort.by("name").ascending());
@@ -147,10 +151,10 @@ public class SupplierRestController {
 
 	private Set<AllowedAction> setAllowedActions() {
 		Set<AllowedAction> allowedActions = new HashSet<>();
-		if (SecurityUtil.isOperationAllowed(Roles.UPDATE_ALL)) {
+		if (SecurityUtil.canUpdateAllOrUser()) {
 			allowedActions.add(AllowedAction.UPDATE);
 		}
-		if (SecurityUtil.isOperationAllowed(Roles.DELETE_ALL)) {
+		if (SecurityUtil.canDeleteAllOrUser()) {
 			allowedActions.add(AllowedAction.DELETE);
 		}
 		return allowedActions;

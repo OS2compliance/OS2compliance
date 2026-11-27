@@ -44,8 +44,7 @@ function DBSOversightService() {
                     name: "Navn",
                     formatter: (cell, row) => {
                         let assetId = row.cells[0].data;
-                        let html = `<a href="${assetsUrl}${assetId}">${cell}</a>`
-                        return gridjs.html(html);
+                        return gridSectionLink(`${assetsUrl}${assetId}`, cell);
                     },
                     searchable: {
                         searchKey: 'name'
@@ -55,8 +54,7 @@ function DBSOversightService() {
                     name: "Leverandør",
                     formatter: (cell, row) => {
                         let supplierId = row.cells[1].data;
-                        let html = `<a href="${suppliersUrl}${supplierId}">${cell}</a>`
-                        return gridjs.html(html);
+                        return gridSectionLink(`${suppliersUrl}${supplierId}`, cell);
                     },
                     searchable: {
                         searchKey: 'supplier'
@@ -79,7 +77,7 @@ function DBSOversightService() {
                         let html = '<ul>'
 
                         for (let i = 0; i < cell.length; i++) {
-                            html += '<li>' + cell[i].name + '</li>'
+                            html += '<li>' + escapeHtml(cell[i].name) + '</li>'
                         }
 
                         html += '</ul>'
@@ -94,7 +92,7 @@ function DBSOversightService() {
                     width: "250px",
                     formatter: (cell, row) => {
                         const assetId = row.cells[0]['data'];
-                        const option = cell !== null ? `<option selected>${cell}</option>` : '';
+                        const option = cell !== null ? `<option selected>${escapeHtml(cell)}</option>` : '';
                         const disabled = !superUser ? 'disabled="true"' : '';
                         return gridjs.html(
                             `<select class="form-control form-select choices__input" data-assetid="${assetId}" name="assets" id="responsibleSelect${assetId}" tabindex="-1" ${disabled}>` +
@@ -143,8 +141,7 @@ function DBSOversightService() {
                         if (taskId == null) {
                             return "";
                         }
-                        let html = `<a href="${tasksUrl}${taskId}">${cell}</a>`
-                        return gridjs.html(html);
+                        return gridSectionLink(`${tasksUrl}${taskId}`, cell);
                     },
                     searchable: {
                         searchKey: 'outstandingTask.createdAt'

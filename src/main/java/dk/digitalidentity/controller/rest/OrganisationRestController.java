@@ -1,5 +1,6 @@
 package dk.digitalidentity.controller.rest;
 
+import dk.digitalidentity.security.annotations.sections.RequireNoSection;
 import dk.digitalidentity.dao.OrganisationUnitDao;
 import dk.digitalidentity.mapping.OrganisationUnitMapper;
 import dk.digitalidentity.model.dto.OrganisationUnitDTO;
@@ -26,6 +27,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Slf4j
 @RestController
+@RequireNoSection
 @RequestMapping("rest/ous")
 @RequireAuthenticated
 @RequiredArgsConstructor

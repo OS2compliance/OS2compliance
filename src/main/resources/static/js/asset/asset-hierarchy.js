@@ -157,7 +157,7 @@ function HierarchyService() {
                             text-align: center;
                         ">
                             <div style="font-weight: bold; font-size: 12px; margin-bottom: 4px; color: #333;">
-                                ${d.data.name}${badgeHtml}
+                                ${escapeHtml(d.data.name)}${badgeHtml}
                             </div>
                             <div style="font-size: 10px; color: #666;">
                                 ID: ${d.data.assetId}

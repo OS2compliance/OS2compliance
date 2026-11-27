@@ -266,7 +266,7 @@
                                     <div th:unless="${taskLog.documentName} == null" class="row mb-3">
                                         <label for="documentRelationLink" class="col-sm-2 col-form-label">Relation ved dokument</label>
                                         <div class="col-sm-10" style="padding-top: 10px;">
-                                            <a id="documentRelationLink" th:text="${taskLog.documentName}" th:href="'/documents/' + ${taskLog.documentId}"></a>
+                                            <th:block th:replace="~{fragments/sectionLink :: link(${@accessEvaluator.canOpen('DOCUMENT', taskLog.documentId)}, '/documents/' + ${taskLog.documentId}, ${taskLog.documentName})}"></th:block>
                                         </div>
                                     </div>
                                 </th:block>
@@ -293,7 +293,7 @@
                                 <div th:replace="~{fragments/relations :: relationsfragment (relations=${relations}, completed=${completed}, relatableId=${task.id}, customDelete=false)}"></div>
                             </div>
                             <div class="row">
-                                <div th:replace="~{tags/fragment/related_tag_list :: related_tag_list (tags=${task.tags}, parentId=${task.id}, parentType='task', allowAdd=${completed == null || !completed}, allowRemove=${completed == null || !completed})}"></div>
+                                <div th:replace="~{tags/fragment/related_tag_list :: related_tag_list (tags=${task.tags}, parentId=${task.id}, parentType='task', allowAdd=${changeableTask && (completed == null || !completed)}, allowRemove=${changeableTask && (completed == null || !completed)})}"></div>
                             </div>
                         </div>
                         <div id="_dm-tabsHistorik" class="tab-pane fade" role="tabpanel" aria-labelledby="historik-tab" th:unless="${task.taskType.name() == 'TASK'}" th:if="${not #lists.isEmpty(taskLogs)}">

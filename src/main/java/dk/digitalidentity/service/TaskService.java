@@ -46,6 +46,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import org.springframework.web.util.HtmlUtils;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -479,7 +480,7 @@ public class TaskService implements TagableService<Task> {
 
             String statusText = "Ikke udført";
             if (newestLog != null && newestLog.getTaskResult() != null) {
-                statusText = newestLog.getTaskResult().getCaption();
+                statusText = HtmlUtils.htmlEscape(newestLog.getTaskResult().getCaption());
             }
 
             if (diff < 0) {

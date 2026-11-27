@@ -112,7 +112,7 @@ export class CreateThreatAssessmentService {
     initPresentSelect() {
         const presentSelect = this.getScopedElementById('presentAtMeetingSelect');
         if (presentSelect !== null) {
-            choiceService.initUserSelect('presentAtMeetingSelect');
+            choiceService.initUserSelect('presentAtMeetingSelect', true, true);
         }
     }
 
@@ -317,7 +317,7 @@ function updateTypeSelect(choices, search, types) {
                 choices.setChoices(data.content.map(reg => {
                     return {
                         id: reg.id,
-                        name: truncateString(reg.typeMessage + ": " + reg.name, 60)
+                        name: choiceLabel(truncateString(reg.typeMessage + ": " + reg.name, 60))
                     }
                 }), 'id', 'name', true);
             }))

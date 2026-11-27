@@ -1,5 +1,6 @@
 package dk.digitalidentity.controller.mvc;
 
+import dk.digitalidentity.security.annotations.sections.RequireNoSection;
 import com.itextpdf.kernel.geom.Rectangle;
 import com.itextpdf.kernel.pdf.PdfReader;
 import com.itextpdf.kernel.pdf.StampingProperties;
@@ -22,11 +23,13 @@ import dk.digitalidentity.model.entity.ThreatAssessment;
 import dk.digitalidentity.model.entity.User;
 import dk.digitalidentity.model.entity.enums.DPIAReportReportApprovalStatus;
 import dk.digitalidentity.model.entity.enums.ThreatAssessmentReportApprovalStatus;
+import dk.digitalidentity.security.Roles;
 import dk.digitalidentity.security.SecurityUtil;
 import dk.digitalidentity.security.annotations.RequireAuthenticated;
 import dk.digitalidentity.security.annotations.crud.RequireReadOwnerOnly;
 import dk.digitalidentity.security.annotations.crud.RequireUpdateOwnerOnly;
 import dk.digitalidentity.service.DPIAReportService;
+import dk.digitalidentity.service.DPIAService;
 import dk.digitalidentity.service.S3DocumentService;
 import dk.digitalidentity.service.S3Service;
 import dk.digitalidentity.service.ThreatAssessmentService;
@@ -60,6 +63,7 @@ import java.util.Objects;
 @RequireAuthenticated
 @Slf4j
 @Controller
+@RequireNoSection
 @RequestMapping("sign")
 @RequiredArgsConstructor
 public class SigningController {
@@ -69,6 +73,7 @@ public class SigningController {
     private final UserService userService;
     private final OS2complianceConfiguration configuration;
     private final DPIAReportService dpiaReportService;
+    private final DPIAService dpiaService;
 
 	@RequireReadOwnerOnly
     @GetMapping("view/{S3DocumentId}")
@@ -149,19 +154,15 @@ public class SigningController {
         }
 
         if (threatAssessment != null) {
+			model.addAttribute("threatAssessmentId", threatAssessment.getId());
+			if (!threatAssessment.getThreatAssessmentReportApprovalStatus().equals(ThreatAssessmentReportApprovalStatus.WAITING)) {
+				return "sign/already_signed";
+			}
 
             String approverUuid = threatAssessment.getThreatAssessmentReportApprover() != null ? threatAssessment.getThreatAssessmentReportApprover().getUuid() : null;
             if (!Objects.equals(approverUuid, SecurityUtil.getLoggedInUserUuid())) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
             }
-
-            threatAssessment.setThreatAssessmentReportApprovalStatus(ThreatAssessmentReportApprovalStatus.SIGNED);
-            threatAssessmentService.save(threatAssessment);
-
-			model.addAttribute("threatAssessmentId", threatAssessment.getId());
-			if (!threatAssessment.getThreatAssessmentReportApprovalStatus().equals(ThreatAssessmentReportApprovalStatus.WAITING)) {
-				return "sign/already_signed";
-			}
 		} else if (dpiaReport != null) {
             if (!dpiaReport.getDpiaReportApprovalStatus().equals(DPIAReportReportApprovalStatus.WAITING)) {
 				return "sign/already_signed";
@@ -170,13 +171,19 @@ public class SigningController {
             if (!Objects.equals(dpiaReport.getReportApproverUuid(), SecurityUtil.getLoggedInUserUuid())) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
             }
+        }
 
+        // Status last, so a failed signing does not leave the report marked signed without a signature
+        byte[] signedPDF = signPdf(s3Document);
+        s3Service.uploadWithKey(s3Document.getS3FileKey(), signedPDF);
+
+        if (threatAssessment != null) {
+            threatAssessment.setThreatAssessmentReportApprovalStatus(ThreatAssessmentReportApprovalStatus.SIGNED);
+            threatAssessmentService.save(threatAssessment);
+        } else {
             dpiaReport.setDpiaReportApprovalStatus(DPIAReportReportApprovalStatus.SIGNED);
             dpiaReportService.save(dpiaReport);
         }
-
-        byte[] signedPDF = signPdf(s3Document);
-        s3Service.uploadWithKey(s3Document.getS3FileKey(), signedPDF);
 
         return "sign/signed";
     }
@@ -197,6 +204,7 @@ public class SigningController {
     @GetMapping("pdf/{S3DocumentId}")
     public ResponseEntity<ByteArrayResource> getPdf(@PathVariable("S3DocumentId") final long s3DocumentId, HttpServletResponse response) throws IOException, DocumentException {
         final S3Document s3Document = s3DocumentService.get(s3DocumentId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        ensureCanReadReport(s3Document);
 
         byte[] byteData = s3Service.downloadBytes(s3Document.getS3FileKey());
         ByteArrayResource resource = new ByteArrayResource(byteData);
@@ -218,6 +226,7 @@ public class SigningController {
     @GetMapping("pdf/signed/{S3DocumentId}")
     public ResponseEntity<ByteArrayResource> getSignedPdf(@PathVariable("S3DocumentId") final long s3DocumentId, HttpServletResponse response) throws IOException, GeneralSecurityException {
         final S3Document s3Document = s3DocumentService.get(s3DocumentId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        ensureIsApprover(s3Document);
 
         byte[] updatedByteData = signPdf(s3Document);
 
@@ -234,6 +243,52 @@ public class SigningController {
             .contentType(MediaType.parseMediaType("application/pdf"))
             .body(resource);
     }
+
+	private boolean isApprover(final ThreatAssessment threatAssessment, final DPIAReport dpiaReport) {
+		final String uuid = SecurityUtil.getLoggedInUserUuid();
+		if (threatAssessment != null) {
+			return threatAssessment.getThreatAssessmentReportApprover() != null && Objects.equals(threatAssessment.getThreatAssessmentReportApprover().getUuid(), uuid);
+		}
+		return dpiaReport != null && Objects.equals(dpiaReport.getReportApproverUuid(), uuid);
+	}
+
+	/**
+	 * Reports may only be read by the person asked to sign them, or by users with access to the module the report belongs to
+	 * (everything with read-all, otherwise only the ones they are responsible for).
+	 */
+	private void ensureCanReadReport(final S3Document s3Document) {
+		final ThreatAssessment threatAssessment = threatAssessmentService.findByS3Document(s3Document);
+		final DPIAReport dpiaReport = dpiaReportService.findByS3Document(s3Document);
+		if (threatAssessment == null && dpiaReport == null) {
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+		}
+		if (isApprover(threatAssessment, dpiaReport)) {
+			return;
+		}
+		final boolean allowed;
+		if (threatAssessment != null) {
+			allowed = SecurityUtil.isOperationAllowed(Roles.SECTION_RISK_ASSESSMENT)
+					&& (SecurityUtil.isOperationAllowed(Roles.READ_ALL) || threatAssessmentService.isResponsibleFor(threatAssessment));
+		}
+		else {
+			allowed = SecurityUtil.isOperationAllowed(Roles.SECTION_DPIA)
+					&& (SecurityUtil.isOperationAllowed(Roles.READ_ALL) || (dpiaReport.getDpia() != null && dpiaService.isResponsibleFor(dpiaReport.getDpia())));
+		}
+		if (!allowed) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
+	}
+
+	private void ensureIsApprover(final S3Document s3Document) {
+		final ThreatAssessment threatAssessment = threatAssessmentService.findByS3Document(s3Document);
+		final DPIAReport dpiaReport = dpiaReportService.findByS3Document(s3Document);
+		if (threatAssessment == null && dpiaReport == null) {
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+		}
+		if (!isApprover(threatAssessment, dpiaReport)) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
+	}
 
 	@RequireUpdateOwnerOnly
     private byte[] signPdf(S3Document s3Document) throws IOException, GeneralSecurityException {

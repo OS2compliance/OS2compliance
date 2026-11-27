@@ -72,9 +72,9 @@ public class RiskCreateFromAssetTest extends BaseIntegrationTest {
 	}
 
 	@Test
-	public void limitedUserCanCreateForOwnAsset() throws Exception {
+	public void limitedUserCannotCreateEvenForOwnAsset() throws Exception {
 		mockMvc.perform(createFor(asset).with(as(responsible, SecurityUtil.getLimitedUserRoles())))
-				.andExpect(status().is3xxRedirection());
+				.andExpect(status().isForbidden());
 	}
 
 	@Test

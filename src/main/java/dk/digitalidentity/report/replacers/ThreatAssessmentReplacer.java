@@ -765,21 +765,24 @@ public class ThreatAssessmentReplacer implements PlaceHolderReplacer {
 			final XWPFTable table = tableParagraph.getBody().insertNewTbl(cursor);
 			table.setTableAlignment(TableRowAlign.LEFT);
 
-			int extraRowsForAsset = isAsset ? 1 : 0;
-			createTableCells(table, 13 + categories.size() + extraRowsForAsset, 3);
-			final XWPFTableRow row = table.getRow(0);
+			// assets have Samfundskritisk instead of Formål, so both get 13 fixed rows
+			createTableCells(table, 13 + categories.size(), 3);
+			int rowIndex = 0;
 
 			// Purpose
-			setCellTextSmall(row, 0, "Formål:");
-			setCellTextSmall(row, 1, (context.register != null && context.register.getPurpose() != null) ? context.register.getPurpose() : "Ikke angivet");
+			if (!isAsset) {
+				final XWPFTableRow row = table.getRow(rowIndex++);
+				setCellTextSmall(row, 0, "Formål:");
+				setCellTextSmall(row, 1, StringUtils.isNotBlank(context.register.getPurpose()) ? context.register.getPurpose() : "Ikke angivet");
+			}
 
 			//System type
-			final XWPFTableRow row1 = table.getRow(1);
+			final XWPFTableRow row1 = table.getRow(rowIndex++);
 			setCellTextSmall(row1, 0, "Systemtype:");
 			setCellTextSmall(row1, 1, isAsset ? context.asset.getAssetType().getCaption() : "Fortegnelse");
 
 			//System owners
-			final XWPFTableRow row2 = table.getRow(2);
+			final XWPFTableRow row2 = table.getRow(rowIndex++);
 			String systemOwners = isAsset ?
 					context.asset.getResponsibleUsers().stream().map(User::getName).collect(Collectors.joining(", "))
 					: context.register.getResponsibleUsers().stream().map(User::getName).collect(Collectors.joining(", "));
@@ -790,72 +793,70 @@ public class ThreatAssessmentReplacer implements PlaceHolderReplacer {
 			setCellTextSmall(row2, 1, systemOwners.isBlank() ? "Ikke udfyldt" : systemOwners);
 
 			//System responsible
-			final XWPFTableRow row3 = table.getRow(3);
+			final XWPFTableRow row3 = table.getRow(rowIndex++);
 			Setting responsibleInputSetting = settingsService.findBySettingKey(KitosConstants.KITOS_RESPONSIBLE_ROLE_SETTING_INPUT_FIELD_NAME);
 			String customInputResponsible = (responsibleInputSetting != null ? responsibleInputSetting.getSettingValue() : "Systemansvarlige") + ":";
 			setCellTextSmall(row3, 0, customInputResponsible);
 			setCellTextSmall(row3, 1, isAsset ? context.asset.getManagers().stream().map(User::getName).collect(Collectors.joining(", ")) : "");
 
 			//Operation responsible
-			final XWPFTableRow row4 = table.getRow(4);
+			final XWPFTableRow row4 = table.getRow(rowIndex++);
 			Setting operationResponsibleInputSetting = settingsService.findBySettingKey(KitosConstants.KITOS_OPERATION_RESPONSIBLE_ROLE_SETTING_INPUT_FIELD_NAME);
 			String customInputOperationResponsible = (operationResponsibleInputSetting != null ? operationResponsibleInputSetting.getSettingValue() : "Driftsansvarlige") + ":";
 			setCellTextSmall(row4, 0, customInputOperationResponsible);
 			setCellTextSmall(row4, 1, isAsset ? context.asset.getOperationResponsibleUsers().stream().map(User::getName).collect(Collectors.joining(", ")) : "");
 
 			//Suppliers
-			final XWPFTableRow row5 = table.getRow(5);
+			final XWPFTableRow row5 = table.getRow(rowIndex++);
 			setCellTextSmall(row5, 0, "Leverandør:");
 			setCellTextSmall(row5, 1, isAsset && context.asset.getSupplier() != null ? context.asset.getSupplier().getName() : "");
 
 			//Who has access?
-			final XWPFTableRow row6 = table.getRow(6);
+			final XWPFTableRow row6 = table.getRow(rowIndex++);
 			setCellTextSmall(row6, 0, "Hvem har adgang til personoplysningerne?:");
 			setCellTextSmall(row6, 1, String.join(", ", context.personsWithDataAccessList));
 
 			//Access count
-			final XWPFTableRow row7 = table.getRow(7);
+			final XWPFTableRow row7 = table.getRow(rowIndex++);
 			setCellTextSmall(row7, 0, "Hvor mange har adgang til personoplysningerne?:");
 			var accessCount = choiceService.getValue(dataProcessing.getAccessCountIdentifier());
 			setCellTextSmall(row7, 1, accessCount.isPresent() ? accessCount.get().getCaption() : "");
 
 			//Deletion procedure?
-			final XWPFTableRow row8 = table.getRow(8);
+			final XWPFTableRow row8 = table.getRow(rowIndex++);
 			setCellTextSmall(row8, 0, "Sletteprocedure udarbejdet?:");
 			setCellTextSmall(row8, 1, dataProcessing.getDeletionProcedure() != null ? dataProcessing.getDeletionProcedure().getMessage() : "Ikke udfyldt");
 
 			//Deletion procedure link
-			final XWPFTableRow row9 = table.getRow(9);
+			final XWPFTableRow row9 = table.getRow(rowIndex++);
 			setCellTextSmall(row9, 0, "Link til sletteprocedure");
 			setCellTextSmall(row9, 1, dataProcessing.getDeletionProcedureLink() != null ? dataProcessing.getDeletionProcedureLink() : "");
 
 			//User management procedure?
-			final XWPFTableRow row10 = table.getRow(10);
+			final XWPFTableRow row10 = table.getRow(rowIndex++);
 			setCellTextSmall(row10, 0, "Brugerstyringsprocedure udarbejdet?:");
 			setCellTextSmall(row10, 1, dataProcessing.getManagementProcedure() != null ? dataProcessing.getManagementProcedure().getMessage() : "Ikke udfyldt");
 
 			//User management procedure link
-			final XWPFTableRow row11 = table.getRow(11);
+			final XWPFTableRow row11 = table.getRow(rowIndex++);
 			setCellTextSmall(row11, 0, "Link til brugerstyringsprocedure");
 			setCellTextSmall(row11, 1, dataProcessing.getUserManagementProcedureLink() != null ? dataProcessing.getUserManagementProcedureLink() : "");
 
 			//Logging procedure link
-			final XWPFTableRow row12 = table.getRow(12);
+			final XWPFTableRow row12 = table.getRow(rowIndex++);
 			setCellTextSmall(row12, 0, "Link til logningsprocedure");
 			setCellTextSmall(row12, 1, dataProcessing.getLoggingProcedureLink() != null ? dataProcessing.getLoggingProcedureLink() : "");
 
 			// sociallyCritical
-			int nextRowIndex = 13;
 			if (isAsset) {
-				final XWPFTableRow row13 = table.getRow(13);
+				final XWPFTableRow row13 = table.getRow(rowIndex++);
 				setCellTextSmall(row13, 0, "Samfundskritisk:");
 				setCellTextSmall(row13, 1, context.asset.isSociallyCritical() ? "Ja" : "Nej");
-				nextRowIndex = 14;
 			}
 
 			// Registered data categories
 			for (int i = 0; i < categories.size(); i++) {
-				final XWPFTableRow catRow = table.getRow(i + nextRowIndex);
+				final XWPFTableRow catRow = table.getRow(rowIndex + i);
 				if (i == 0) {
 					setCellTextSmall(catRow, 0, "Registrerede persondatakategorier:");
 				}

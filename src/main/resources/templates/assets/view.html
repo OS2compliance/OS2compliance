@@ -66,13 +66,13 @@
                             <li class="nav-item" role="presentation">
                                 <button class="nav-link" data-bs-toggle="tab" data-bs-target="#dataProcessingTab" type="button" role="tab" aria-controls="historik" aria-selected="false">Databehandling</button>
                             </li>
-                            <li class="nav-item" role="presentation">
+                            <li class="nav-item" role="presentation" sec:authorize="@accessEvaluator.risk()">
                                 <button class="nav-link" data-bs-toggle="tab" data-bs-target="#riskAssessmentTab" type="button" role="tab" aria-controls="historik" aria-selected="false"><span id="riskAssessmentBadge" class="badge">&nbsp</span>&nbspRisikovurdering</button>
                             </li>
                             <li class="nav-item" role="presentation">
                                 <button class="nav-link" data-bs-toggle="tab" data-bs-target="#oversightTab" type="button" role="tab" aria-controls="historik" aria-selected="false"><span th:if="${oversights.size() > 0}" class="badge" th:classappend="${oversight?.status?.name() == 'RED'} ? 'bg-red' : (${oversight?.status?.name() == 'YELLOW'} ? 'bg-yellow' : 'bg-green')">&nbsp</span>&nbspTilsyn</button>
                             </li>
-                            <li class="nav-item" role="presentation">
+                            <li class="nav-item" role="presentation" sec:authorize="@accessEvaluator.dpia()">
                                 <button class="nav-link" data-bs-toggle="tab" data-bs-target="#dpiaTab" type="button" role="tab" aria-controls="historik" aria-selected="false"><span id="dpiaBadge" class="badge">&nbsp</span>&nbspDPIA</button>
                             </li>
                             <li class="nav-item" role="presentation">
@@ -476,7 +476,7 @@
                                     </div>
                                 </form>
 
-                                <div class="row mb-3">
+                                <div class="row mb-3" sec:authorize="@accessEvaluator.register()">
                                     <div class="col-12 mb-3">
                                         <div class="card h-100 shadow-none border-1">
                                             <div class="card-header toolbar">
@@ -494,7 +494,7 @@
                                                         <tbody>
                                                         <tr th:each="register : ${registers}">
                                                             <td class="col-lg-10">
-                                                                <a th:text="${register.name}" th:href="@{/registers/{id}(id=${register.id})}"></a>
+                                                                <th:block th:replace="~{fragments/sectionLink :: link(${@accessEvaluator.canOpen('REGISTER', register.id)}, @{/registers/{id}(id=${register.id})}, ${register.name})}"></th:block>
                                                             </td>
                                                             <td class="col-lg-2 text-end ps-3 pe-3" title="Fjern Behandlingsaktivitet">
                                                                 <i class="pli-cross fs-5 me-2" onclick="relationService.deleteRelation(this)" th:attr="data-relatableid=${asset.id}, data-relationid=${register.id}, data-relationtype=${register.relationType}"></i>
@@ -536,7 +536,7 @@
                                     </div>
                                 </div>
 
-                                <div class="row mb-3">
+                                <div class="row mb-3" sec:authorize="@accessEvaluator.task()">
                                     <div class="col-12">
                                         <div class="card h-100 shadow-none border-1">
                                             <div class="card-header toolbar">
@@ -563,7 +563,7 @@
                                                         <tbody>
                                                         <tr th:each="task : ${tasks}">
                                                             <td>
-                                                                <a th:text="${task.title}" th:href="@{/tasks/{id}(id=${task.id},referral='asset-' + ${asset.id})}"></a>
+                                                                <th:block th:replace="~{fragments/sectionLink :: link(${@accessEvaluator.canOpen('TASK', task.id)}, @{/tasks/{id}(id=${task.id},referral='asset-' + ${asset.id})}, ${task.title})}"></th:block>
                                                             </td>
                                                             <td th:text="${task.responsibleUserName}"></td>
                                                             <td th:text="${task.responsibleOuName}"></td>
@@ -608,7 +608,7 @@
                                                         <tbody>
                                                         <tr th:each="currentAsset : ${relatedAssets}">
                                                             <td class="col-lg-6">
-                                                                <a th:text="${currentAsset.name}" th:href="@{/assets/{id}(id=${currentAsset.id})}"></a>
+                                                                <th:block th:replace="~{fragments/sectionLink :: link(${openableRelatedAssetIds.contains(currentAsset.id)}, @{/assets/{id}(id=${currentAsset.id})}, ${currentAsset.name})}"></th:block>
                                                             </td>
                                                             <td class="col-lg-4">
                                                                 <div th:with="risk=${relatedAssetsRiskMap[currentAsset.id]}">
@@ -627,7 +627,7 @@
                                         </div>
                                     </div>
 
-                                    <div class="col-4 mb-3">
+                                    <div class="col-4 mb-3" sec:authorize="@accessEvaluator.document()">
                                         <div class="card shadow-none h-100 border-1">
                                             <div class="card-header toolbar">
                                                 <h5 class="toolbar-start m-0">Dokumenter</h5>
@@ -641,7 +641,7 @@
                                                         <tbody>
                                                         <tr th:each="document : ${documents}">
                                                             <td class="col-lg-10">
-                                                                <a th:text="${document.name}" th:href="@{/documents/{id}(id=${document.id})}"></a>
+                                                                <th:block th:replace="~{fragments/sectionLink :: link(${@accessEvaluator.canOpen('DOCUMENT', document.id)}, @{/documents/{id}(id=${document.id})}, ${document.name})}"></th:block>
                                                             </td>
                                                             <td class="col-lg-2 text-end ps-3 pe-3" title="Fjern relation" style="text-align: right;">
                                                                 <i class="pli-cross fs-5 me-2" onclick="relationService.deleteRelation(this)" th:attr="data-relatableid=${asset.id}, data-relationid=${document.id}, data-relationtype=${document.relationType}"></i>
@@ -655,7 +655,7 @@
                                     </div>
                                 </div>
                                 <div class="row mb-3">
-                                    <div class="col-4 mb-3">
+                                    <div class="col-4 mb-3" sec:authorize="@accessEvaluator.incident()">
                                         <div class="card shadow-none h-100 border-1">
                                             <div class="card-header toolbar">
                                                 <h5 class="toolbar-start m-0">Hændelser</h5>
@@ -676,7 +676,7 @@
                                                         <tbody>
                                                         <tr th:each="incident : ${relatedIncidents}">
                                                             <td class="col-lg-5">
-                                                                <a th:text="${incident.name}" th:href="@{/incidents/logs/{id}(id=${incident.id})}"></a>
+                                                                <th:block th:replace="~{fragments/sectionLink :: link(${@accessEvaluator.canOpen('INCIDENT', incident.id)}, @{/incidents/logs/{id}(id=${incident.id})}, ${incident.name})}"></th:block>
                                                             </td>
                                                             <td class="col-lg-5" th:text="${#temporals.format(incident?.createdAt, 'dd/MM-yyyy')}"></td>
                                                             <td class="col-lg-2 text-end ps-3 pe-3" title="Fjern relation" style="text-align: right;">
@@ -693,8 +693,8 @@
                                     <div class="col-4 mb-3">
                                         <div th:replace="~{tags/fragment/related_tag_list :: related_tag_list (
                                         tags=${asset.tags}, parentId=${asset.id}, parentType='asset',
-                                        allowAdd=${#authorization.expression('hasAnyRole(''ROLE_update_owner'',''ROLE_update_all'')')},
-                                        allowRemove=${#authorization.expression('hasAnyRole(''ROLE_update_owner'',''ROLE_update_all'')')})}"></div>
+                                        allowAdd=${changeableAsset},
+                                        allowRemove=${changeableAsset})}"></div>
                                     </div>
                                 </div>
                             </div> <!-- Assets tab end -->
@@ -702,7 +702,7 @@
                             </div><!-- Measures tab end -->
                             <div id="dataProcessingTab" class="tab-pane fade" role="tabpanel" aria-labelledby="data-processing-tab" th:replace="~{assets/fragments/dataprocessing :: dataprocessing(${asset}, ${dataProcessing})}">
                             </div>
-                            <div id="riskAssessmentTab" class="tab-pane fade" role="tabpanel" aria-labelledby="risk-assesssment-tab">
+                            <div id="riskAssessmentTab" sec:authorize="@accessEvaluator.risk()" class="tab-pane fade" role="tabpanel" aria-labelledby="risk-assesssment-tab">
                                 <div th:if="${isKitos}" style="margin-bottom: 20px">
                                     <button class="btn btn-secondary" onclick="assetRiskKitosService.openModal()">Synkroniser til OS2kitos</button>
                                     <div th:if="${riskAssessmentKitosLastSync} != null">
@@ -719,7 +719,7 @@
                                     <textarea id="threatAssessmentOptOutText" class="form-control" onchange="assetDetailsService.updateThreatAssessmentOptOutReason(this)" th:text="${asset.threatAssessmentOptOutReason}"></textarea>
                                 </div>
                                 <div id="threatAssessmentView">
-                                    <div th:if="${canCreateThreatAssessment}" class="d-flex justify-content-end mb-3">
+                                    <div th:if="${canCreateThreatAssessment}" sec:authorize="hasRole('ROLE_s_risk')" class="d-flex justify-content-end mb-3">
                                         <button id="createThreatassessmentButton" type="button" class="btn btn-info btn-lg hstack gap-2" data-bs-toggle="modal" data-bs-target="#createModal">
                                             <i class="ti-plus fs-4"></i>
                                             <span class="vr"></span>
@@ -743,9 +743,10 @@
                             <div id="oversightTab" class="tab-pane fade" role="tabpanel" aria-labelledby="oversight-tab" th:replace="~{assets/fragments/oversight :: oversight(${asset}, ${oversights})}">
                                 Oversight
                             </div><!-- Oversight tab end -->
+                            <th:block sec:authorize="@accessEvaluator.dpia()">
                             <div id="dpiaTab" class="tab-pane fade" role="tabpanel" aria-labelledby="dpia-tab" th:replace="~{assets/fragments/dpia :: dpia(${asset})}">
                                 Data Protection Impact Assessment
-                            </div><!--  Data Protection Impact Assessment tab end -->
+                            </div><!--  Data Protection Impact Assessment tab end --></th:block>
                             <div id="tiaTab" class="tab-pane fade" role="tabpanel" aria-labelledby="tia-tab" th:replace="~{assets/fragments/tia :: tia(${asset}, ${dpChoices})}">
                                 Transfer impact assessment
                             </div><!--  Transfer impact assessment tab end -->
@@ -819,8 +820,8 @@
         </div>
     </div>
 
-    <div sec:authorize="hasAnyRole('ROLE_update_all','ROLE_update_owner_only')" class="modal fade" id="subsupplierDialog" tabindex="-1" aria-labelledby="subsupplierLabel" aria-hidden="true"></div>
-    <div sec:authorize="hasAnyRole('ROLE_update_all','ROLE_update_owner_only')" class="modal fade" id="oversightDialog" tabindex="-1" aria-labelledby="oversightLabel" aria-hidden="true"></div>
+    <div sec:authorize="hasAnyRole('ROLE_update_all','ROLE_update_owner')" class="modal fade" id="subsupplierDialog" tabindex="-1" aria-labelledby="subsupplierLabel" aria-hidden="true"></div>
+    <div sec:authorize="hasAnyRole('ROLE_update_all','ROLE_update_owner')" class="modal fade" id="oversightDialog" tabindex="-1" aria-labelledby="oversightLabel" aria-hidden="true"></div>
 
     <div th:replace="~{fragments/addRelation :: addRelation(relatableId=${asset.id}, modalId=AssetRelationModal, relationType=aktiver)}"></div>
     <div th:replace="~{fragments/addRelation :: addRelation(relatableId=${asset.id}, modalId=DocumentRelationModal, relationType=dokumenter)}"></div>

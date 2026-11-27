@@ -15,9 +15,9 @@ export default function initRelatedTagList(contextElementSelector) {
 }
 
 function initRemoveTagButtons(fragmentContainerElement) {
-    const tagFragmentContainer = fragmentContainerElement.querySelector('.related-tag-list')
-    const targetId = tagFragmentContainer.dataset.targetId;
-    const targetType = tagFragmentContainer.dataset.targetType;
+    const tagFragmentContainer = fragmentContainerElement.querySelector('.related-tag-list');
+    const targetId = tagFragmentContainer?.dataset.targetId;
+    const targetType = tagFragmentContainer?.dataset.targetType;
 
     if (fragmentContainerElement) {
         fragmentContainerElement.addEventListener('click', async (e) => {

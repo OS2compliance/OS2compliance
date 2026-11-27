@@ -1144,7 +1144,6 @@ public class ThreatAssessmentService implements TagableService<ThreatAssessment>
 			context.setVariable("customSystemResponsibleInput", settingsService.findBySettingKey(KITOS_RESPONSIBLE_ROLE_SETTING_INPUT_FIELD_NAME).getSettingValue());
 			context.setVariable("customSystemOperationResponsibleInput", settingsService.findBySettingKey(KITOS_OPERATION_RESPONSIBLE_ROLE_SETTING_INPUT_FIELD_NAME).getSettingValue());
             context.setVariable("systemType", riskAsset.getAssetType().getCaption());
-			context.setVariable("purpose", riskRegister != null ? riskRegister.getPurpose() : null);
 			String systemOwners = riskAsset.getResponsibleUsers().stream().map(User::getName).collect(Collectors.joining(", "));
             context.setVariable("systemOwners", systemOwners.isBlank() ? "Ikke udfyldt" : systemOwners);
             context.setVariable("supplier", riskAsset.getSupplier() != null ?  riskAsset.getSupplier().getName() : "Ukendt");
@@ -1184,15 +1183,15 @@ public class ThreatAssessmentService implements TagableService<ThreatAssessment>
         }
 
         if (riskRegister != null) {
-			context.setVariable("purpose", riskRegister.getPurpose());
+			context.setVariable("purpose", StringUtils.isNotBlank(riskRegister.getPurpose()) ? riskRegister.getPurpose() : "Ikke angivet");
 			context.setVariable("systemType", "Fortegnelse");
             String systemOwners = riskRegister.getResponsibleUsers().stream().map(User::getName).collect(Collectors.joining(", "));
             context.setVariable("systemOwners", systemOwners.isBlank() ? "Ikke udfyldt" : systemOwners);
             context.setVariable("deletionProcedureCreated", riskRegister.getDataProcessing().getDeletionProcedure() != null ? riskRegister.getDataProcessing().getDeletionProcedure().getMessage() : "Ikke udfyldt");
             context.setVariable("deletionProcedureLink", riskRegister.getDataProcessing().getDeletionProcedureLink());
-			context.setVariable("userManagementProcedureCreated", nullSafe(() -> riskAsset.getDataProcessing().getManagementProcedure().getMessage(), "Ikke udfyldt"));
+			context.setVariable("userManagementProcedureCreated", nullSafe(() -> riskRegister.getDataProcessing().getManagementProcedure().getMessage(), "Ikke udfyldt"));
 			context.setVariable("userManagementProcedureLink", nullSafe(() -> riskRegister.getDataProcessing().getUserManagementProcedureLink()));
-			context.setVariable("loggingProcedureCreated", nullSafe(() -> riskAsset.getDataProcessing().getLoggingProcedure().getMessage(), "Ikke udfyldt"));
+			context.setVariable("loggingProcedureCreated", nullSafe(() -> riskRegister.getDataProcessing().getLoggingProcedure().getMessage(), "Ikke udfyldt"));
 			context.setVariable("loggingProcedureLink", nullSafe(() -> riskRegister.getDataProcessing().getLoggingProcedureLink()));
             String dataAccessPersons = riskRegister.getDataProcessing().getAccessWhoIdentifiers().stream()
                 .map(identifier ->
@@ -1555,6 +1554,9 @@ public class ThreatAssessmentService implements TagableService<ThreatAssessment>
 	public void validateCreateAccess(final ThreatAssessmentType type, final Set<Long> selectedAssets) {
 		if (SecurityUtil.isOperationAllowed(Roles.CREATE_ALL)) {
 			return;
+		}
+		if (!SecurityUtil.canCreateAnalysis()) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
 		}
 		if (type != ThreatAssessmentType.ASSET || selectedAssets == null || selectedAssets.isEmpty()) {
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
