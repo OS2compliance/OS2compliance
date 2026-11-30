@@ -22,7 +22,7 @@ import static dk.digitalidentity.model.api.Examples.*;
 public class DocumentEOV2 {
 	public enum DocumentStatus { NOT_STARTED, IN_PROGRESS, READY }
 	public enum DocumentRevisionInterval {
-		NONE, HALF_YEARLY, YEARLY, EVERY_SECOND_YEAR, EVERY_THIRD_YEAR
+		NONE, HALF_YEARLY, YEARLY, EVERY_SECOND_YEAR, EVERY_THIRD_YEAR, EVERY_FOURTH_YEAR
 	}
 
 	@NotNull

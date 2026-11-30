@@ -171,6 +171,7 @@ function initGrid() {
                 name: "Gentages",
                 searchable: {
                     searchKey: 'taskRepetition',
+                    sortKey: 'taskRepetitionOrder',
                     fieldId:'taskRepetitionSelector'
                 },
                 width: '95px'
