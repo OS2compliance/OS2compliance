@@ -13,6 +13,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.time.Period;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -132,18 +133,18 @@ public class YearWheelService {
 
 	/** Open occurrences start at the next deadline and repeat forward from it. */
 	List<LocalDate> openDeadlines(int targetYear, LocalDate nextDeadline, TaskRepetition repetition) {
-		int intervalMonths = repetition == null ? 0 : getIntervalMonths(repetition);
+		Period interval = repetition == null ? Period.ZERO : getInterval(repetition);
 		List<LocalDate> deadlines = new ArrayList<>();
 		LocalDate cursor = nextDeadline;
 		for (int i = 1; cursor.getYear() <= targetYear; i++) {
 			if (cursor.getYear() == targetYear) {
 				deadlines.add(cursor);
 			}
-			if (intervalMonths <= 0) {
+			if (interval.isZero()) {
 				break;
 			}
 			// stepped from nextDeadline each time, so a deadline on the 31st is not dragged to the 28th for good
-			cursor = nextDeadline.plusMonths((long) intervalMonths * i);
+			cursor = nextDeadline.plus(interval.multipliedBy(i));
 		}
 		return deadlines;
 	}
@@ -175,20 +176,19 @@ public class YearWheelService {
 				.toList();
 	}
 
-	/**
-	 * Returns the interval in months for a given repetition type.
-	 */
-	private int getIntervalMonths(TaskRepetition repetition) {
+	private Period getInterval(TaskRepetition repetition) {
 		return switch (repetition) {
-			case MONTHLY -> 1;
-			case EVERY_2_MONTHS -> 2;
-			case QUARTERLY, EVERY_3_MONTHS -> 3;
-			case EVERY_4_MONTHS -> 4;
-			case HALF_YEARLY -> 6;
-			case YEARLY -> 12;
-			case EVERY_SECOND_YEAR -> 24;
-			case EVERY_THIRD_YEAR -> 36;
-			default -> 0;
+			case WEEKLY -> Period.ofWeeks(1);
+			case MONTHLY -> Period.ofMonths(1);
+			case EVERY_2_MONTHS -> Period.ofMonths(2);
+			case QUARTERLY, EVERY_3_MONTHS -> Period.ofMonths(3);
+			case EVERY_4_MONTHS -> Period.ofMonths(4);
+			case HALF_YEARLY -> Period.ofMonths(6);
+			case YEARLY -> Period.ofMonths(12);
+			case EVERY_SECOND_YEAR -> Period.ofMonths(24);
+			case EVERY_THIRD_YEAR -> Period.ofMonths(36);
+			case EVERY_FOURTH_YEAR -> Period.ofMonths(48);
+			default -> Period.ZERO;
 		};
 	}
 

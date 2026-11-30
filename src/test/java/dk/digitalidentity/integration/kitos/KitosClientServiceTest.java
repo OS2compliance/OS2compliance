@@ -7,7 +7,6 @@ import dk.digitalidentity.integration.kitos.exception.KitosSynchronizationExcept
 import dk.digitalidentity.integration.kitos.mapper.KitosMapperImpl;
 import dk.digitalidentity.model.entity.enums.RiskAssessment;
 import dk.digitalidentity.service.SettingsService;
-import dk.kitos.api.DeltaFeedV2Api;
 import dk.kitos.api.ItContractV2Api;
 import dk.kitos.api.ItSystemUsageRoleTypeV2Api;
 import dk.kitos.api.ItSystemUsageV2Api;
@@ -25,9 +24,12 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.web.client.HttpClientErrorException;
 
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -45,6 +47,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
@@ -65,8 +68,6 @@ public class KitosClientServiceTest {
     private ItSystemUsageRoleTypeV2Api systemUsageRoleTypeApiMock;
     @MockitoBean
     private ItContractV2Api contractApiMock;
-    @MockitoBean
-    private DeltaFeedV2Api deltaFeedApiMock;
     @MockitoBean
     private SettingsService settingsServiceMock;
 
@@ -263,6 +264,26 @@ public class KitosClientServiceTest {
         verify(itSystemUsageApiMock).patchSingleItSystemUsageV2PatchSystemUsage(eq(usageUuid), captor.capture());
         assertThat(captor.getValue().getGdpr().getDpiaConducted()).isEqualTo(YesNoDontKnowChoice.YES);
         assertThat(captor.getValue().getGdpr().getDpiaDocumentation()).isNull();
+    }
+
+    @Test
+    public void onlyNotFoundCountsAsDeleted() {
+        // Given
+        final UUID deletedUuid = UUID.randomUUID();
+        final UUID forbiddenUuid = UUID.randomUUID();
+        doThrow(HttpClientErrorException.create(HttpStatus.NOT_FOUND, "Not Found", HttpHeaders.EMPTY, null, null))
+            .when(itSystemUsageApiMock).getSingleItSystemUsageV2GetItSystemUsage(deletedUuid);
+        doThrow(HttpClientErrorException.create(HttpStatus.FORBIDDEN, "Forbidden", HttpHeaders.EMPTY, null, null))
+            .when(itSystemUsageApiMock).getSingleItSystemUsageV2GetItSystemUsage(forbiddenUuid);
+
+        doThrow(HttpClientErrorException.create(HttpStatus.NOT_FOUND, "Not Found", HttpHeaders.EMPTY, null, null))
+            .when(itSystemApiMock).getSingleItSystemV2GetItSystem(deletedUuid);
+
+        // Then
+        assertThat(kitosClientService.itSystemUsageExists(deletedUuid)).isFalse();
+        assertThat(kitosClientService.itSystemExists(deletedUuid)).isFalse();
+        assertThatThrownBy(() -> kitosClientService.itSystemUsageExists(forbiddenUuid))
+            .isInstanceOf(HttpClientErrorException.Forbidden.class);
     }
 
     private void stubUsage(final UUID usageUuid, final YesNoDontKnowChoice businessCritical, final ArchiveDutyChoice archiveDuty) {
