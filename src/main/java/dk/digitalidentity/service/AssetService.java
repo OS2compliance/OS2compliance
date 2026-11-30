@@ -288,6 +288,7 @@ public class AssetService implements TagableService<Asset> {
 			case YEAR -> date.plusYears(1);
 			case EVERY_2_YEARS -> date.plusYears(2);
 			case EVERY_3_YEARS -> date.plusYears(3);
+			case EVERY_4_YEARS -> date.plusYears(4);
 		};
 	}
 
@@ -378,6 +379,7 @@ public class AssetService implements TagableService<Asset> {
 			case YEARLY -> task.setRepetition(TaskRepetition.YEARLY);
 			case EVERY_SECOND_YEAR -> task.setRepetition(TaskRepetition.EVERY_SECOND_YEAR);
 			case EVERY_THIRD_YEAR -> task.setRepetition(TaskRepetition.EVERY_THIRD_YEAR);
+			case EVERY_FOURTH_YEAR -> task.setRepetition(TaskRepetition.EVERY_FOURTH_YEAR);
 			case NONE -> task.setRepetition(TaskRepetition.NONE);
 		}
 	}

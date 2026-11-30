@@ -390,6 +390,7 @@ public class AssetOversightService {
             case YEAR -> task.setRepetition(TaskRepetition.YEARLY);
             case EVERY_2_YEARS -> task.setRepetition(TaskRepetition.EVERY_SECOND_YEAR);
             case EVERY_3_YEARS -> task.setRepetition(TaskRepetition.EVERY_THIRD_YEAR);
+            case EVERY_4_YEARS -> task.setRepetition(TaskRepetition.EVERY_FOURTH_YEAR);
             case null -> task.setRepetition(TaskRepetition.NONE);
         }
     }

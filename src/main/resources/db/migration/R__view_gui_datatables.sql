@@ -61,13 +61,17 @@ SELECT t.id,
        t.start_date,
        t.in_progress_note,
        (CASE
-            WHEN t.repetition = 'NONE' THEN 10
+            WHEN t.repetition = 'NONE' THEN 11
+            WHEN t.repetition = 'WEEKLY' THEN 1
             WHEN t.repetition = 'MONTHLY' THEN 2
-            WHEN t.repetition = 'QUARTERLY' THEN 3
-            WHEN t.repetition = 'HALF_YEARLY' THEN 4
-            WHEN t.repetition = 'YEARLY' THEN 5
-            WHEN t.repetition = 'EVERY_SECOND_YEAR' THEN 6
-            WHEN t.repetition = 'EVERY_THIRD_YEAR' THEN 7
+            WHEN t.repetition = 'EVERY_2_MONTHS' THEN 3
+            WHEN t.repetition IN ('QUARTERLY', 'EVERY_3_MONTHS') THEN 4
+            WHEN t.repetition = 'EVERY_4_MONTHS' THEN 5
+            WHEN t.repetition = 'HALF_YEARLY' THEN 6
+            WHEN t.repetition = 'YEARLY' THEN 7
+            WHEN t.repetition = 'EVERY_SECOND_YEAR' THEN 8
+            WHEN t.repetition = 'EVERY_THIRD_YEAR' THEN 9
+            WHEN t.repetition = 'EVERY_FOURTH_YEAR' THEN 10
            END)                                                                        as repetition_order,
        cv_result.caption                                                               as result,
        cv_result.id                                                                    as task_result_order,

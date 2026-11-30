@@ -25,7 +25,7 @@ public class AssetEO {
         YES, NO, ON_GOING, NOT_RELEVANT
     }
     public enum NextInspection {
-        DATE, MONTH, QUARTER, HALF_YEAR, YEAR, EVERY_2_YEARS, EVERY_3_YEARS, DBS
+        DATE, MONTH, QUARTER, HALF_YEAR, YEAR, EVERY_2_YEARS, EVERY_3_YEARS, EVERY_4_YEARS, DBS
     }
     public enum AssetStatus {
         READY, ON_GOING, NOT_STARTED

@@ -578,7 +578,8 @@ const REVISION_INTERVAL_TEXTS = {
     HALF_YEARLY: 'hvert halve år',
     YEARLY: 'hvert år',
     EVERY_SECOND_YEAR: 'hvert 2. år',
-    EVERY_THIRD_YEAR: 'hvert 3. år'
+    EVERY_THIRD_YEAR: 'hvert 3. år',
+    EVERY_FOURTH_YEAR: 'hvert 4. år'
 };
 
 const DANISH_MONTH_NAMES = ['januar', 'februar', 'marts', 'april', 'maj', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'december'];
