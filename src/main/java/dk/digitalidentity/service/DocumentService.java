@@ -205,6 +205,7 @@ public class DocumentService implements TagableService<Document> {
             case HALF_YEARLY -> task.setRepetition(TaskRepetition.HALF_YEARLY);
             case EVERY_SECOND_YEAR -> task.setRepetition(TaskRepetition.EVERY_SECOND_YEAR);
             case EVERY_THIRD_YEAR -> task.setRepetition(TaskRepetition.EVERY_THIRD_YEAR);
+            case EVERY_FOURTH_YEAR -> task.setRepetition(TaskRepetition.EVERY_FOURTH_YEAR);
             case NONE -> task.setRepetition(TaskRepetition.NONE);
         }
     }
