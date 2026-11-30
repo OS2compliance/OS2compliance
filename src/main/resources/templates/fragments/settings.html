@@ -299,6 +299,33 @@
                         </div>
                     </div>
 
+                    <a class="btn btn-primary" data-bs-toggle="collapse" href="#fieldsPart" role="button"
+                       aria-expanded="false" aria-controls="fieldsPart">
+                        Felter
+                    </a>
+                    <div class="collapse" id="fieldsPart" th:classappend="${page} == 'fields' ? 'show' : ''">
+                        <div class="card card-body gap-3">
+                            <div th:each="setting, itemStat : *{settingsList}" th:if="${setting.association} == 'fields'" class="row">
+                                <input type="hidden" th:field="*{settingsList[__${itemStat.index}__].id}"/>
+                                <input type="hidden" th:field="*{settingsList[__${itemStat.index}__].settingKey}"/>
+                                <input type="hidden" th:field="*{settingsList[__${itemStat.index}__].editable}"/>
+                                <input type="hidden" th:field="*{settingsList[__${itemStat.index}__].association}"/>
+                                <input type="hidden" th:field="*{settingsList[__${itemStat.index}__].lastUpdated}"/>
+
+                                <th:block th:switch="${setting.settingKey}">
+                                    <label th:case="'registerFieldName'" th:for="${setting.settingKey + '-id'}"
+                                           class="col-sm-12 col-form-label">Navn for felt i fortegnelser</label>
+                                    <label th:case="'assetFieldName'" th:for="${setting.settingKey + '-id'}"
+                                           class="col-sm-12 col-form-label">Navn for felt i aktiver</label>
+                                    <!-- add one case per module field -->
+                                </th:block>
+                                <input class="form-control"
+                                       th:id="${setting.settingKey + '-id'}"
+                                       th:field="*{settingsList[__${itemStat.index}__].settingValue}">
+                            </div>
+                        </div>
+                    </div>
+
                     <a th:if="${kitosEnabled}" class="btn btn-primary" data-bs-toggle="collapse" href="#kitosPart"
                        role="button" aria-expanded="false"
                        aria-controls="kitosPart">
