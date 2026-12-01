@@ -1,0 +1,24 @@
+<div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h5 class="modal-title" th:text="|Kopier behandlingsaktivitet '${register.name}'|"></h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+            <form id="copyRegisterForm" class="row g-3" action="#" th:action="@{/registers/{id}/copy(id=${register.id})}" method="post">
+                <div class="form-group row mt-3">
+                    <label for="copyRegisterName" class="col-sm-3 col-form-label">Titel</label>
+                    <div class="col-sm-9">
+                        <input type="text" class="form-control" id="copyRegisterName" name="name"
+                               th:value="${suggestedName}" th:maxlength="${nameMaxLength}" pattern=".*\S.*" required>
+                        <div class="invalid-feedback">Der skal angives en titel</div>
+                    </div>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuller</button>
+            <button type="submit" form="copyRegisterForm" class="btn btn-primary">Opret kopi</button>
+        </div>
+    </div>
+</div>
