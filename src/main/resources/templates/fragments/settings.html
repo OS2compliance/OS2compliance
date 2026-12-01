@@ -305,23 +305,25 @@
                     </a>
                     <div class="collapse" id="fieldsPart" th:classappend="${page} == 'fields' ? 'show' : ''">
                         <div class="card card-body gap-3">
-                            <div th:each="setting, itemStat : *{settingsList}" th:if="${setting.association} == 'fields'" class="row">
-                                <input type="hidden" th:field="*{settingsList[__${itemStat.index}__].id}"/>
-                                <input type="hidden" th:field="*{settingsList[__${itemStat.index}__].settingKey}"/>
-                                <input type="hidden" th:field="*{settingsList[__${itemStat.index}__].editable}"/>
-                                <input type="hidden" th:field="*{settingsList[__${itemStat.index}__].association}"/>
-                                <input type="hidden" th:field="*{settingsList[__${itemStat.index}__].lastUpdated}"/>
-
-                                <th:block th:switch="${setting.settingKey}">
-                                    <label th:case="'registerFieldName'" th:for="${setting.settingKey + '-id'}"
-                                           class="col-sm-12 col-form-label">Navn for felt i fortegnelser</label>
-                                    <label th:case="'assetFieldName'" th:for="${setting.settingKey + '-id'}"
-                                           class="col-sm-12 col-form-label">Navn for felt i aktiver</label>
-                                    <!-- add one case per module field -->
-                                </th:block>
-                                <input class="form-control"
-                                       th:id="${setting.settingKey + '-id'}"
-                                       th:field="*{settingsList[__${itemStat.index}__].settingValue}">
+                            <p class="mb-0">Fjern fluebenet ved felter, der ikke bruges. Feltet skjules for alle brugere, men indholdet slettes ikke.</p>
+                            <!-- Unchecked boxes are not posted: fieldModule tells the controller which modules to save -->
+                            <div th:each="module : ${fieldModules}"
+                                 th:with="hidden=${hiddenFieldKeys.get(module.name())}">
+                                <input type="hidden" name="fieldModule" th:value="${module.name()}"/>
+                                <h6 class="mt-2" th:text="${module.label}"></h6>
+                                <div th:each="field : ${module.fields()}" class="form-check">
+                                    <input type="checkbox" class="form-check-input"
+                                           name="shownField"
+                                           th:id="${'shownField-' + module.name() + '-' + field.key}"
+                                           th:value="${module.name() + '.' + field.key}"
+                                           th:checked="${field.locked or !hidden.contains(field.key)}"
+                                           th:disabled="${field.locked}">
+                                    <label class="form-check-label"
+                                           th:for="${'shownField-' + module.name() + '-' + field.key}"
+                                           th:text="${field.label}"></label>
+                                    <span th:if="${field.locked}" class="text-muted small"
+                                          th:title="${field.lock.reason}" th:text="${'(låst: ' + field.lock.reason + ')'}"></span>
+                                </div>
                             </div>
                         </div>
                     </div>

@@ -97,7 +97,7 @@
                                         <div class="col-sm-12 col-md-12 col-lg-12 col-xl-6 gx-4">
                                             <input th:field="*{id}" hidden>
 
-                                            <div class="row mb-3">
+                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'responsibleUsers')}">
                                                 <label for="responsibleUsers"
                                                     class="col-sm-3 col-form-label">
                                                     <span th:text="${customSystemOwnerInput.settingValue}"></span>
@@ -115,7 +115,7 @@
                                                 </div>
                                             </div>
 
-                                            <div class="row mb-3">
+                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'assetType')}">
                                                 <label for="systemType"
                                                     class="col-sm-3 col-form-label">Systemtype</label>
                                                 <div class="col-sm-9">
@@ -125,7 +125,7 @@
                                                 </div>
                                             </div>
 
-                                            <div class="row mb-3">
+                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'supplier')}">
                                                 <label for="supplier"
                                                     class="col-sm-3 col-form-label">Leverandør
                                                     <img th:if="${isKitos}" class="kitosLogo" src="/img/kitos_icon.svg" alt="OS2kitos Logo" th:classappend="${isOldKitos} ? 'grayscale' : ''">
@@ -144,7 +144,7 @@
                                             </div>
 
 
-                                            <div class="row mb-3">
+                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'managers')}">
                                                 <label for="managers"
                                                     class="col-sm-3 col-form-label">
                                                     <span th:text="${customSystemResponsibleInput.settingValue}"></span>
@@ -162,7 +162,7 @@
                                                 </div>
                                             </div>
 
-                                            <div class="row mb-3">
+                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'departments')}">
                                                 <label for="departmentSelect" class="col-sm-3 col-form-label">Ansvarlige forvaltninger</label>
                                                 <div class="col-sm-9">
                                                     <select class="form-select choices__input" th:field="*{departments}"
@@ -172,7 +172,7 @@
                                                 </div>
                                             </div>
 
-                                            <div class="row mb-3">
+                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'assetStatus')}">
                                                 <label for="assetStatus"
                                                        class="col-sm-3 col-form-label">Status</label>
                                                 <div class="col-sm-9">
@@ -187,7 +187,7 @@
                                                 </div>
                                             </div>
 
-                                            <div class="row mb-3">
+                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'assetCategory')}">
                                                 <label for="assetCategory"
                                                        class="col-sm-3 col-form-label">Kategori</label>
                                                 <div class="col-sm-9">
@@ -202,7 +202,7 @@
                                                 </div>
                                             </div>
 
-                                            <div class="row mb-3">
+                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'description')}">
                                                 <label for="description"
                                                     class="col-sm-3 col-form-label">Beskrivelse
                                                     <img th:if="${isKitos}" class="kitosLogo" src="/img/kitos_icon.svg" alt="OS2kitos Logo" th:classappend="${isOldKitos} ? 'grayscale' : ''">
@@ -215,7 +215,7 @@
                                                 </div>
                                             </div>
 
-                                            <div class="row mb-3">
+                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'operationResponsibleUsers')}">
                                                 <label for="managers"
                                                        class="col-sm-3 col-form-label">
                                                     <span th:text="${customSystemOperationResponsibleInput.settingValue}"></span>
@@ -233,7 +233,7 @@
                                                 </div>
                                             </div>
 
-                                            <div class="row mb-3">
+                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'active')}">
                                                 <label for="activeAsset" class="col-sm-3 col-form-label">
                                                     Aktiv/Inaktiv
                                                     &nbsp;
@@ -252,7 +252,7 @@
                                         </div>
                                         <!-- Column 2 -->
                                         <div class="col-sm-12 col-md-12 col-lg-12 col-xl-6 gx-4">
-                                            <div class="row mb-3">
+                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'productLinks')}">
                                                 <label class="col-sm-3 col-form-label">Referencer/links</label>
                                                 <div class="col-sm-9">
                                                     <!-- view mode -->
@@ -303,7 +303,7 @@
 
                                             <hr />
 
-                                            <div class="row mb-3">
+                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'criticality')}">
                                                 <label for="criticality"
                                                     class="col-sm-3 col-form-label">Kritikalitet</label>
                                                 <div class="col-sm-9">
@@ -318,7 +318,7 @@
                                                 </div>
                                             </div>
 
-                                            <div class="row mb-3">
+                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'sociallyCritical')}">
                                                 <label for="sociallyCritical"
                                                     class="col-sm-3 col-form-label">Samfundskritisk</label>
                                                 <div class="col-sm-9 my-auto">
@@ -330,7 +330,7 @@
                                                 </div>
                                             </div>
 
-                                            <div class="row mb-3">
+                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'aiStatus')}">
                                                 <label for="aiStatus" class="col-sm-3 col-form-label">
                                                     Anvender løsningen AI?
                                                     &nbsp;
@@ -347,7 +347,7 @@
                                                 </div>
                                             </div>
 
-                                            <div class="row mb-3">
+                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'emergencyPlanLink')}">
                                                 <label for="emergencyPlanLink"
                                                     class="col-sm-3 col-form-label">Nødplan</label>
                                                 <div class="col-sm-9">
@@ -359,7 +359,7 @@
                                                 </div>
                                             </div>
 
-                                            <div class="row mb-3">
+                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'reEstablishmentPlanLink')}">
                                                 <label for="reEstablishmentPlanLink"
                                                     class="col-sm-3 col-form-label">Reetableringsplan</label>
                                                 <div class="col-sm-9">
@@ -373,7 +373,7 @@
 
                                             <hr />
 
-                                            <div class="row mb-3">
+                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'contractLink')}">
                                                 <label for="contractLink"
                                                     class="col-sm-3 col-form-label">Kontrakt</label>
                                                 <div class="col-sm-9">
@@ -384,7 +384,7 @@
                                                 </div>
                                             </div>
 
-                                            <div class="row mb-3">
+                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'contractDate')}">
                                                 <label for="contractDate"
                                                     class="col-sm-3 col-form-label">
                                                     Kontraktdato &nbsp;
@@ -412,7 +412,7 @@
                                                 </div>
                                             </div>
 
-                                            <div class="row mb-3">
+                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'contractTermination')}">
                                                 <label for="contractTermination"
                                                     class="col-sm-3 col-form-label">
                                                     Kontraktophør &nbsp;
@@ -440,7 +440,7 @@
                                                 </div>
                                             </div>
 
-                                            <div class="row mb-3">
+                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'terminationNotice')}">
                                                 <label for="terminationNotice"
                                                     class="col-sm-3 col-form-label">
                                                     Opsigelsesvarsel &nbsp;
@@ -459,7 +459,7 @@
                                                 </div>
                                             </div>
 
-                                            <div class="row mb-3">
+                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'archive')}">
                                                 <label for="archive" class="col-sm-3 col-form-label">
                                                     Systemet skal arkiveres
                                                     <span th:if="${isKitos}" class="pli-exclamation text-warning-emphasis fw-bold" title="Denne værdi synkroniseres til OS2kitos, når den ændres"></span>
