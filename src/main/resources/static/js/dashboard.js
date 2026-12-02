@@ -97,7 +97,7 @@ document.addEventListener("DOMContentLoaded", function (event) {
                 },
                 {
                     name: "Gentages",
-                    searchable: {searchKey: 'taskRepetition', fieldId: 'taskRepetitionSelector'},
+                    searchable: {searchKey: 'taskRepetition', sortKey: 'taskRepetitionOrder', fieldId: 'taskRepetitionSelector'},
                 },
                 {
                     name: "Status",

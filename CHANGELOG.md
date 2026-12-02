@@ -11,6 +11,7 @@ and this project adheres to adher to [Semantic Versioning](http://semver.org/).
 - (https://os2web.atlassian.net/browse/COMPLY-131) API'et kan nu læse og skrive fortegnelser (inkl. databehandling og konsekvensvurdering), risikovurderinger (inkl. trusler), konsekvensanalyser (DPIA), hændelser og opgaver. Et ER-diagram over datamodellen findes under den nye menu "Udvikler" sammen med API-dokumentationen
 - (https://os2web.atlassian.net/browse/COMPLY-360) (Opgaver/Aktiver) Links på opgaver og kontroller og produktlinks på aktiver kan nu få et navn. Navnet vises som linktekst med den fulde adresse ved mouseover, og links uden navn vises som før
 - (https://os2web.atlassian.net/browse/COMPLY-466) API'et kan nu også håndtere kontaktpersoner, foranstaltninger, relationer, standarder med grupper og afsnit, trusselskataloger, tags, valglister, mailskabeloner og DPIA-skabelonen. Opgaver og kontroller kan udføres, foranstaltninger knyttes til trusler, risikovurderinger fravælges, TIA på aktiver accepteres og ansvar overdrages fra én bruger til en anden
+- (https://os2web.atlassian.net/browse/COMPLY-482) (Opgaver) Gentagelse kan nu også sættes til "Ugentligt" og "Hvert 4. år". "Hvert 4. år" kan også vælges som revisionsinterval på risikovurderinger, dokumenter og konsekvensanalyser og som interval for tilsyn
 
 ### Changed
 - (Ad-hoc) (Drift) Containeren kører nu som bruger 1000 med read-only filsystem og uden capabilities. Selvhostede installationer skal sikre, at monterede filer kan læses af uid 1000, og at /tmp er skrivbar
@@ -31,6 +32,10 @@ and this project adheres to adher to [Semantic Versioning](http://semver.org/).
 - (Ad-hoc) (Generelt) Detaljesider med relaterede poster, fx et aktiv med opgaver, blev afbrudt midt i visningen. Siderne vises nu helt igen
 - (Ad-hoc) (Generelt) Navne, titler og formateret tekst gemt af én bruger kunne i visse lister, dropdowns og beskrivelser blive fortolket som HTML hos andre brugere. Navne og titler vises nu altid som tekst, og formateret tekst begrænses til almindelig formatering, links og billeder
 - (Ad-hoc) (Aktiver) Skiftede et system rettighedshaver i OS2kitos, beholdt aktivet den gamle leverandør, når den var oprettet af OS2kitos-synkroniseringen. Leverandøren på OS2kitos-aktiver følger nu rettighedshaveren, og en leverandør omdøbt i OS2compliance genkendes stadig
+- (Ad-hoc) (Rapporter) Rapporterne Kontaktpersoner og NSIS kunne ikke åbnes i Excel, fordi de blev gemt som .xlsx, selvom filerne er i det ældre .xls-format. De gemmes nu som .xls
+- (Ad-hoc) (Aktiver) Synkroniseringen af sletninger fra OS2kitos fejlede, så aktiver hvis IT-system eller anvendelse var slettet i Kitos, forblev aktive. Sletninger findes nu ved at sammenligne med kommunens anvendelser i Kitos, og kun når synkronisering af IT-systemer er slået til
+- (Ad-hoc) CI: En integrationstest kunne efterlade sin databaseforbindelse med en anden kollation, så en senere test fejlede afhængigt af rækkefølgen. Kollationen sættes nu tilbage
+- (Ad-hoc) (Fortegnelse, Risikovurderinger) Fortegnelsen og listen over risikovurderinger var flere sekunder om at loade ved mange risikovurderinger. De loader nu lige så hurtigt som aktivlisten
 
 
 ## [2.9.2] - 2026-11-25
@@ -42,7 +47,6 @@ and this project adheres to adher to [Semantic Versioning](http://semver.org/).
 - (Ad-hoc) (Dokumenter) Superbrugere fik "403 Forbudt", når de gemte ændringer på et dokument, de ikke selv var ansvarlige for, selvom de kunne åbne redigeringen. Superbrugere kan nu gemme ændringer på alle dokumenter
 - (Ad-hoc) (Fortegnelse) Tags kunne stå flere gange i listevisningen og Excel-udtrækket, når en behandlingsaktivitet havde flere ansvarlige, afdelinger eller forvaltninger. Hvert tag vises nu én gang, som på aktivlisten
 - (Ad-hoc) (Risikovurderinger) Når en risikovurdering blev signeret, blev den markeret som signeret, men rapporten fik ingen signatur. Rapporten signeres nu
-- (Ad-hoc) CI: En integrationstest kunne efterlade sin databaseforbindelse med en anden kollation, så en senere test fejlede afhængigt af rækkefølgen. Kollationen sættes nu tilbage
 
 
 ## [2.9.1] - 2026-11-10

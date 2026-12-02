@@ -7,7 +7,6 @@ import dk.digitalidentity.integration.kitos.mapper.KitosMapper;
 import dk.digitalidentity.model.api.AssetEO;
 import dk.digitalidentity.model.entity.enums.RiskAssessment;
 import dk.digitalidentity.service.SettingsService;
-import dk.kitos.api.DeltaFeedV2Api;
 import dk.kitos.api.ItContractV2Api;
 import dk.kitos.api.ItSystemUsageRoleTypeV2Api;
 import dk.kitos.api.ItSystemUsageV2Api;
@@ -25,8 +24,6 @@ import dk.kitos.api.model.OrganizationUserResponseDTO;
 import dk.kitos.api.model.RiskLevelChoice;
 import dk.kitos.api.model.RoleOptionResponseDTO;
 import dk.kitos.api.model.SimpleLinkDTO;
-import dk.kitos.api.model.TrackedEntityTypeChoice;
-import dk.kitos.api.model.TrackingEventResponseDTO;
 import dk.kitos.api.model.UpdateItSystemUsageRequestDTO;
 import dk.kitos.api.model.YesNoDontKnowChoice;
 import dk.kitos.api.model.YesNoDontKnowIrrelevantChoice;
@@ -44,17 +41,18 @@ import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
 
 import static dk.digitalidentity.integration.kitos.KitosConstants.IT_CONTRACT_OFFSET_SETTING_KEY;
-import static dk.digitalidentity.integration.kitos.KitosConstants.IT_SYSTEM_DELETION_OFFSET_USAGE_SETTING_KEY;
 import static dk.digitalidentity.integration.kitos.KitosConstants.IT_SYSTEM_OFFSET_SETTING_KEY;
 import static dk.digitalidentity.integration.kitos.KitosConstants.IT_SYSTEM_USAGE_OFFSET_SETTING_KEY;
 import static dk.digitalidentity.integration.kitos.KitosConstants.KITOS_DELTA_START_FROM;
 import static dk.digitalidentity.integration.kitos.KitosConstants.KITOS_DELTA_START_FROM_OFFSET;
-import static dk.digitalidentity.integration.kitos.KitosConstants.USAGE_DELETION_OFFSET_USAGE_SETTING_KEY;
+import static dk.digitalidentity.util.NullSafe.nullSafe;
 
 @Slf4j
 @Service
@@ -65,7 +63,6 @@ public class KitosClientService {
     private final OrganizationV2Api organizationApi;
     private final ItSystemUsageRoleTypeV2Api systemUsageRoleTypeApi;
     private final ItContractV2Api contractApi;
-    private final DeltaFeedV2Api deltaFeedApi;
     private final SettingsService settingsService;
     private final KitosMapper kitosMapper;
 
@@ -102,24 +99,37 @@ public class KitosClientService {
         return null;
     }
 
-    /**
-     * Fetch all deleted it-system usages
-     */
-    public List<TrackingEventResponseDTO> fetchDeletedSystemUsages(final boolean reimport) {
-        return deltaFetch(USAGE_DELETION_OFFSET_USAGE_SETTING_KEY,
-            pageAndOffset -> deltaFeedApi.getManyDeltaFeedV2GetDeletedObjects(TrackedEntityTypeChoice.IT_SYSTEM_USAGE, reimport ? KITOS_DELTA_START_FROM_OFFSET : pageAndOffset.getValue().plusNanos(1000L), pageAndOffset.getKey(), KitosConstants.PAGE_SIZE),
-            TrackingEventResponseDTO::getOccurredAtUtc
-        );
+    /** Every usage in the organization mapped to its it-system, independent of the delta offset. */
+    public Map<UUID, UUID> fetchItSystemByUsage(final UUID municipalUuid) {
+        final Map<UUID, UUID> itSystemByUsage = new HashMap<>();
+        List<ItSystemUsageResponseDTO> currentUsages;
+        int page = 0;
+        do {
+            throttle();
+            currentUsages = itSystemUsageApi.getManyItSystemUsageV2GetItSystemUsages(municipalUuid, null, null, null, null,
+                null, null, null, page++, KitosConstants.MAX_PAGE_SIZE);
+            currentUsages.forEach(usage -> itSystemByUsage.put(usage.getUuid(), nullSafe(() -> usage.getSystemContext().getUuid())));
+        } while (currentUsages.size() == KitosConstants.MAX_PAGE_SIZE && page < KitosConstants.MAX_PAGE_REQUEST);
+        return itSystemByUsage;
     }
 
-    /**
-     * Fetch all deleted it-systems
-     */
-    public List<TrackingEventResponseDTO> fetchDeletedItSystems(final boolean reimport) {
-        return deltaFetch(IT_SYSTEM_DELETION_OFFSET_USAGE_SETTING_KEY,
-            pageAndOffset -> deltaFeedApi.getManyDeltaFeedV2GetDeletedObjects(TrackedEntityTypeChoice.IT_SYSTEM, reimport ? KITOS_DELTA_START_FROM_OFFSET : pageAndOffset.getValue().plusNanos(1000L), pageAndOffset.getKey(), KitosConstants.PAGE_SIZE),
-            TrackingEventResponseDTO::getOccurredAtUtc
-        );
+    public boolean itSystemUsageExists(final UUID usageUuid) {
+        return exists(() -> itSystemUsageApi.getSingleItSystemUsageV2GetItSystemUsage(usageUuid));
+    }
+
+    public boolean itSystemExists(final UUID itSystemUuid) {
+        return exists(() -> itSystemApi.getSingleItSystemV2GetItSystem(itSystemUuid));
+    }
+
+    // Only a 404 means deleted: treating any other error as deleted would deactivate assets during a Kitos outage.
+    private static boolean exists(final Runnable lookup) {
+        throttle();
+        try {
+            lookup.run();
+            return true;
+        } catch (final HttpClientErrorException.NotFound ex) {
+            return false;
+        }
     }
 
     /**

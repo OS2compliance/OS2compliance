@@ -80,6 +80,13 @@ public class YearWheelServiceTest {
 	}
 
 	@Test
+	public void weeklyTaskAppearsEveryWeek() {
+		assertThat(yearWheelService.openDeadlines(2026, LocalDate.of(2026, 12, 1), TaskRepetition.WEEKLY))
+				.containsExactly(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 8), LocalDate.of(2026, 12, 15),
+						LocalDate.of(2026, 12, 22), LocalDate.of(2026, 12, 29));
+	}
+
+	@Test
 	public void taskWithoutRepetitionOnlyAppearsInItsDeadlineYear() {
 		LocalDate deadline = LocalDate.of(2027, 8, 12);
 

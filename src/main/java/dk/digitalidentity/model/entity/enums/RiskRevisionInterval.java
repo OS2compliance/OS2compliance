@@ -13,7 +13,8 @@ public enum RiskRevisionInterval {
 	HALF_YEARLY("Halvårligt", 6),
 	YEARLY("Årlig", 12),
 	EVERY_SECOND_YEAR("Hvert 2. år", 24),
-	EVERY_THIRD_YEAR("Hvert 3. år", 36);
+	EVERY_THIRD_YEAR("Hvert 3. år", 36),
+	EVERY_FOURTH_YEAR("Hvert 4. år", 48);
 
 	private final String message;
 	private final int months;

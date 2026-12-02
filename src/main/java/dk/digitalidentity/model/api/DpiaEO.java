@@ -26,7 +26,7 @@ import static dk.digitalidentity.model.api.Examples.VERSION_EXAMPLE;
 @Schema(name = "Dpia", description = "A data protection impact assessment (konsekvensanalyse). The sections and the screening are separate resources under /dpias/{id}")
 public class DpiaEO {
 	public enum RevisionInterval {
-		NONE, YEARLY, EVERY_SECOND_YEAR, EVERY_THIRD_YEAR
+		NONE, YEARLY, EVERY_SECOND_YEAR, EVERY_THIRD_YEAR, EVERY_FOURTH_YEAR
 	}
 	public enum ScreeningConclusion {
 		RED, YELLOW, GREEN, GREY
