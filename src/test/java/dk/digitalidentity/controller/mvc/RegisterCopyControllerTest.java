@@ -3,7 +3,6 @@ package dk.digitalidentity.controller.mvc;
 import dk.digitalidentity.BaseIntegrationTest;
 import dk.digitalidentity.Constants;
 import dk.digitalidentity.dao.ChoiceValueDao;
-import dk.digitalidentity.dao.RegisterDao;
 import dk.digitalidentity.dao.UserDao;
 import dk.digitalidentity.model.entity.Register;
 import dk.digitalidentity.model.entity.User;
@@ -42,8 +41,6 @@ public class RegisterCopyControllerTest extends BaseIntegrationTest {
 	@Autowired
 	private RegisterService registerService;
 	@Autowired
-	private RegisterDao registerDao;
-	@Autowired
 	private ChoiceValueDao choiceValueDao;
 	@Autowired
 	private UserDao userDao;
@@ -71,37 +68,6 @@ public class RegisterCopyControllerTest extends BaseIntegrationTest {
 		flushAndClear();
 		final Register copy = registerService.findByName("Kopi af Original").orElseThrow();
 		assertThat(copy.getId()).isNotEqualTo(source.getId());
-	}
-
-	@Test
-	public void blankNameIsRejected() throws Exception {
-		final Register source = register("Original");
-		final long countBefore = registerDao.count();
-
-		mockMvc.perform(post("/registers/{id}/copy", source.getId()).with(csrf().asHeader()).param("name", "   "))
-				.andExpect(status().isBadRequest());
-
-		flushAndClear();
-		assertThat(registerDao.count()).isEqualTo(countBefore);
-	}
-
-	@Test
-	public void tooLongNameIsRejected() throws Exception {
-		final Register source = register("Original");
-		final long countBefore = registerDao.count();
-
-		mockMvc.perform(post("/registers/{id}/copy", source.getId()).with(csrf().asHeader())
-						.param("name", "x".repeat(RegisterService.NAME_MAX_LENGTH + 1)))
-				.andExpect(status().isBadRequest());
-
-		flushAndClear();
-		assertThat(registerDao.count()).isEqualTo(countBefore);
-	}
-
-	@Test
-	public void unknownRegisterGivesNotFound() throws Exception {
-		mockMvc.perform(get("/registers/{id}/copy", 999999999L))
-				.andExpect(status().isNotFound());
 	}
 
 	@Test

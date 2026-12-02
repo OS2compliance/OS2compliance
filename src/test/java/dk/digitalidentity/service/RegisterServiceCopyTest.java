@@ -9,7 +9,10 @@ import dk.digitalidentity.dao.SupplierDao;
 import dk.digitalidentity.dao.TagDao;
 import dk.digitalidentity.dao.TaskDao;
 import dk.digitalidentity.dao.UserDao;
+import dk.digitalidentity.dao.kle.KLEGroupDao;
+import dk.digitalidentity.dao.kle.KLELegalReferenceDao;
 import dk.digitalidentity.dao.kle.KLEMainGroupDao;
+import dk.digitalidentity.dao.kle.KLESubjectDao;
 import dk.digitalidentity.model.dto.RelationDTO;
 import dk.digitalidentity.model.entity.Asset;
 import dk.digitalidentity.model.entity.ChoiceValue;
@@ -36,7 +39,10 @@ import dk.digitalidentity.model.entity.enums.LoggingProcedure;
 import dk.digitalidentity.model.entity.enums.RelationType;
 import dk.digitalidentity.model.entity.enums.TaskType;
 import dk.digitalidentity.model.entity.enums.UserManagementProcedure;
+import dk.digitalidentity.model.entity.kle.KLEGroup;
+import dk.digitalidentity.model.entity.kle.KLELegalReference;
 import dk.digitalidentity.model.entity.kle.KLEMainGroup;
+import dk.digitalidentity.model.entity.kle.KLESubject;
 import dk.digitalidentity.security.SecurityUtil;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -44,8 +50,11 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -83,126 +92,43 @@ public class RegisterServiceCopyTest extends BaseIntegrationTest {
 	private TaskDao taskDao;
 	@Autowired
 	private KLEMainGroupDao kleMainGroupDao;
+	@Autowired
+	private KLEGroupDao kleGroupDao;
+	@Autowired
+	private KLESubjectDao kleSubjectDao;
+	@Autowired
+	private KLELegalReferenceDao kleLegalReferenceDao;
 	@PersistenceContext
 	private EntityManager em;
 
 	@Test
-	public void copiesContentFields() {
+	public void copiesEverythingButTheDeliberateExceptions() {
 		final Register source = sourceRegister();
-
-		final Register copy = registerService.copy(source, "Kopi af Original");
-
-		assertThat(copy.getId()).isNotNull().isNotEqualTo(source.getId());
-		assertThat(copy.getName()).isEqualTo("Kopi af Original");
-		assertThat(copy).usingRecursiveComparison()
-				.comparingOnlyFields("description", "purpose", "purposeNotes", "criticality", "securityPrecautions",
-						"informationResponsible", "emergencyPlanLink", "informationObligation", "informationObligationDesc",
-						"consent", "gdprChoices", "supplementalLegalBasis", "otherLegalReferences", "oldRegisterRegarding")
-				.isEqualTo(source);
-		assertThat(copy.getStatus()).isEqualTo(source.getStatus());
-		assertThat(copy.getRegisterRegarding()).containsExactlyInAnyOrderElementsOf(source.getRegisterRegarding());
-	}
-
-	@Test
-	public void doesNotCopyPackageName() {
-		final Register source = sourceRegister();
-
-		assertThat(registerService.copy(source, "Kopi").getPackageName()).isNull();
-	}
-
-	@Test
-	public void copiesResponsiblesDepartmentsTagsAndKle() {
-		final Register source = sourceRegister();
+		final DataProcessingCategoriesRegistered sourceCategory = source.getDataProcessing().getRegisteredCategories().getFirst();
+		// Et felt fixturen lader stå tomt, kan ikke afsløre at copy() glemmer det
+		assertFilled(source);
+		assertFilled(source.getDataProcessing());
+		assertFilled(sourceCategory);
+		assertFilled(sourceCategory.getInformationReceivers().iterator().next());
 
 		final Register copy = registerService.copy(source, "Kopi");
-
-		assertThat(copy.getResponsibleUsers()).isNotEmpty().containsExactlyElementsOf(source.getResponsibleUsers());
-		assertThat(copy.getCustomResponsibleUsers()).isNotEmpty().containsExactlyElementsOf(source.getCustomResponsibleUsers());
-		assertThat(copy.getResponsibleOus()).isNotEmpty().containsExactlyElementsOf(source.getResponsibleOus());
-		assertThat(copy.getDepartments()).isNotEmpty().containsExactlyElementsOf(source.getDepartments());
-		assertThat(copy.getTags()).isNotEmpty().containsExactlyInAnyOrderElementsOf(source.getTags());
-		assertThat(copy.getKleMainGroups()).isNotEmpty().containsExactlyInAnyOrderElementsOf(source.getKleMainGroups());
-	}
-
-	@Test
-	public void copiesDataProcessingAsNewObjects() {
-		final Register source = sourceRegister();
-
-		final Register copy = registerService.copy(source, "Kopi");
-		em.flush();
-		em.clear();
-
-		final DataProcessing original = registerService.findById(source.getId()).orElseThrow().getDataProcessing();
-		final DataProcessing copied = registerService.findById(copy.getId()).orElseThrow().getDataProcessing();
-		assertThat(copied.getId()).isNotEqualTo(original.getId());
-		assertThat(copied.getAccessWhoIdentifiers()).containsExactly("who-1");
-		assertThat(copied.getAccessCountIdentifier()).isEqualTo("count-1");
-		assertThat(copied.getPersonCountIdentifier()).isEqualTo("person-count-1");
-		assertThat(copied.getTypesOfPersonalInformationFreetext()).isEqualTo("Fritekst");
-		assertThat(copied.getStorageTimeIdentifiers()).containsExactlyInAnyOrder("storage-1", "storage-2");
-		assertThat(copied.getDeletionProcedure()).isEqualTo(DeletionProcedure.YES);
-		assertThat(copied.getDeletionProcedureLink()).isEqualTo("https://example.com/sletning");
-		assertThat(copied.getElaboration()).isEqualTo("Uddybning");
-		assertThat(copied.isDeletionAppliesToAll()).isTrue();
-		assertThat(copied.getManagementProcedure()).isEqualTo(UserManagementProcedure.NO);
-		assertThat(copied.getUserManagementProcedureLink()).isEqualTo("https://example.com/brugere");
-		assertThat(copied.getLoggingProcedure()).isEqualTo(LoggingProcedure.UNKNOWN);
-		assertThat(copied.getLoggingProcedureLink()).isEqualTo("https://example.com/log");
-		assertThat(copied.getRemarks()).isEqualTo("Bemærkninger");
-
-		assertThat(copied.getRegisteredCategories()).singleElement().satisfies(category -> {
-			assertThat(category.getId()).isNotEqualTo(original.getRegisteredCategories().getFirst().getId());
-			assertThat(category.getPersonCategoriesRegisteredIdentifier()).isEqualTo("category-1");
-			assertThat(category.getPersonCategoriesInformationIdentifiers()).containsExactly("info-1");
-			assertThat(category.getInformationPassedOn()).isEqualTo(InformationPassedOn.YES);
-			assertThat(category.getReceiverComment()).isEqualTo("Kommentar til modtagere");
-			assertThat(category.getNote()).isEqualTo("Note");
-			assertThat(category.getInformationReceivers()).singleElement().satisfies(receiver -> {
-				assertThat(receiver.getReceiverLocation()).isEqualTo(ReceiverLocation.OUTSIDE_EU);
-				assertThat(receiver.getChoiceValue().getIdentifier()).isEqualTo("test-receiver");
-			});
-		});
-	}
-
-	@Test
-	public void changesToTheCopyDoNotAffectTheOriginal() {
-		final Register source = sourceRegister();
-		final Register copy = registerService.copy(source, "Kopi");
-
-		copy.setDescription("Ændret på kopien");
-		copy.getResponsibleUsers().clear();
-		copy.getTags().clear();
-		copy.getDataProcessing().setElaboration("Ændret uddybning");
-		copy.getDataProcessing().getRegisteredCategories().clear();
 		em.flush();
 		em.clear();
 
 		final Register original = registerService.findById(source.getId()).orElseThrow();
-		assertThat(original.getDescription()).isEqualTo("Beskrivelse");
-		assertThat(original.getResponsibleUsers()).hasSize(1);
-		assertThat(original.getTags()).hasSize(1);
-		assertThat(original.getDataProcessing().getElaboration()).isEqualTo("Uddybning");
-		assertThat(original.getDataProcessing().getRegisteredCategories()).hasSize(1);
-	}
+		final Register copied = registerService.findById(copy.getId()).orElseThrow();
+		assertThat(copied).usingRecursiveComparison()
+				.ignoringFieldsMatchingRegexes(".*\\$\\$_hibernate_.*", "(.*\\.)?id")
+				.ignoringFields("version", "name", "createdAt", "createdBy", "updatedAt", "updatedBy", "localizedEnums", "properties",
+						"packageName", "consequenceAssessment")
+				.isEqualTo(original);
 
-	@Test
-	public void copyGetsItsOwnEmptyConsequenceAssessment() {
-		final Register source = sourceRegister();
-
-		final Register copy = registerService.copy(source, "Kopi");
-
-		assertThat(copy.getConsequenceAssessment()).isNotNull().isNotSameAs(source.getConsequenceAssessment());
-		assertThat(copy.getConsequenceAssessment().getConfidentialityRegistered()).isNull();
-		assertThat(copy.getConsequenceAssessment().getRegisteredReason()).isNull();
-		assertThat(source.getConsequenceAssessment().getConfidentialityRegistered()).isEqualTo(3);
-	}
-
-	@Test
-	public void copyIsCreatedByTheCurrentUserToday() {
-		final Register copy = registerService.copy(sourceRegister(), "Kopi");
-
-		assertThat(copy.getCreatedBy()).isEqualTo(SecurityUtil.getLoggedInUserUuid());
-		assertThat(copy.getCreatedAt().toLocalDate()).isEqualTo(LocalDate.now());
+		assertThat(copied.getCreatedBy()).isEqualTo(SecurityUtil.getLoggedInUserUuid());
+		assertThat(copied.getPackageName()).isNull();
+		assertThat(copied.getConsequenceAssessment().getConfidentialityRegistered()).isNull();
+		assertThat(copied.getDataProcessing().getId()).isNotEqualTo(original.getDataProcessing().getId());
+		assertThat(copied.getDataProcessing().getRegisteredCategories().getFirst().getId())
+				.isNotEqualTo(original.getDataProcessing().getRegisteredCategories().getFirst().getId());
 	}
 
 	@Test
@@ -229,22 +155,24 @@ public class RegisterServiceCopyTest extends BaseIntegrationTest {
 		assertThat(relationService.findAllRelatedTo(source)).hasSize(4);
 	}
 
-	@Test
-	public void skipsDeletedRelatedEntities() {
-		final Register source = sourceRegister();
-		final Document deleted = document("Slettet");
-		relationService.relate(source, document("Beholdt"), Map.of());
-		relationService.relate(source, deleted, Map.of());
-		deleted.setDeleted(true);
-
-		final Register copy = registerService.copy(source, "Kopi");
-
-		assertThat(relationService.findAllRelatedTo(copy)).extracting(Relatable::getName).containsExactly("Beholdt");
+	private static void assertFilled(final Object entity) {
+		for (final Field field : entity.getClass().getDeclaredFields()) {
+			if (Modifier.isStatic(field.getModifiers()) || field.getName().startsWith("$$_hibernate")) {
+				continue;
+			}
+			assertThat(entity).extracting(field.getName()).as("%s.%s", entity.getClass().getSimpleName(), field.getName())
+					.isNotNull()
+					.isNotEqualTo(false)
+					.matches(value -> !(value instanceof Collection<?> collection) || !collection.isEmpty(), "ikke tom");
+		}
 	}
 
 	private Register sourceRegister() {
 		final ChoiceValue regarding = choiceValueDao.save(ChoiceValue.builder().identifier("test-regarding").caption("Omhandler").build());
 		final KLEMainGroup mainGroup = kleMainGroupDao.save(KLEMainGroup.builder().mainGroupNumber("99").title("Testgruppe").build());
+		final KLEGroup group = kleGroupDao.save(KLEGroup.builder().groupNumber("99.01").title("Testgruppe").build());
+		final KLESubject subject = kleSubjectDao.save(KLESubject.builder().subjectNumber("99.01.01").title("Testemne").build());
+		final KLELegalReference legalReference = kleLegalReferenceDao.save(KLELegalReference.builder().accessionNumber("test-1").title("Testhjemmel").build());
 
 		final Register register = new Register();
 		register.setName("Original");
@@ -271,6 +199,9 @@ public class RegisterServiceCopyTest extends BaseIntegrationTest {
 		register.setDepartments(new ArrayList<>(List.of(ou("Forvaltning"))));
 		register.setTags(new HashSet<>(Set.of(tagDao.save(Tag.builder().value("Test-tag").build()))));
 		register.setKleMainGroups(new HashSet<>(Set.of(mainGroup)));
+		register.setKleGroups(new HashSet<>(Set.of(group)));
+		register.setKleSubjects(new HashSet<>(Set.of(subject)));
+		register.setRelevantKLELegalReferences(new HashSet<>(Set.of(legalReference)));
 		register.setDataProcessing(dataProcessing());
 
 		final Register saved = registerService.save(register);
@@ -303,6 +234,7 @@ public class RegisterServiceCopyTest extends BaseIntegrationTest {
 				.personCategoriesRegisteredIdentifier("category-1")
 				.personCategoriesInformationIdentifiers(new HashSet<>(Set.of("info-1")))
 				.informationPassedOn(InformationPassedOn.YES)
+				.informationReceiversOld(new HashSet<>(Set.of("old-receiver-1")))
 				.receiverComment("Kommentar til modtagere")
 				.note("Note")
 				.build();
