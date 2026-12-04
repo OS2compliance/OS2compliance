@@ -810,7 +810,24 @@ SELECT a.id,
        a.name,
        s.name                                                                                as supplier,
        s.id                                                                                  as supplier_id,
-       cv_supervisory.caption                                                                as supervisory_model,
+       (CASE
+            WHEN a.data_processing_agreement_status = 'NO' THEN 'Ingen databehandleraftale'
+            WHEN a.data_processing_agreement_status = 'NOT_RELEVANT' THEN 'Ikke relevant'
+            ELSE cv_supervisory.caption
+           END)                                                                              as supervisory_model,
+       a.data_processing_agreement_status,
+       (CASE
+            WHEN a.data_processing_agreement_status = 'YES' THEN 1
+            WHEN a.data_processing_agreement_status = 'ON_GOING' THEN 2
+            WHEN a.data_processing_agreement_status = 'NO' THEN 3
+            WHEN a.data_processing_agreement_status = 'NOT_RELEVANT' THEN 4
+            ELSE 99
+           END)                                                                              as data_processing_agreement_status_order,
+       a.data_processing_agreement_date,
+       COALESCE(a.data_processing_agreement_date, DATE('9999-12-31'))                        as data_processing_agreement_date_order,
+       a.data_processing_agreement_link,
+       CONCAT(IF(COALESCE(TRIM(a.data_processing_agreement_link), '') = '', '1', '0'),
+              COALESCE(a.data_processing_agreement_link, ''))                                as data_processing_agreement_link_order,
        GROUP_CONCAT(da.id ORDER BY da.id SEPARATOR ',')                                      AS dbs_assets,
        GROUP_CONCAT(da.name ORDER BY da.name SEPARATOR ',')                                  AS dbs_asset_names,
        a.oversight_responsible_uuid,

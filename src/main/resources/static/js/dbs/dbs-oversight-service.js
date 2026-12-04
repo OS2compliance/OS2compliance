@@ -135,6 +135,32 @@ function DBSOversightService() {
                     }
                 },
                 {
+                    id: 'dataProcessingAgreementStatus',
+                    name: "Databehandleraftale",
+                    searchable: {
+                        searchKey: 'dataProcessingAgreementStatus',
+                        sortKey: 'dataProcessingAgreementStatusOrder',
+                        fieldId: 'dataProcessingAgreementStatusSearchSelector'
+                    }
+                },
+                {
+                    id: 'dataProcessingAgreementDate',
+                    name: "DBA-dato",
+                    searchable: {
+                        searchKey: 'dataProcessingAgreementDate',
+                        sortKey: 'dataProcessingAgreementDateOrder'
+                    }
+                },
+                {
+                    id: 'dataProcessingAgreementLink',
+                    name: "DBA-link",
+                    formatter: (cell) => this.formatLink(cell),
+                    searchable: {
+                        searchKey: 'dataProcessingAgreementLink',
+                        sortKey: 'dataProcessingAgreementLinkOrder'
+                    }
+                },
+                {
                     name: "Ubehandlet tilsyn",
                     formatter: (cell, row) => {
                         let taskId = row.cells[2].data;
@@ -155,7 +181,7 @@ function DBSOversightService() {
                     'X-CSRF-TOKEN': token
                 },
                 then: data => data.content.map(asset =>
-                    [ asset.id, asset.supplierId, asset.outstandingId, asset.name, asset.supplier, asset.supervisoryModel, asset.dbsAssets, asset.oversightResponsible, asset.lastInspection, asset.lastInspectionStatus, asset.outstandingSince ],
+                    [ asset.id, asset.supplierId, asset.outstandingId, asset.name, asset.supplier, asset.supervisoryModel, asset.dbsAssets, asset.oversightResponsible, asset.lastInspection, asset.lastInspectionStatus, asset.dataProcessingAgreementStatus, asset.dataProcessingAgreementDate, asset.dataProcessingAgreementLink, asset.outstandingSince ],
                 ),
                 total: data => data.totalCount
             },
@@ -197,7 +223,7 @@ function DBSOversightService() {
             'assetsDatatable',
             grid,
             ['navn', 'allowedActions'],
-            ['navn', 'leverandør', 'tilsynsForm','ansvarlig', 'resultat', 'sidsteTilsyn', 'ubehandletTilsyn'],
+            ['navn', 'leverandør', 'tilsynsform', 'ansvarlig', 'resultat', 'sidsteTilsyn', 'ubehandletTilsyn'],
             ['id', 'supplierId', 'outstandingTaskId'])
     }
 
@@ -214,6 +240,23 @@ function DBSOversightService() {
         putData(`/rest/assets/${assetId}/oversightresponsible?userUuid=${userUuid}`, {})
             .then(defaultResponseHandler)
             .catch(defaultErrorHandler);
+    }
+
+    this.formatLink = (url) => {
+        const trimmed = url?.trim();
+        if (!trimmed) {
+            return '';
+        }
+
+        const hasScheme = /^[a-z][a-z0-9+.-]*:/i.test(trimmed);
+        if (hasScheme && !/^https?:\/\//i.test(trimmed)) {
+            return '';
+        }
+
+        const link = document.getElementById('dataProcessingAgreementLinkTemplate').content.firstElementChild.cloneNode(true);
+        link.href = hasScheme ? trimmed : `https://${trimmed}`;
+        link.title = trimmed;
+        return gridjs.html(link.outerHTML);
     }
 
     this.updateUrl = (prev, query) => {
