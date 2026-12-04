@@ -14,6 +14,7 @@ and this project adheres to adher to [Semantic Versioning](http://semver.org/).
 - (https://os2web.atlassian.net/browse/COMPLY-482) (Opgaver) Gentagelse kan nu også sættes til "Ugentligt" og "Hvert 4. år". "Hvert 4. år" kan også vælges som revisionsinterval på risikovurderinger, dokumenter og konsekvensanalyser og som interval for tilsyn
 - (https://os2web.atlassian.net/browse/COMPLY-414) (Fortegnelse) En behandlingsaktivitet kan nu kopieres fra Handlinger i oversigten. Kopien får alle felter og databehandlingen med og knyttes til de samme aktiver, leverandører og dokumenter. Konsekvensvurderingen starter tom, og risikovurderinger, konsekvensanalyser og opgaver kopieres ikke
 - (https://os2web.atlassian.net/browse/COMPLY-429) (Aktiver) Tilsynsoverblikket har tre nye kolonner, "Databehandleraftale", "DBA-dato" og "DBA-link", som kan til- og fravælges og er fravalgt som standard. Der kan sorteres og filtreres på dem, og de kommer med i Excel-udtrækket. Er databehandleraftalen sat til "Nej" eller "Ikke relevant", vises det i kolonnen "Tilsynsform"
+- (https://os2web.atlassian.net/browse/COMPLY-481) (Risikovurderinger) Ledelsesrapporten (Word og PDF) for en risikovurdering af et aktiv viser nu aktivets beskrivelse og, når aktivet har en leverandør, leverandørens beskrivelse under Systeminformation. Leverandørbeskrivelsen vises uden formatering, men med afsnit og punkter som linjeskift
 
 ### Changed
 - (Ad-hoc) (Drift) Containeren kører nu som bruger 1000 med read-only filsystem og uden capabilities. Selvhostede installationer skal sikre, at monterede filer kan læses af uid 1000, og at /tmp er skrivbar
@@ -23,6 +24,7 @@ and this project adheres to adher to [Semantic Versioning](http://semver.org/).
 - (https://os2web.atlassian.net/browse/COMPLY-131) PUT på et aktiv via API'et fjerner nu leverandøren, når `supplier` udelades. Tidligere blev den eksisterende leverandør beholdt
 
 ### Fixed
+- (https://os2web.atlassian.net/browse/COMPLY-481) (Risikovurderinger) Uden leverandør viste ledelsesrapporten "Leverandør: Ukendt" i PDF og en tom række i Word. Rækken vises nu kun, når der er en leverandør
 - (Ad-hoc) (Risikovurderinger) PDF-rapporten for en risikovurdering af en fortegnelse viste altid "Ikke udfyldt" ved "Brugerstyring udarbejdet" og "Loggningsprocedure udarbejdet". Værdierne hentes nu fra fortegnelsens databehandling
 - (Ad-hoc) (Risikovurderinger) Ledelsesrapporten for en risikovurdering af et aktiv viste "Formål: Ikke angivet", selvom formål kun findes på fortegnelser. Rækken vises nu kun for fortegnelser, og Excel-udtrækket lader formål stå tomt for aktiver
 - (Ad-hoc) (Generelt) Brugere med rettighed til egne poster kunne i nogle dialoger og handlinger se, ændre eller slette risikovurderinger, opgaver, konsekvensanalyser, dokumenter og aktiver, som de ikke var ansvarlige for, og en oprettelse kunne ramme en eksisterende post. Ansvaret tjekkes nu på den gemte post, og en oprettelse laver altid en ny

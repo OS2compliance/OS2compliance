@@ -24,6 +24,7 @@ import dk.digitalidentity.service.TaskService;
 import dk.digitalidentity.service.ThreatAssessmentService;
 import dk.digitalidentity.service.model.RiskProfileDTO;
 import dk.digitalidentity.service.model.ThreatDTO;
+import dk.digitalidentity.util.HtmlToPlainText;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.poi.xwpf.usermodel.ParagraphAlignment;
@@ -414,6 +415,19 @@ public class ThreatAssessmentReplacer implements PlaceHolderReplacer {
         return addTextRun(text, paragraph);
     }
 
+    private static void setCellTextSmallMultiLine(final XWPFTableRow row, final int cellIdx, final String text) {
+        final XWPFTableCell cell = getCell(row, cellIdx);
+        final XWPFParagraph paragraph = cell.getParagraphs().get(0);
+        paragraph.setStyle(SMALL_TEXT);
+        final String[] lines = text.replace("\r\n", "\n").split("\n");
+        for (int i = 0; i < lines.length; i++) {
+            final XWPFRun run = addTextRun(lines[i], paragraph);
+            if (i < lines.length - 1) {
+                run.addBreak();
+            }
+        }
+    }
+
     private static void setCellTextSmallCentered(final XWPFTableRow row, final int cellIdx, final String text) {
         final XWPFTableCell cell = getCell(row, cellIdx);
         final XWPFParagraph paragraph = cell.getParagraphs().get(0);
@@ -765,9 +779,17 @@ public class ThreatAssessmentReplacer implements PlaceHolderReplacer {
 			final XWPFTable table = tableParagraph.getBody().insertNewTbl(cursor);
 			table.setTableAlignment(TableRowAlign.LEFT);
 
-			// assets have Samfundskritisk instead of Formål, so both get 13 fixed rows
-			createTableCells(table, 13 + categories.size(), 3);
+			boolean hasSupplier = isAsset && context.asset.getSupplier() != null;
+			int assetOnlyRows = isAsset ? 1 : 0;
+			int supplierRows = hasSupplier ? 2 : 0;
+			createTableCells(table, 12 + assetOnlyRows + supplierRows + categories.size(), 3);
 			int rowIndex = 0;
+
+			if (isAsset) {
+				final XWPFTableRow row = table.getRow(rowIndex++);
+				setCellTextSmall(row, 0, "Beskrivelse:");
+				setCellTextSmallMultiLine(row, 1, StringUtils.isNotBlank(context.asset.getDescription()) ? context.asset.getDescription() : "Ikke angivet");
+			}
 
 			// Purpose
 			if (!isAsset) {
@@ -806,10 +828,16 @@ public class ThreatAssessmentReplacer implements PlaceHolderReplacer {
 			setCellTextSmall(row4, 0, customInputOperationResponsible);
 			setCellTextSmall(row4, 1, isAsset ? context.asset.getOperationResponsibleUsers().stream().map(User::getName).collect(Collectors.joining(", ")) : "");
 
-			//Suppliers
-			final XWPFTableRow row5 = table.getRow(rowIndex++);
-			setCellTextSmall(row5, 0, "Leverandør:");
-			setCellTextSmall(row5, 1, isAsset && context.asset.getSupplier() != null ? context.asset.getSupplier().getName() : "");
+			if (hasSupplier) {
+				final XWPFTableRow supplierRow = table.getRow(rowIndex++);
+				setCellTextSmall(supplierRow, 0, "Leverandør:");
+				setCellTextSmall(supplierRow, 1, context.asset.getSupplier().getName());
+
+				final XWPFTableRow descriptionRow = table.getRow(rowIndex++);
+				String supplierDescription = HtmlToPlainText.convert(context.asset.getSupplier().getDescription());
+				setCellTextSmall(descriptionRow, 0, "Leverandørbeskrivelse:");
+				setCellTextSmallMultiLine(descriptionRow, 1, supplierDescription != null ? supplierDescription : "Ikke angivet");
+			}
 
 			//Who has access?
 			final XWPFTableRow row6 = table.getRow(rowIndex++);
