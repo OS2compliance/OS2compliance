@@ -44,6 +44,7 @@ import dk.digitalidentity.service.model.RiskProfileDTO;
 import dk.digitalidentity.service.model.TaskDTO;
 import dk.digitalidentity.service.model.ThreatDTO;
 import dk.digitalidentity.service.tag.TagableService;
+import dk.digitalidentity.util.HtmlToPlainText;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -1146,7 +1147,12 @@ public class ThreatAssessmentService implements TagableService<ThreatAssessment>
             context.setVariable("systemType", riskAsset.getAssetType().getCaption());
 			String systemOwners = riskAsset.getResponsibleUsers().stream().map(User::getName).collect(Collectors.joining(", "));
             context.setVariable("systemOwners", systemOwners.isBlank() ? "Ikke udfyldt" : systemOwners);
-            context.setVariable("supplier", riskAsset.getSupplier() != null ?  riskAsset.getSupplier().getName() : "Ukendt");
+			context.setVariable("assetDescription", StringUtils.isNotBlank(riskAsset.getDescription()) ? riskAsset.getDescription() : "Ikke angivet");
+			if (riskAsset.getSupplier() != null) {
+				context.setVariable("supplier", riskAsset.getSupplier().getName());
+				String supplierDescription = HtmlToPlainText.convert(riskAsset.getSupplier().getDescription());
+				context.setVariable("supplierDescription", supplierDescription != null ? supplierDescription : "Ikke angivet");
+			}
             context.setVariable("systemResponsible", riskAsset.getManagers().stream().map(User::getName).collect(Collectors.joining(", ")));
             context.setVariable("operationResponsible", riskAsset.getOperationResponsibleUsers().stream().map(User::getName).collect(Collectors.joining(", ")));
             context.setVariable("deletionProcedureCreated", riskAsset.getDataProcessing().getDeletionProcedure() != null ? riskAsset.getDataProcessing().getDeletionProcedure().getMessage() : "Ikke udfyldt");
