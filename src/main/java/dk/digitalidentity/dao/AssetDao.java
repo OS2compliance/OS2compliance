@@ -50,6 +50,8 @@ public interface AssetDao extends TagableRepository<Asset> {
 
 	boolean existsBySupervisoryModelId(Long supervisoryModelId);
 
+	boolean existsByAssetCategoryId(Long assetCategoryId);
+
 	@Query("select count(a) from Asset a where a.supplier.id = :supplierId and a.deleted = false")
 	long countBySupplierId(@Param("supplierId") Long supplierId);
 

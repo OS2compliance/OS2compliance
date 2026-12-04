@@ -102,6 +102,18 @@ public class ChoiceService {
             .orElseThrow();
     }
 
+	public ChoiceList getAssetCategoryChoiceList() {
+		return choiceListDao.findByIdentifier("asset-category")
+				.orElseThrow();
+	}
+
+	// Ordered by id, so the values keep the order they were created in
+	public List<ChoiceValue> getAssetCategories() {
+		return getAssetCategoryChoiceList().getValues().stream()
+				.sorted(Comparator.comparing(ChoiceValue::getId))
+				.toList();
+	}
+
 	public ChoiceList saveChoiceList(ChoiceList choiceList) {
 		return choiceListDao.save(choiceList);
 	}

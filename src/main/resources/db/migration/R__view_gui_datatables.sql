@@ -304,14 +304,9 @@ SELECT a.id,
             WHEN a.asset_status = 'READY' THEN 3
            END
            )                                                                as asset_status_order,
-       a.asset_category,
+       cv_category.caption                                                  as asset_category,
        a.active                                                             AS active,
-       (CASE
-            WHEN a.asset_category = 'GREEN' THEN 1
-            WHEN a.asset_category = 'YELLOW' THEN 2
-            WHEN a.asset_category = 'RED' THEN 3
-           END
-           )                                                                as asset_category_order,
+       cv_category.id                                                       as asset_category_order,
        ta.assessment,
        (CASE
             WHEN ta.assessment = 'GREEN' THEN 1
@@ -528,6 +523,7 @@ FROM assets a
          LEFT JOIN assets_responsible_users_mapping ru ON ru.asset_id = a.id
          LEFT JOIN users u ON ru.user_uuid = u.uuid
          LEFT JOIN choice_values cv ON a.asset_type = cv.id
+         LEFT JOIN choice_values cv_category ON a.asset_category = cv_category.id
          LEFT JOIN assets_users_mapping aum ON aum.asset_id = a.id
          LEFT JOIN users mu ON aum.user_uuid = mu.uuid
          LEFT JOIN assets_oversight ao ON ao.asset_id = a.id

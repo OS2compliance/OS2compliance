@@ -40,6 +40,7 @@ import dk.digitalidentity.model.entity.enums.EstimationDTO;
 import dk.digitalidentity.model.entity.enums.ForwardInformationToOtherSuppliers;
 import dk.digitalidentity.model.entity.enums.RelationType;
 import dk.digitalidentity.model.entity.enums.RiskAssessment;
+import dk.digitalidentity.model.entity.enums.StandardAssetCategory;
 import dk.digitalidentity.model.entity.enums.TaskRepetition;
 import dk.digitalidentity.model.entity.enums.TaskType;
 import dk.digitalidentity.model.entity.enums.ThreatAssessmentReportApprovalStatus;
@@ -53,7 +54,6 @@ import dk.digitalidentity.service.tag.TagableService;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
@@ -72,6 +72,9 @@ import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
 import org.xhtmlrenderer.pdf.ITextRenderer;
 
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -93,9 +96,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
-import javax.imageio.ImageIO;
-import javax.imageio.ImageReader;
-import javax.imageio.stream.ImageInputStream;
 
 import static dk.digitalidentity.Constants.ASSOCIATED_ASSET_DPIA_PROPERTY;
 import static dk.digitalidentity.service.FilterService.buildPageable;
@@ -422,8 +422,10 @@ public class AssetService implements TagableService<Asset> {
 		return new PlaceholderInfo(dataProcessing.getTypesOfPersonalInformationFreetext() == null ? "" : dataProcessing.getTypesOfPersonalInformationFreetext(), selectedAccessWhoTitles, selectedAccessCountTitle, howLongTitle, personalDataTypesTitles, categoriesOfRegisteredTitles);
 	}
 
-	public boolean isInUseOnAssets(Long assetTypeId) {
-		return assetDao.countByAssetType_Id(assetTypeId) > 0 || assetDao.existsBySupervisoryModelId(assetTypeId);
+	public boolean isInUseOnAssets(Long choiceValueId) {
+		return assetDao.countByAssetType_Id(choiceValueId) > 0
+				|| assetDao.existsBySupervisoryModelId(choiceValueId)
+				|| assetDao.existsByAssetCategoryId(choiceValueId);
 	}
 
 	@Override
@@ -1009,5 +1011,37 @@ public class AssetService implements TagableService<Asset> {
 				.findAny()
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "AssetType identifier is not valid"));
 		asset.setAssetType(assetType);
+	}
+
+	/**
+	 * The original categories are found by their API name (GREEN, YELLOW, WHITE, RED) also when they have been
+	 * renamed. Any other value is looked up by its name in the choice list. No value clears the category.
+	 */
+	public void setAssetCategory(final String category, final Asset asset) {
+		if (!StringUtils.hasText(category)) {
+			asset.setAssetCategory(null);
+			return;
+		}
+
+		final Optional<String> standardIdentifier = StandardAssetCategory.fromApiName(category)
+				.map(StandardAssetCategory::getIdentifier);
+		final ChoiceValue value = choiceService.getAssetCategoryChoiceList().getValues().stream()
+				.filter(candidate -> standardIdentifier
+						.map(identifier -> identifier.equals(candidate.getIdentifier()))
+						.orElseGet(() -> candidate.getCaption().equalsIgnoreCase(category.trim())))
+				.findFirst()
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "AssetCategory is not valid"));
+		asset.setAssetCategory(value);
+	}
+
+	/**
+	 * A submitted form can carry the id of any choice value, so it has to belong to the category list.
+	 */
+	public ChoiceValue validAssetCategory(final ChoiceValue submitted) {
+		if (submitted == null) {
+			return null;
+		}
+		return choiceService.findValueInList(choiceService.getAssetCategoryChoiceList(), submitted.getId())
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Kategorien findes ikke"));
 	}
 }
