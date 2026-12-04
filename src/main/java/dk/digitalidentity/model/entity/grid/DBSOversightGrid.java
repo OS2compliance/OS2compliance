@@ -10,6 +10,7 @@ import dk.digitalidentity.config.DBSAssetSetConverter;
 import dk.digitalidentity.model.entity.DBSAsset;
 import dk.digitalidentity.model.entity.User;
 import dk.digitalidentity.model.entity.enums.ColorStatus;
+import dk.digitalidentity.model.entity.enums.DataProcessingAgreementStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
@@ -42,6 +43,25 @@ public class DBSOversightGrid {
 
 	@Column(name = "supervisory_model")
 	private String supervisoryModel;
+
+	@Column
+	@Enumerated(EnumType.STRING)
+	private DataProcessingAgreementStatus dataProcessingAgreementStatus;
+
+	@Column
+	private Integer dataProcessingAgreementStatusOrder;
+
+	@Column
+	private LocalDate dataProcessingAgreementDate;
+
+	@Column
+	private LocalDate dataProcessingAgreementDateOrder;
+
+	@Column
+	private String dataProcessingAgreementLink;
+
+	@Column
+	private String dataProcessingAgreementLinkOrder;
 
     @Column
     @Convert(converter = DBSAssetSetConverter.class)

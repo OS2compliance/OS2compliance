@@ -43,6 +43,8 @@
                                             th:value="${supervision.caption}"
                                             th:text="${supervision.caption}">
                                     </option>
+                                    <option th:text="'Ingen databehandleraftale'" th:value="'Ingen databehandleraftale'"></option>
+                                    <option th:text="'Ikke relevant'" th:value="'Ikke relevant'"></option>
                                     <option th:text="'Ingen'" th:value="__EMPTY__"></option>
                                 </select>
 
@@ -53,6 +55,17 @@
                                             th:value="${option}" th:text="${option.message}"></option>
                                     <option th:text="'Ingen'" th:value="__EMPTY__"></option>
                                 </select>
+
+                                <select class="form-control form-select editField" data-trigger="" name="dataProcessingAgreementStatusSearchSelector" id="dataProcessingAgreementStatusSearchSelector" tabindex="-1" required >
+                                    <option th:text="'Alle'" th:value="null"></option>
+                                    <option th:each="option : ${T(dk.digitalidentity.model.entity.enums.DataProcessingAgreementStatus).values()}"
+                                            th:value="${option}" th:text="${option.message}"></option>
+                                    <option th:text="'Ingen'" th:value="__EMPTY__"></option>
+                                </select>
+
+                                <template id="dataProcessingAgreementLinkTemplate">
+                                    <a class="text-decoration-none" target="_blank" rel="noopener noreferrer" aria-label="Åbn databehandleraftale"><i class="ti-link fs-5"></i></a>
+                                </template>
 
                             </div>
                         </div>

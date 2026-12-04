@@ -42,4 +42,11 @@ public class DBSOversightDTO {
 	private LocalDate outstandingSince;
 	@ExcludeFromExport
     private Long outstandingId;
+	@ExcelColumn(headerName = "Databehandleraftale", order = 9)
+	private String dataProcessingAgreementStatus;
+	@ExcelColumn(headerName = "DBA-dato", order = 10)
+	@JsonFormat(pattern = "dd/MM-yyyy")
+	private LocalDate dataProcessingAgreementDate;
+	@ExcelColumn(headerName = "DBA-link", order = 11)
+	private String dataProcessingAgreementLink;
 }
