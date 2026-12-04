@@ -153,9 +153,12 @@ public class AssetCategoryTest extends BaseIntegrationTest {
 	public void categoryInUseCannotBeDeletedFromTheList() {
 		final ChoiceValue blue = customCategory("Blå");
 		asset("Aktiv", blue);
-		final ChoiceList list = choiceService.getAssetCategoryChoiceList();
+		em.clear();
 
-		assertThatThrownBy(() -> choiceService.deleteValue(list, blue))
+		final ChoiceList list = choiceService.getAssetCategoryChoiceList();
+		final ChoiceValue reloaded = choiceValueDao.findById(blue.getId()).orElseThrow();
+
+		assertThatThrownBy(() -> choiceService.deleteValue(list, reloaded))
 				.isInstanceOfSatisfying(ChoiceValueException.class,
 						e -> assertThat(e.getReason()).isEqualTo(ChoiceValueException.Reason.IN_USE));
 	}
@@ -175,10 +178,10 @@ public class AssetCategoryTest extends BaseIntegrationTest {
 		assertThat(page.getContent())
 				.extracting(AssetGrid::getName, AssetGrid::getAssetCategory)
 				.containsExactly(
-						tuple("Kategoritest uden", null),
 						tuple("Kategoritest grøn", "Grøn"),
 						tuple("Kategoritest gul", "Gul"),
-						tuple("Kategoritest rød", "Rød"));
+						tuple("Kategoritest rød", "Rød"),
+						tuple("Kategoritest uden", null));
 	}
 
 	private ChoiceValue category(final String color) {
