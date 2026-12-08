@@ -36,9 +36,6 @@ public class AssetEO {
     public enum Criticality {
         CRITICAL, NON_CRITICAL
     }
-    public enum AssetCategory {
-        GREEN, YELLOW, WHITE, RED
-    }
 	public enum ArchiveDuty {
 		UNDECIDED,B,K,BK,KD,KB,DK,DD,UNKNOWN,PRESERVEDATACANDISCARDDOCUMENTS
 	}
@@ -79,8 +76,8 @@ public class AssetEO {
     private AssetStatus assetStatus;
     @Schema(description = "Criticality of the asset", example = ASSET_CRITICALITY_EXAMPLE)
     private Criticality criticality;
-    @Schema(description = "Category of the asset")
-    private AssetCategory assetCategory;
+	@Schema(description = "Category of the asset. GREEN, YELLOW, WHITE and RED are the original categories and are returned for them even if they have been renamed. Any other category is returned by its name", example = "GREEN")
+	private String assetCategory;
     @Schema(description = "Socially critical flag", example = ASSET_SOC_CRITICALITY_EXAMPLE)
     private boolean sociallyCritical;
     @Schema(description = "Emergency plan link", example = ASSET_EMERGENCY_LINK_EXAMPLE)

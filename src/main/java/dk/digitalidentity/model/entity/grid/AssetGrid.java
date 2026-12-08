@@ -1,19 +1,17 @@
 package dk.digitalidentity.model.entity.grid;
 
-import dk.digitalidentity.model.entity.interfaces.HasManagers;
-import dk.digitalidentity.model.entity.interfaces.HasMultipleResponsibleUsers;
 import dk.digitalidentity.model.entity.enums.AiRiskFactor;
 import dk.digitalidentity.model.entity.enums.ArchiveDuty;
-import dk.digitalidentity.model.entity.enums.AssetCategory;
 import dk.digitalidentity.model.entity.enums.AssetStatus;
 import dk.digitalidentity.model.entity.enums.ColorStatus;
 import dk.digitalidentity.model.entity.enums.ContainsAITechnologyEnum;
 import dk.digitalidentity.model.entity.enums.Criticality;
 import dk.digitalidentity.model.entity.enums.DPIAScreeningConclusion;
 import dk.digitalidentity.model.entity.enums.DataProcessingAgreementStatus;
-import dk.digitalidentity.model.entity.enums.TiaAssessment;
-
 import dk.digitalidentity.model.entity.enums.RiskAssessment;
+import dk.digitalidentity.model.entity.enums.TiaAssessment;
+import dk.digitalidentity.model.entity.interfaces.HasManagers;
+import dk.digitalidentity.model.entity.interfaces.HasMultipleResponsibleUsers;
 import dk.digitalidentity.model.entity.interfaces.HasOperationResponsibleUsers;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -67,9 +65,8 @@ public class AssetGrid implements HasMultipleResponsibleUsers, HasManagers, HasO
 	@Column
 	private Integer assetStatusOrder;
 
-    @Column
-    @Enumerated(EnumType.STRING)
-    private AssetCategory assetCategory;
+	@Column
+	private String assetCategory;
 
     @Column
     private Integer assetCategoryOrder;
