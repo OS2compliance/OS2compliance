@@ -69,7 +69,7 @@ public class ApiSecurityTest extends BaseIntegrationTest {
 
     @Test
     public void readOnlyKeyCannotWrite() throws Exception {
-        mockMvc.perform(get("/api/v1/assets").header("ApiKey", "read-only-key").contentType(MediaType.APPLICATION_JSON))
+        mockMvc.perform(get("/api/v1/assets").header("ApiKey", "read-only-key"))
             .andExpect(status().isOk());
         mockMvc.perform(post("/api/v1/assets").header("ApiKey", "read-only-key").contentType(MediaType.APPLICATION_JSON).content("{ }"))
             .andExpect(status().isForbidden());
