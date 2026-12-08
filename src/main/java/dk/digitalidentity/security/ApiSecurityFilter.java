@@ -11,7 +11,6 @@ import lombok.extern.slf4j.Slf4j;
 import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 
 @Slf4j
 public class ApiSecurityFilter implements Filter {
@@ -35,11 +34,11 @@ public class ApiSecurityFilter implements Filter {
                 return;
             }
         }
-        unauthorized(response, authHeader);
+        unauthorized(request, response, authHeader != null);
     }
 
-    private static void unauthorized(final HttpServletResponse response, final String authHeader) throws IOException {
-        log.warn("Invalid or missing ApiKey (content = {})", authHeader);
+    private static void unauthorized(final HttpServletRequest request, final HttpServletResponse response, final boolean headerPresent) throws IOException {
+        log.warn("{} ApiKey on {} from {}", headerPresent ? "Unknown" : "Missing", request.getRequestURI(), request.getRemoteAddr());
         response.sendError(401, "Invalid ApiKey header");
     }
 }
