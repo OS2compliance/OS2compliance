@@ -5,6 +5,7 @@ import dk.dbs.platform.api.model.AuditDto;
 import dk.dbs.platform.api.model.AuditDtoListPagedResponse;
 import dk.dbs.platform.api.model.AuditSupplierDto;
 import dk.dbs.platform.api.model.AuditSystemDto;
+import dk.dbs.platform.api.model.ComplianceTypeDto;
 import dk.digitalidentity.dao.DBSAssetDao;
 import dk.digitalidentity.dao.DBSOversightDao;
 import dk.digitalidentity.dao.DBSSupplierDao;
@@ -211,6 +212,7 @@ class DBSPlatformSyncServiceTest {
 		OffsetDateTime publishedDate = OffsetDateTime.of(2026, 3, 15, 10, 0, 0, 0, ZoneOffset.UTC);
 		AuditDto audit = createAuditWithSupplierAndSystem(1, "Tilsynsrapport 2026", 100, "Supplier", 200, "System", null);
 		audit.setPublishedDate(publishedDate);
+		audit.setComplianceTypes(List.of(complianceType("NIS 2")));
 
 		when(dbsSupplierDao.findByDbsId(100L)).thenReturn(Optional.of(supplier));
 		when(dbsAssetDao.findByDbsId("200")).thenReturn(Optional.empty());
@@ -231,6 +233,37 @@ class DBSPlatformSyncServiceTest {
 		assertThat(saved.isLocked()).isFalse();
 		assertThat(saved.isTaskCreated()).isFalse();
 		assertThat(saved.getSupplier()).isEqualTo(supplier);
+		assertThat(saved.getComplianceTypes()).containsExactly("NIS 2");
+	}
+
+	@Test
+	void synchronize_setsComplianceTypesWithoutResettingTaskCreated_whenKnownAuditGainsThem() {
+		// Given - kendt audit hentet igen efter nulstillet vandmærke, nu med kategori
+		DBSSupplier supplier = createDbsSupplier(100L, "Supplier");
+		LocalDateTime published = LocalDateTime.of(2026, 7, 24, 9, 43, 48);
+		DBSOversight existingOversight = new DBSOversight();
+		existingOversight.setDbsId(1L);
+		existingOversight.setName("Tilsynsrapport Supplier");
+		existingOversight.setSupplier(supplier);
+		existingOversight.setCreated(published);
+		existingOversight.setPublishedDate(published);
+		existingOversight.setTaskCreated(true);
+
+		AuditDto audit = createAuditWithSupplierAndSystem(1, "Tilsynsrapport Supplier", 100, "Supplier", 200, "System", null);
+		audit.setPublishedDate(published.atOffset(ZoneOffset.ofHours(2)));
+		audit.setComplianceTypes(List.of(complianceType("GDPR")));
+
+		when(dbsSupplierDao.findByDbsId(100L)).thenReturn(Optional.of(supplier));
+		when(dbsAssetDao.findByDbsId("200")).thenReturn(Optional.empty());
+		when(dbsOversightDao.findAll()).thenReturn(new ArrayList<>(List.of(existingOversight)));
+
+		// When
+		syncService.synchronize(List.of(audit));
+
+		// Then
+		assertThat(existingOversight.getComplianceTypes()).containsExactly("GDPR");
+		assertThat(existingOversight.isTaskCreated()).isTrue();
+		verify(dbsOversightDao).save(existingOversight);
 	}
 
 	@Test
@@ -892,6 +925,12 @@ class DBSPlatformSyncServiceTest {
 		audit.setSystems(List.of(system));
 
 		return audit;
+	}
+
+	private static ComplianceTypeDto complianceType(String name) {
+		ComplianceTypeDto complianceType = new ComplianceTypeDto();
+		complianceType.setName(name);
+		return complianceType;
 	}
 
 	private AuditDtoListPagedResponse createPagedResponse(List<AuditDto> data, boolean hasNext) {

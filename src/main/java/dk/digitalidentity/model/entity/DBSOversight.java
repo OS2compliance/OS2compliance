@@ -4,7 +4,9 @@ import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Set;
 
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
@@ -67,5 +69,11 @@ public class DBSOversight {
 			joinColumns = @JoinColumn(name = "dbs_oversight_id"),
 			inverseJoinColumns = @JoinColumn(name = "dbs_asset_id"))
 	private Set<DBSAsset> assets = new HashSet<>();
+
+	/** Auditens kategorier fra DBS, fx "GDPR" og "NIS 2". */
+	@ElementCollection(fetch = FetchType.LAZY)
+	@CollectionTable(name = "dbs_oversight_compliance_types", joinColumns = @JoinColumn(name = "dbs_oversight_id"))
+	@Column(name = "name")
+	private Set<String> complianceTypes = new HashSet<>();
 
 }

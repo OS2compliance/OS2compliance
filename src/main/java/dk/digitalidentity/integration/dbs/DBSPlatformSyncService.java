@@ -5,6 +5,7 @@ import dk.dbs.platform.api.model.AuditDto;
 import dk.dbs.platform.api.model.AuditDtoListPagedResponse;
 import dk.dbs.platform.api.model.AuditSupplierDto;
 import dk.dbs.platform.api.model.AuditSystemDto;
+import dk.dbs.platform.api.model.ComplianceTypeDto;
 import dk.digitalidentity.dao.DBSAssetDao;
 import dk.digitalidentity.dao.DBSOversightDao;
 import dk.digitalidentity.dao.DBSSupplierDao;
@@ -313,6 +314,13 @@ public class DBSPlatformSyncService {
 				if (updateOversightAssets(oversight, auditAssets)) {
 					changed = true;
 				}
+				// Ingen reset af taskCreated: en ny kategori er ikke en genudgivelse
+				Set<String> complianceTypes = complianceTypeNames(audit);
+				if (!oversight.getComplianceTypes().equals(complianceTypes)) {
+					oversight.getComplianceTypes().clear();
+					oversight.getComplianceTypes().addAll(complianceTypes);
+					changed = true;
+				}
 
 				// Normaliseret til dansk tid - toLocalDateTime() afhænger af Jackson/JVM-tidszonen,
 				// og et miljøskifte ville få alle audits til at ligne genudgivelser (masse-reset)
@@ -369,6 +377,7 @@ public class DBSPlatformSyncService {
 				oversight.setTaskCreated(false);
 				oversight.setAuditLink(audit.getAuditLink());
 				oversight.getAssets().addAll(auditAssets);
+				oversight.getComplianceTypes().addAll(complianceTypeNames(audit));
 				dbsOversightDao.save(oversight);
 				created++;
 			}
@@ -446,6 +455,18 @@ public class DBSPlatformSyncService {
 		oversight.getAssets().clear();
 		oversight.getAssets().addAll(auditAssets);
 		return true;
+	}
+
+	private static Set<String> complianceTypeNames(AuditDto audit) {
+		if (audit.getComplianceTypes() == null) {
+			return Set.of();
+		}
+		return audit.getComplianceTypes().stream()
+				.map(ComplianceTypeDto::getName)
+				.filter(Objects::nonNull)
+				.map(String::trim)
+				.filter(name -> !name.isEmpty())
+				.collect(Collectors.toSet());
 	}
 
 	private record SystemWithSupplier(AuditSystemDto system, AuditSupplierDto supplier, String kitosUuid) {}

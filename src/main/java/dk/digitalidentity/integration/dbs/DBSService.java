@@ -8,6 +8,7 @@ import dk.digitalidentity.model.entity.DBSAsset;
 import dk.digitalidentity.model.entity.DBSOversight;
 import dk.digitalidentity.model.entity.Property;
 import dk.digitalidentity.model.entity.Relation;
+import dk.digitalidentity.model.entity.Tag;
 import dk.digitalidentity.model.entity.Task;
 import dk.digitalidentity.model.entity.TaskLink;
 import dk.digitalidentity.model.entity.TaskLog;
@@ -21,6 +22,7 @@ import dk.digitalidentity.service.NotifyService;
 import dk.digitalidentity.service.RelationService;
 import dk.digitalidentity.service.SettingsService;
 import dk.digitalidentity.service.TaskService;
+import dk.digitalidentity.service.tag.TagService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -42,6 +44,8 @@ import static dk.digitalidentity.Constants.ASSOCIATED_INSPECTION_PROPERTY;
 @Service
 @RequiredArgsConstructor
 public class DBSService {
+	private static final String COMPLIANCE_TYPE_TAG_SUFFIX = "-tilsyn";
+
     private final DBSOversightDao dbsOversightDao;
     private final RelationService relationService;
     private final AssetService assetService;
@@ -49,6 +53,7 @@ public class DBSService {
     private final TaskService taskService;
 	private final SettingsService settingsService;
 	private final NotifyService notifyService;
+	private final TagService tagService;
 	private final OS2complianceConfiguration configuration;
 
 	@Transactional
@@ -132,6 +137,7 @@ public class DBSService {
 							Task task = openTask.get();
 							// Task already exists — add oversight to description
 							appendOversightIfAbsent(task, dbsOversight);
+							addComplianceTypeTags(task, dbsOversight);
 
 							// Unfinished tasks now include overdue ones. Reset the deadline when it has
 							// passed, so the new oversight is actionable instead of being appended to a
@@ -184,6 +190,7 @@ public class DBSService {
 									.entity(task)
 									.build();
 							task.getProperties().add(property);
+							addComplianceTypeTags(task, dbsOversight);
 							log.debug("Created task: {} responsible: {}", task.getName(),
 									!taskResponsibles.isEmpty()
 											? taskResponsibles.stream().map(User::getName).collect(Collectors.joining(", "))
@@ -387,6 +394,18 @@ public class DBSService {
 			return;
 		}
 		task.setDescription(description + "\n - " + oversight.getName());
+	}
+
+	// En genbrugt opgave kan dække audits i flere kategorier og får da et tag for hver
+	private void addComplianceTypeTags(final Task task, final DBSOversight oversight) {
+		for (String complianceType : oversight.getComplianceTypes()) {
+			final String value = complianceType + COMPLIANCE_TYPE_TAG_SUFFIX;
+			final Tag tag = tagService.findByValue(value)
+					.orElseGet(() -> tagService.create(Tag.builder().value(value).build()));
+			if (task.getTags().stream().noneMatch(t -> t.getId() == tag.getId())) {
+				task.getTags().add(tag);
+			}
+		}
 	}
 
 	private void addAuditLinkIfAbsent(Task task, DBSOversight oversight) {
