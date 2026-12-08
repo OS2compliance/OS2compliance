@@ -44,6 +44,12 @@ public class DBSOversightGrid {
 	@Column(name = "supervisory_model")
 	private String supervisoryModel;
 
+	@Column(name = "supervisory_models")
+	private String supervisoryModels;
+
+	@Column(name = "last_inspection_supervision_model")
+	private String lastInspectionSupervisionModel;
+
 	@Column
 	@Enumerated(EnumType.STRING)
 	private DataProcessingAgreementStatus dataProcessingAgreementStatus;

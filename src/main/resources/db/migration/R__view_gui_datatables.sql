@@ -815,6 +815,18 @@ SELECT a.id,
             WHEN a.data_processing_agreement_status = 'NOT_RELEVANT' THEN 'Ikke relevant'
             ELSE cv_supervisory.caption
            END)                                                                              as supervisory_model,
+       -- Filteret på "Tilsynsform" skal også ramme de yderligere tilsynsmodeller
+       CONCAT_WS(', ',
+                 (CASE
+                      WHEN a.data_processing_agreement_status = 'NO' THEN 'Ingen databehandleraftale'
+                      WHEN a.data_processing_agreement_status = 'NOT_RELEVANT' THEN 'Ikke relevant'
+                      ELSE cv_supervisory.caption
+                     END),
+                 (SELECT GROUP_CONCAT(cv_add.caption ORDER BY cv_add.caption SEPARATOR ', ')
+                  FROM assets_additional_supervisory_models aasm
+                           JOIN choice_values cv_add ON cv_add.id = aasm.choice_value_id
+                  WHERE aasm.asset_id = a.id))                                               as supervisory_models,
+       cv_last_inspection.caption                                                            as last_inspection_supervision_model,
        a.data_processing_agreement_status,
        (CASE
             WHEN a.data_processing_agreement_status = 'YES' THEN 1
@@ -843,6 +855,7 @@ FROM assets a
                                          FROM assets_oversight
                                          GROUP BY asset_id) ao_max ON ao.asset_id = ao_max.asset_id AND ao.creation_date = ao_max.max_date) latest_ao ON latest_ao.asset_id = a.id
          LEFT JOIN choice_values cv_supervisory ON cv_supervisory.id = a.supervisory_model
+         LEFT JOIN choice_values cv_last_inspection ON cv_last_inspection.id = latest_ao.supervision_model
          LEFT JOIN relations r on ((r.relation_a_id = a.id OR r.relation_b_id = a.id) AND (r.relation_a_type = 'DBSASSET' OR r.relation_b_type = 'DBSASSET'))
          LEFT JOIN dbs_asset da on r.relation_a_id = da.id OR r.relation_b_id = da.id
          LEFT JOIN relations r1 on ((r1.relation_a_id = da.id OR r1.relation_b_id = da.id) AND (r1.relation_a_type = 'TASK' OR r1.relation_b_type = 'TASK'))

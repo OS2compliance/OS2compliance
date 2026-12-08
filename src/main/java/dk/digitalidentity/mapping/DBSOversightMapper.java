@@ -26,6 +26,7 @@ public interface DBSOversightMapper {
                 .oversightResponsible(nullSafe(()-> "(" + oversightGrid.getOversightResponsible().getUserId() + ") " + oversightGrid.getOversightResponsible().getName()))
                 .lastInspection(oversightGrid.getLastInspection())
                 .lastInspectionStatus(nullSafe(() -> oversightGrid.getLastInspectionStatus().getMessage()))
+                .lastInspectionSupervisionModel(oversightGrid.getLastInspectionSupervisionModel())
                 .outstandingSince(nullSafe(() -> oversightGrid.getOutstandingTask().getCreatedAt().toLocalDate()))
                 .outstandingId(nullSafe(() -> oversightGrid.getOutstandingTask().getId()))
                 .dataProcessingAgreementStatus(nullSafe(() -> oversightGrid.getDataProcessingAgreementStatus().getMessage()))
