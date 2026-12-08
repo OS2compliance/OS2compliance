@@ -40,15 +40,20 @@ class DBSServiceTagOpenTasksTest {
 
 	@Test
 	void tagOpenTasksListing_tagsOnlyOpenTasksThatListTheOversight() {
-		// Given
+		// Given - opgaverne ligger på et andet af leverandørens systemer end auditens eget
 		DBSAsset dbsAsset = new DBSAsset();
 		dbsAsset.setId(300L);
+		DBSAsset auditSystem = new DBSAsset();
+		auditSystem.setId(301L);
 		DBSSupplier supplier = new DBSSupplier();
 		supplier.getAssets().add(dbsAsset);
+		supplier.getAssets().add(auditSystem);
 		DBSOversight oversight = new DBSOversight();
 		oversight.setName(AUDIT_NAME);
 		oversight.setSupplier(supplier);
+		oversight.getAssets().add(auditSystem);
 		oversight.getComplianceTypes().add("NIS 2");
+		when(relationService.findRelatedToWithType(auditSystem, RelationType.TASK)).thenReturn(List.of());
 
 		Task listing = dbsTask(1L, "Følgende filer kan findes på DBS-portalen:\n - " + AUDIT_NAME);
 		Task notListing = dbsTask(2L, "Følgende filer kan findes på DBS-portalen:\n - Tilsyn 2025");

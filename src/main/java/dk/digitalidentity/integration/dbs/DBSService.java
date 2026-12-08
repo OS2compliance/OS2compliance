@@ -227,10 +227,8 @@ public class DBSService {
 		if (oversight.getComplianceTypes().isEmpty()) {
 			return;
 		}
-		final Collection<DBSAsset> oversightAssets = List.copyOf(!oversight.getAssets().isEmpty()
-				? oversight.getAssets()
-				: oversight.getSupplier().getAssets());
-		for (DBSAsset dbsAsset : oversightAssets) {
+		// Hele leverandøren: før systemkoblingen blev audits fordelt på alle dens systemer
+		for (DBSAsset dbsAsset : List.copyOf(oversight.getSupplier().getAssets())) {
 			findDbsTasks(dbsAsset).stream()
 					.filter(t -> !taskService.isTaskDone(t))
 					.filter(t -> isListed(t.getDescription(), oversight.getName()))
