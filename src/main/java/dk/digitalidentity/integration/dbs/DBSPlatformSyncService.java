@@ -54,6 +54,7 @@ public class DBSPlatformSyncService {
 	private final AssetService assetService;
 	private final RelationService relationService;
 	private final AssetOversightService assetOversightService;
+	private final DBSService dbsService;
 
 	/**
 	 * Fetches all audits from the DBS Platform API, handling pagination.
@@ -319,6 +320,7 @@ public class DBSPlatformSyncService {
 				if (!oversight.getComplianceTypes().equals(complianceTypes)) {
 					oversight.getComplianceTypes().clear();
 					oversight.getComplianceTypes().addAll(complianceTypes);
+					dbsService.tagOpenTasksListing(oversight);
 					changed = true;
 				}
 

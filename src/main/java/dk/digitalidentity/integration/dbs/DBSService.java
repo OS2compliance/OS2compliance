@@ -117,13 +117,7 @@ public class DBSService {
 						final String taskEmail = resolved.email();
 
 						// Alle DBS-tilsynsopgaver på dbs-aktivet: åbne genbruges, udførte indgår i dækning
-						List<Task> dbsTasks = relationService.findRelatedToWithType(dbsAsset, RelationType.TASK).stream()
-								.map(r -> taskService.findById(r.getRelationAType() == RelationType.TASK ? r.getRelationAId() : r.getRelationBId()))
-								.filter(Optional::isPresent)
-								.map(Optional::get)
-								.filter(t -> t.getTaskType() == TaskType.TASK
-										&& t.getName().contains(Constants.DBS_TASK_NAME_MARKER))
-								.toList();
+						List<Task> dbsTasks = findDbsTasks(dbsAsset);
 
 						// An asset can carry more than one unfinished DBS task (historic duplicates from back
 						// when overdue tasks were skipped), so do not let the relation order decide. Same rule
@@ -224,6 +218,23 @@ public class DBSService {
 				dbsOversight.setTaskCreated(true);
 				dbsOversightDao.save(dbsOversight);
 			}
+		}
+	}
+
+	// Et kendt tilsyn kan få kategori efter opgaven er oprettet; kun opgaver der lister tilsynet tagges
+	@Transactional
+	public void tagOpenTasksListing(final DBSOversight oversight) {
+		if (oversight.getComplianceTypes().isEmpty()) {
+			return;
+		}
+		final Collection<DBSAsset> oversightAssets = List.copyOf(!oversight.getAssets().isEmpty()
+				? oversight.getAssets()
+				: oversight.getSupplier().getAssets());
+		for (DBSAsset dbsAsset : oversightAssets) {
+			findDbsTasks(dbsAsset).stream()
+					.filter(t -> !taskService.isTaskDone(t))
+					.filter(t -> isListed(t.getDescription(), oversight.getName()))
+					.forEach(t -> addComplianceTypeTags(t, oversight));
 		}
 	}
 
@@ -381,19 +392,35 @@ public class DBSService {
 	 */
 	private void appendOversightIfAbsent(final Task task, final DBSOversight oversight) {
 		final String description = task.getDescription() != null ? task.getDescription() : "";
-		final String name = oversight.getName().trim();
+		if (isListed(description, oversight.getName())) {
+			return;
+		}
+		task.setDescription(description + "\n - " + oversight.getName());
+	}
+
+	private static boolean isListed(final String description, final String oversightName) {
+		if (description == null) {
+			return false;
+		}
+		final String name = oversightName.trim();
 		// The first oversight on a freshly created task is written without the " - " prefix
 		// (baseDBSTaskDescription + name), later ones with it - strip the prefix so both forms
 		// count as listed. Compare whole lines: contains() would consider "Tilsyn 2026" already
 		// listed when the description holds "Tilsyn 2026 opdateret".
-		final boolean alreadyListed = description.lines()
+		return description.lines()
 				.map(String::trim)
 				.map(l -> l.startsWith("- ") ? l.substring(2).trim() : l)
 				.anyMatch(name::equals);
-		if (alreadyListed) {
-			return;
-		}
-		task.setDescription(description + "\n - " + oversight.getName());
+	}
+
+	private List<Task> findDbsTasks(final DBSAsset dbsAsset) {
+		return relationService.findRelatedToWithType(dbsAsset, RelationType.TASK).stream()
+				.map(r -> taskService.findById(r.getRelationAType() == RelationType.TASK ? r.getRelationAId() : r.getRelationBId()))
+				.filter(Optional::isPresent)
+				.map(Optional::get)
+				.filter(t -> t.getTaskType() == TaskType.TASK
+						&& t.getName().contains(Constants.DBS_TASK_NAME_MARKER))
+				.toList();
 	}
 
 	// En genbrugt opgave kan dække audits i flere kategorier og får da et tag for hver

@@ -62,6 +62,8 @@ class DBSPlatformSyncServiceTest {
 	private RelationService relationService;
 	@Mock
 	private AssetOversightService assetOversightService;
+	@Mock
+	private DBSService dbsService;
 
 	@InjectMocks
 	private DBSPlatformSyncService syncService;
@@ -237,7 +239,7 @@ class DBSPlatformSyncServiceTest {
 	}
 
 	@Test
-	void synchronize_setsComplianceTypesWithoutResettingTaskCreated_whenKnownAuditGainsThem() {
+	void synchronize_setsComplianceTypesAndTagsOpenTasks_whenKnownAuditGainsThem() {
 		// Given - kendt audit hentet igen efter nulstillet vandmærke, nu med kategori
 		DBSSupplier supplier = createDbsSupplier(100L, "Supplier");
 		LocalDateTime published = LocalDateTime.of(2026, 7, 24, 9, 43, 48);
@@ -264,6 +266,7 @@ class DBSPlatformSyncServiceTest {
 		assertThat(existingOversight.getComplianceTypes()).containsExactly("GDPR");
 		assertThat(existingOversight.isTaskCreated()).isTrue();
 		verify(dbsOversightDao).save(existingOversight);
+		verify(dbsService).tagOpenTasksListing(existingOversight);
 	}
 
 	@Test
