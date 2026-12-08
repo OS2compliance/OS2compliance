@@ -11,10 +11,10 @@ import lombok.extern.slf4j.Slf4j;
 import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 
 @Slf4j
 public class ApiSecurityFilter implements Filter {
+    private static final List<String> READ_METHODS = List.of("GET", "HEAD", "OPTIONS");
     private final ApiClientService apiClientService;
 
     public ApiSecurityFilter(final ApiClientService apiClientService) {
@@ -30,6 +30,11 @@ public class ApiSecurityFilter implements Filter {
         if (authHeader != null) {
             final Optional<ApiClient> client = apiClientService.getClientByApiKey(authHeader);
             if (client.isPresent()) {
+                if (client.get().isReadOnly() && !READ_METHODS.contains(request.getMethod())) {
+                    log.warn("Read-only api client {} attempted {} {}", client.get().getName(), request.getMethod(), request.getRequestURI());
+                    response.sendError(403, "ApiKey is read-only");
+                    return;
+                }
                 SecurityUtil.loginSystemUser(List.of(new SamlGrantedAuthority(Roles.AUTHENTICATED)), client.get().getName());
                 filterChain.doFilter(servletRequest, servletResponse);
                 return;

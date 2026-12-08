@@ -27,6 +27,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doReturn;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @Transactional
@@ -62,6 +63,16 @@ public class ApiSecurityTest extends BaseIntegrationTest {
             .id(1L)
             .build()))
             .when(apiClientService).getClientByApiKey("valid-key");
+        doReturn(Optional.of(ApiClient.builder().readOnly(true).build()))
+            .when(apiClientService).getClientByApiKey("read-only-key");
+    }
+
+    @Test
+    public void readOnlyKeyCannotWrite() throws Exception {
+        mockMvc.perform(get("/api/v1/assets").header("ApiKey", "read-only-key").contentType(MediaType.APPLICATION_JSON))
+            .andExpect(status().isOk());
+        mockMvc.perform(post("/api/v1/assets").header("ApiKey", "read-only-key").contentType(MediaType.APPLICATION_JSON).content("{ }"))
+            .andExpect(status().isForbidden());
     }
 
     /**
