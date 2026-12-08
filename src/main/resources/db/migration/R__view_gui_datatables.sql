@@ -849,11 +849,12 @@ SELECT a.id,
        concat(COALESCE(a.localized_enums, ''), ' ', COALESCE(latest_ao.localized_enums, '')) as localized_enums
 FROM assets a
          LEFT JOIN suppliers s on s.id = a.supplier_id
-         LEFT JOIN (SELECT ao.*
-                    FROM assets_oversight ao
-                             INNER JOIN (SELECT asset_id, MAX(creation_date) as max_date
-                                         FROM assets_oversight
-                                         GROUP BY asset_id) ao_max ON ao.asset_id = ao_max.asset_id AND ao.creation_date = ao_max.max_date) latest_ao ON latest_ao.asset_id = a.id
+         -- creation_date er en dato: flere tilsyn samme dag afgøres på id, så det seneste vinder
+         LEFT JOIN assets_oversight latest_ao ON latest_ao.id = (SELECT ao.id
+                                                                FROM assets_oversight ao
+                                                                WHERE ao.asset_id = a.id
+                                                                ORDER BY ao.creation_date DESC, ao.id DESC
+                                                                LIMIT 1)
          LEFT JOIN choice_values cv_supervisory ON cv_supervisory.id = a.supervisory_model
          LEFT JOIN choice_values cv_last_inspection ON cv_last_inspection.id = latest_ao.supervision_model
          LEFT JOIN relations r on ((r.relation_a_id = a.id OR r.relation_b_id = a.id) AND (r.relation_a_type = 'DBSASSET' OR r.relation_b_type = 'DBSASSET'))

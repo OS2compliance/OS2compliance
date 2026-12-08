@@ -39,7 +39,7 @@ public class DBSOversightGridFilterTest extends BaseIntegrationTest {
 		// The view needs MariaDB's GROUP BY leniency, which the MySQL test container lacks
 		entityManager.createNativeQuery("SET SESSION sql_mode = REPLACE(@@sql_mode, 'ONLY_FULL_GROUP_BY', '')").executeUpdate();
 
-		var result = dbsOversightGridDao.findAllWithColumnSearch(Map.of("name", "Tilsynsfilter", "supervisoryModels", nis2.getCaption()),
+		var result = dbsOversightGridDao.findAllWithColumnSearch(Map.of("name", "Tilsynsfilter", "supervisoryModel", nis2.getCaption()),
 				PageRequest.of(0, 50), DBSOversightGrid.class);
 
 		assertThat(result.getContent()).extracting(DBSOversightGrid::getName).containsExactly("Tilsynsfilter med NIS 2 som yderligere");

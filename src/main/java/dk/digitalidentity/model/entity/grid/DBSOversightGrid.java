@@ -42,10 +42,11 @@ public class DBSOversightGrid {
     private Long supplierId;
 
 	@Column(name = "supervisory_model")
-	private String supervisoryModel;
+	private String primarySupervisoryModel;
 
+	// Filternøglen ligger i brugernes gemte grid-tilstand, så den beholder navnet
 	@Column(name = "supervisory_models")
-	private String supervisoryModels;
+	private String supervisoryModel;
 
 	@Column(name = "last_inspection_supervision_model")
 	private String lastInspectionSupervisionModel;

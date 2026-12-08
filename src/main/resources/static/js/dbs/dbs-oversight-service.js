@@ -63,8 +63,7 @@ function DBSOversightService() {
                 {
                     name: "Tilsynsform",
                     searchable: {
-                        searchKey: 'supervisoryModels',
-                        sortKey: 'supervisoryModel',
+                        searchKey: 'supervisoryModel',
                         fieldId : 'supervisoryModelSelector'
                     }
                 },
