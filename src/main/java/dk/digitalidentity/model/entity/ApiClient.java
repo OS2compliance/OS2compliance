@@ -34,4 +34,7 @@ public class ApiClient {
 
     @Column
     private String applicationIdentifier;
+
+    @Column
+    private boolean readOnly;
 }
