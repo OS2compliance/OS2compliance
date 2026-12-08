@@ -444,6 +444,34 @@ class DBSPlatformSyncServiceTest {
 	}
 
 	@Test
+	void synchronize_leavesTaskCreated_whenRefetchedDateOnlyDiffersBelowMicroseconds() {
+		// Given - kolonnen gemmer mikrosekunder, mens DBS kan sende syv decimaler
+		DBSSupplier supplier = createDbsSupplier(100L, "Supplier");
+		LocalDateTime stored = LocalDateTime.of(2026, 7, 24, 9, 43, 48, 123_456_000);
+		DBSOversight existingOversight = new DBSOversight();
+		existingOversight.setDbsId(1L);
+		existingOversight.setName("Tilsynsrapport Supplier");
+		existingOversight.setSupplier(supplier);
+		existingOversight.setCreated(stored);
+		existingOversight.setPublishedDate(stored);
+		existingOversight.setTaskCreated(true);
+
+		AuditDto audit = createAuditWithSupplierAndSystem(1, "Tilsynsrapport Supplier", 100, "Supplier", 200, "System", null);
+		audit.setPublishedDate(stored.withNano(123_456_700).atZone(LOCAL_TZ_ID).toOffsetDateTime());
+
+		when(dbsSupplierDao.findByDbsId(100L)).thenReturn(Optional.of(supplier));
+		when(dbsAssetDao.findByDbsId("200")).thenReturn(Optional.empty());
+		when(dbsOversightDao.findAll()).thenReturn(new ArrayList<>(List.of(existingOversight)));
+
+		// When
+		syncService.synchronize(List.of(audit));
+
+		// Then
+		assertThat(existingOversight.isTaskCreated()).isTrue();
+		verify(dbsOversightDao, never()).save(any(DBSOversight.class));
+	}
+
+	@Test
 	void synchronize_backfillsCreatedWithoutResettingTaskCreated_whenExistingOversightHasNoCreated() {
 		// Given — gamle rækker fra den forrige integration kan mangle created helt, og opgaven kan
 		// være oprettet og afsluttet dengang. Første platform-sighting udfylder begge datoer, men

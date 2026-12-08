@@ -26,6 +26,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZonedDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -326,9 +327,7 @@ public class DBSPlatformSyncService {
 
 				// Normaliseret til dansk tid - toLocalDateTime() afhænger af Jackson/JVM-tidszonen,
 				// og et miljøskifte ville få alle audits til at ligne genudgivelser (masse-reset)
-				LocalDateTime published = audit.getPublishedDate() != null
-						? audit.getPublishedDate().atZoneSameInstant(LOCAL_TZ_ID).toLocalDateTime()
-						: null;
+				LocalDateTime published = toLocalPublishedDate(audit);
 				if (published != null && oversight.getPublishedDate() == null) {
 					// Første platform-sighting (adopteret række eller ældre end kolonnen): created
 					// kan stamme fra den gamle integration og er usammenlignelig med publishedDate,
@@ -368,10 +367,7 @@ public class DBSPlatformSyncService {
 				DBSOversight oversight = new DBSOversight();
 				oversight.setDbsId(auditId);
 				oversight.setName(audit.getName());
-				// Samme normalisering som i opdaterings-stien ovenfor
-				LocalDateTime publishedAtCreate = audit.getPublishedDate() != null
-						? audit.getPublishedDate().atZoneSameInstant(LOCAL_TZ_ID).toLocalDateTime()
-						: null;
+				LocalDateTime publishedAtCreate = toLocalPublishedDate(audit);
 				oversight.setPublishedDate(publishedAtCreate);
 				oversight.setCreated(publishedAtCreate != null ? publishedAtCreate : LocalDateTime.now());
 				oversight.setLocked(false);
@@ -457,6 +453,13 @@ public class DBSPlatformSyncService {
 		oversight.getAssets().clear();
 		oversight.getAssets().addAll(auditAssets);
 		return true;
+	}
+
+	// Kolonnen gemmer mikrosekunder; flere decimaler fra DBS ville ligne en genudgivelse ved hver genhentning
+	private static LocalDateTime toLocalPublishedDate(AuditDto audit) {
+		return audit.getPublishedDate() != null
+				? audit.getPublishedDate().atZoneSameInstant(LOCAL_TZ_ID).toLocalDateTime().truncatedTo(ChronoUnit.MICROS)
+				: null;
 	}
 
 	private static Set<String> complianceTypeNames(AuditDto audit) {
