@@ -220,7 +220,7 @@ public class TasksController {
 		existingTask.getSubTasks().clear();
 		final Set<String> documentGeneratedUrls = existingTask.getLinks().stream()
 			.filter(TaskLink::isDocumentGenerated)
-			.map(TaskLink::getUrl)
+			.map(l -> linkify(l.getUrl()))
 			.collect(Collectors.toSet());
 		existingTask.getLinks().clear();
 		for (TaskLink link : task.getLinks()) {

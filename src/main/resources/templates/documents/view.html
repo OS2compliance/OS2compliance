@@ -104,7 +104,7 @@
                                 <div class="row mb-3">
                                     <label for="link" class="col-sm-2 col-form-label">Link</label>
                                     <div class="col-sm-10">
-                                        <a class="clickableDocLink form-control" th:href="@{*{link}}" target="_blank" rel="noopener noreferrer">
+                                        <a class="clickableDocLink form-control" th:href="*{@linkHelper.linkify(link)}" target="_blank" rel="noopener noreferrer">
                                             <div th:text="*{link}"></div>
                                         </a>
                                         <input id="link" th:field="*{link}" type="text" style="display:none"

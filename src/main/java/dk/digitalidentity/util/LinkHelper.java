@@ -1,18 +1,24 @@
 package dk.digitalidentity.util;
 
-public class LinkHelper {
+import java.util.regex.Pattern;
 
-    /**
-     * Add https:// if the link doesn't have a schema
-     */
+import org.springframework.stereotype.Component;
+
+// Bean so templates can call @linkHelper.linkify on links already stored without a safe scheme
+@Component
+public class LinkHelper {
+    private static final Pattern SAFE_SCHEME = Pattern.compile("^(https?://|mailto:)", Pattern.CASE_INSENSITIVE);
+
+    /** Other schemes, e.g. javascript:, would run on click, so they get https:// in front */
     public static String linkify(final String link) {
-        if (link == null || link.isEmpty()) {
+        if (link == null || link.isBlank()) {
             return null;
         }
-        if (!link.contains("://")) {
-            return "https://" + link;
+        final String trimmed = link.strip();
+        if (SAFE_SCHEME.matcher(trimmed).find()) {
+            return trimmed;
         }
-        return link;
+        return "https://" + trimmed;
     }
 
 }
