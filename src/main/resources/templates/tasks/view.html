@@ -263,7 +263,7 @@
                                     <div th:unless="${taskLog.documentationLink} == null" class="row mb-3">
                                         <label for="completedDocumentationLink" class="col-sm-2 col-form-label">Link til dokumentation</label>
                                         <div class="col-sm-10" style="padding-top: 10px;">
-                                            <a id="completedDocumentationLink" th:text="${taskLog.documentationLink}" th:href="${taskLog.documentationLink}"></a>
+                                            <a id="completedDocumentationLink" th:text="${taskLog.documentationLink}" th:href="${#strings.contains(taskLog.documentationLink, '://') ? taskLog.documentationLink : 'https://' + taskLog.documentationLink}"></a>
                                         </div>
                                     </div>
                                     <div th:unless="${taskLog.documentName} == null" class="row mb-3">
