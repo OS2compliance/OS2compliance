@@ -176,7 +176,10 @@ public class TaskRestController {
 		if (request.getTask().getLinks() != null && !request.getTask().getLinks().isEmpty()) {
 			List<TaskLink> links = new ArrayList<>();
 			for (TaskLinkDTO link : request.getTask().getLinks()) {
-				links.add(new TaskLink(null, linkify(link.getUrl()), task));
+				final String url = linkify(link.getUrl());
+				if (url != null) {
+					links.add(new TaskLink(null, url, task));
+				}
 			}
 
 			if (!links.isEmpty()) {

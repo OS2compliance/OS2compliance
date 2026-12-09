@@ -158,7 +158,10 @@ public class TasksController {
                            @RequestParam(name = "riskCatalogIdentifier", required = false) final String riskCatalogIdentifier) {
 		List<TaskLink> links = new ArrayList<>();
 		for (TaskLink link : task.getLinks()) {
-			links.add(new TaskLink(null, linkify(link.getUrl()), task));
+			final String url = linkify(link.getUrl());
+			if (url != null) {
+				links.add(new TaskLink(null, url, task));
+			}
 		}
 		defaultAndValidateStartDate(task);
 		List<SubTask> subTasks = new ArrayList<>();
