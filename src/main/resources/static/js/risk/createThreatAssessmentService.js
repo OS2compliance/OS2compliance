@@ -118,6 +118,7 @@ export class CreateThreatAssessmentService {
 
     lockToAsset() {
         this.getScopedElementById("threatAssessmentTypeRow").hidden = true;
+        this.getScopedElementById("threatAssessmentType").value = "ASSET";
         this.showRowsForType("ASSET");
         this.modalContainer.addEventListener('show.bs.modal', () => this.loadAssetSection());
     }

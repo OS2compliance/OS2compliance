@@ -134,6 +134,66 @@ public class ThreatAssessmentService implements TagableService<ThreatAssessment>
 						|| asset.getManagers().stream().anyMatch(u -> userUuid.equals(u.getUuid())));
 	}
 
+	public record ThreatAssessmentTabDTO(long id, String label, boolean active, boolean canUpdate, boolean canCopy, boolean canDelete) {}
+
+	/**
+	 * Builds the tab list shown above a risk assessment when it shares an asset or register with other
+	 * assessments, newest first. currentId marks which tab is active.
+	 */
+	public List<ThreatAssessmentTabDTO> buildTabDTOs(final List<ThreatAssessment> threatAssessments, final long currentId) {
+		final List<ThreatAssessment> sorted = threatAssessments.stream()
+				.sorted(Comparator.comparing(ThreatAssessment::getCreatedAt).reversed())
+				.toList();
+
+		return sorted.stream().map(threatAssessment -> {
+			final String label = threatAssessment.getCreatedAt().toLocalDate().format(DK_DATE_FORMATTER);
+
+			final boolean isResponsible = isResponsibleFor(threatAssessment);
+			final boolean canUpdate = SecurityUtil.isOperationAllowed(Roles.UPDATE_ALL)
+					|| (isResponsible && SecurityUtil.isOperationAllowed(Roles.UPDATE_OWNER_ONLY));
+			final boolean canDelete = SecurityUtil.isOperationAllowed(Roles.DELETE_ALL)
+					|| (isResponsible && SecurityUtil.isOperationAllowed(Roles.DELETE_OWNER_ONLY));
+			final boolean canCopy = SecurityUtil.canCreateAnalysis();
+			final boolean active = threatAssessment.getId() == currentId;
+
+			return new ThreatAssessmentTabDTO(threatAssessment.getId(), label, active, canUpdate, canCopy, canDelete);
+		}).toList();
+	}
+
+	/**
+	 * Finds the other assessments shown as tabs alongside the given one: other ASSET/REGISTER assessments
+	 * that share at least one asset/register with it, filtered to those the current user may read.
+	 * Returns empty for SCENARIO/SUPPLIER assessments, which have no asset/register to group by.
+	 */
+	public List<ThreatAssessment> findTabSiblings(final ThreatAssessment threatAssessment) {
+		final RelationType groupingType = switch (threatAssessment.getThreatAssessmentType()) {
+			case ASSET -> RelationType.ASSET;
+			case REGISTER -> RelationType.REGISTER;
+			default -> null;
+		};
+		if (groupingType == null) {
+			return List.of();
+		}
+
+		final List<Long> relatedIds = relationService.findRelatedToWithType(threatAssessment, groupingType).stream()
+				.map(r -> r.getRelationAType() == groupingType ? r.getRelationAId() : r.getRelationBId())
+				.toList();
+		if (relatedIds.isEmpty()) {
+			return List.of(threatAssessment);
+		}
+
+		final List<Long> siblingIds = relationService.findRelatedToWithType(relatedIds, RelationType.THREAT_ASSESSMENT).stream()
+				.map(r -> r.getRelationAType() == RelationType.THREAT_ASSESSMENT ? r.getRelationAId() : r.getRelationBId())
+				.distinct()
+				.toList();
+
+		return threatAssessmentDao.findAllById(siblingIds).stream()
+				.filter(ta -> ta.getThreatAssessmentType() == threatAssessment.getThreatAssessmentType())
+				.filter(ta -> SecurityUtil.isOperationAllowed(Roles.READ_ALL)
+						|| (SecurityUtil.isOperationAllowed(Roles.READ_OWNER_ONLY) && isResponsibleFor(ta)))
+				.toList();
+	}
+
 	public ThreatAssessment findByS3Document(S3Document s3Document) {
         return threatAssessmentDao.findByThreatAssessmentReportS3DocumentId(s3Document.getId());
     }
