@@ -77,6 +77,10 @@
                                                     <div class="editor-container">
                                                         <textarea name="message" class="p-2" style="width:100%;" rows="10" th:text="${template.message}"></textarea>
                                                     </div>
+                                                    <small class="form-text text-muted">Billeder: PNG, JPG eller GIF, højst 50 KB og 600 × 200 pixel.</small>
+                                                    <div class="alert alert-warning mt-2 mb-0 templateImageWarning" th:classappend="${!#strings.contains(template.message, '<img')} ? 'd-none'">
+                                                        Skabelonen indeholder et billede. Billedet følger med i hver enkelt mail, så mails fra denne skabelon er tungere end mails uden billede.
+                                                    </div>
                                                 </div>
                                             </div>
 
@@ -130,6 +134,7 @@
     /*<![CDATA[*/
     /*[+
         var restUrl = [[@{/rest/admin/mailtemplate/save}]];
+        var imageUploadUrl = [[@{/rest/admin/mailtemplate/image}]];
     +]*/
     let token = document.getElementsByName("_csrf")[0].getAttribute("content");
 

@@ -175,9 +175,25 @@ const editorConfig = {
     }
 };
 
-export function CreateImageCkEditor (uploadUrl, element, callback) {
+export function CreateImageCkEditor (uploadUrl, element, callback, options = {}) {
     editorConfig.simpleUpload.uploadUrl = uploadUrl
-    ClassicEditor.create(element, editorConfig).then( editor => {
+
+    let config = editorConfig;
+    if (options.emailSafe) {
+        // A mail can only show images embedded in the mail itself, so only uploaded inline images are offered
+        const removedPlugins = [AutoImage, ImageBlock, ImageInsertViaUrl, ImageStyle];
+        config = {
+            ...editorConfig,
+            plugins: editorConfig.plugins.filter(plugin => !removedPlugins.includes(plugin)),
+            image: {
+                toolbar: ['imageTextAlternative'],
+                // The mail is sent with fixed sizes, so a resize must be stored in px (the default is %)
+                resizeUnit: 'px'
+            }
+        };
+    }
+
+    ClassicEditor.create(element, config).then( editor => {
         callback(editor);
     }).catch( error => {
         toastService.error(error);
