@@ -4,14 +4,16 @@
 <div th:fragment="tia(asset, dbChoices)" id="tiaTab" class="tab-pane fade" role="tabpanel" aria-labelledby="tia-tab">
     <form id="tiaForm" action="#" th:action="@{/assets/tia}" th:object="${asset}" method="post" class="needs-validation" novalidate>
         <div>
-            <label id="tiaOptOutToggle" class="mb-2">
+            <label id="tiaOptOutToggle" class="mb-2" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'tiaOptOut')}">
                 <input class="form-check-input tia-no-autosave" id="setTiaOptOutCheckbox" name="tiaOptOutReason" type="checkbox" th:checked="${asset.isTiaOptOut()}"> TIA fravalgt
             </label>
         </div>
         <div id="tiaOptOutView" class="d-none">
-            <label for="tiaOptOutText" class="mb-1">Begrundelse for fravalg:</label>
-            <textarea id="tiaOptOutText" class="form-control tia-no-autosave" th:text="${asset.tiaOptOutReason}"></textarea>
-            <div class="row mb-3 mt-2">
+            <div th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'tiaOptOutReason')}">
+                <label for="tiaOptOutText" class="mb-1">Begrundelse for fravalg:</label>
+                <textarea id="tiaOptOutText" class="form-control tia-no-autosave" th:text="${asset.tiaOptOutReason}"></textarea>
+            </div>
+            <div class="row mb-3 mt-2" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'tiaLink')}">
                 <label class="col-sm-3 col-form-label">TIA-link</label>
                 <div class="col-sm-9">
                     <div id="tiaLinkView" class="d-flex align-items-center gap-2">
@@ -62,7 +64,7 @@
                                 </td>
                                 <td></td>
                             </tr>
-                            <tr>
+                            <tr th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'tiaInformationTypes')}">
                                 <td>Hvilke typer af personlysninger overføres til tredjelandet?</td>
                                 <td>
                                     <select class="form-control form-select choices__input" data-type="select-multiple" data-trigger="" th:field="*{tia.informationTypes}" hidden="" tabindex="-1" multiple>
@@ -74,7 +76,7 @@
                                 </td>
                                 <td></td>
                             </tr>
-                            <tr>
+                            <tr th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'tiaRegisteredCategories')}">
                                 <td>Hvilke kategorier af registrerede overføres til tredjelandet?</td>
                                 <td>
                                     <select class="form-control form-select choices__input" data-type="select-multiple" data-trigger="" th:field="*{tia.registeredCategories}" hidden="" tabindex="-1" multiple>
@@ -84,7 +86,7 @@
                                 </td>
                                 <td></td>
                             </tr>
-                            <tr>
+                            <tr th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'tiaForwardInformationToOtherSuppliers')}">
                                 <td>Sendes oplysningerne sendes videre til andre leverandører?</td>
                                 <td>
                                     <select class="form-control form-select" th:field="*{tia.forwardInformationToOtherSuppliers}" tabindex="-1">
@@ -95,7 +97,7 @@
                                 </td>
                                 <td></td>
                             </tr>
-                            <tr id="details" class="collapse" th:classappend="*{tia.forwardInformationToOtherSuppliers == T(dk.digitalidentity.model.entity.enums.ForwardInformationToOtherSuppliers).YES} ? 'show' : ''">
+                            <tr id="details" class="collapse" th:classappend="${(asset.tia.forwardInformationToOtherSuppliers == T(dk.digitalidentity.model.entity.enums.ForwardInformationToOtherSuppliers).YES ? 'show ' : '') + @fieldVisibilityService.hiddenClass('ASSET', 'tiaForwardInformationToOtherSuppliers')}">
                                 <td></td>
                                 <td><textarea rows="8" class="form-control" th:field="*{tia.forwardInformationToOtherSuppliersDetail}"></textarea></td>
                                 <td></td>
@@ -107,17 +109,17 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <tr>
+                            <tr th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'tiaExpectedTransferDuration')}">
                                 <td>Hvor længe påregnes overførelsen at finde sted?</td>
                                 <td><textarea rows="8" class="form-control" th:field="*{tia.expectedTransferDuration}"></textarea></td>
                                 <td></td>
                             </tr>
-                            <tr>
+                            <tr th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'tiaTransferCaseDescription')}">
                                 <td>I hvilke tilfælde sker overførsel af data?</td>
                                 <td><textarea rows="8" class="form-control" th:field="*{tia.transferCaseDescription}"></textarea></td>
                                 <td></td>
                             </tr>
-                            <tr>
+                            <tr th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'tiaAccessType')}">
                                 <td>Hvilken adgang gives til data</td>
                                 <td>
                                     <select class="form-control form-select" th:field="*{tia.accessType}" tabindex="-1">
@@ -135,17 +137,17 @@
                             </tr>
                         </thead>
                         <tbody id="measures">
-                            <tr>
+                            <tr th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'tiaTechnicalSecurityMeasures')}">
                                 <td>Tekniske sikkerhedsforanstaltninger</td>
                                 <td><textarea rows="8" class="form-control" th:field="*{tia.technicalSecurityMeasures}"></textarea></td>
                                 <td></td>
                             </tr>
-                            <tr>
+                            <tr th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'tiaOrganizationalSecurityMeasures')}">
                                 <td>Organisatoriske sikkerhedsforanstaltninger</td>
                                 <td><textarea rows="8" class="form-control" th:field="*{tia.organizationalSecurityMeasures}"></textarea></td>
                                 <td></td>
                             </tr>
-                            <tr>
+                            <tr th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'tiaContractualSecurityMeasures')}">
                                 <td>Kontraktuelle sikkerhedsforanstaltninger</td>
                                 <td><textarea rows="8" class="form-control" th:field="*{tia.contractualSecurityMeasures}"></textarea></td>
                                 <td></td>
@@ -172,13 +174,13 @@
                          </tbody>
                          <thead>
                             <tr>
-                                <th colspan="2">Konklusion</th>
+                                <th colspan="2" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'tiaConclusion')}">Konklusion</th>
                                 <th>Vurdering</th>
                             </tr>
                         </thead>
                         <tbody>
                             <tr>
-                                <td colspan="2">
+                                <td colspan="2" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'tiaConclusion')}">
                                     <textarea rows="8" class="form-control" th:field="*{tia.conclusion}"></textarea>
                                 </td>
                                 <td class="text-center">
@@ -202,7 +204,7 @@
                     <!-- Editable state: review and accept -->
                     <div id="tiaApprovalEdit" class="card-body p-4" th:hidden="*{tia.accepted}">
                         <h5 class="tia-approval-title mb-3">Godkendelse</h5>
-                        <div class="mb-3">
+                        <div class="mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'tiaAcceptedComment')}">
                             <label for="acceptedComment" class="form-label">Bemærkning</label>
                             <textarea id="acceptedComment" rows="4" class="form-control tia-no-autosave" th:field="*{tia.acceptedComment}"></textarea>
                         </div>
@@ -217,7 +219,7 @@
                         </div>
                         <p id="acceptDate" class="mb-1 text-body"
                            th:text="*{tia.accepted} ? ${'Accepteret af ' + asset.tia.acceptedByName + ' d. ' + #temporals.format(asset.tia.acceptedDate, 'dd-MM-yyyy')} : ''"></p>
-                        <p class="mb-3 text-body" th:if="*{tia.acceptedComment != null and !tia.acceptedComment.isEmpty()}">
+                        <p class="mb-3 text-body" th:if="*{tia.acceptedComment != null and !tia.acceptedComment.isEmpty()}" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'tiaAcceptedComment')}">
                             <span class="fw-semibold">Bemærkning:</span> <span th:text="*{tia.acceptedComment}"></span>
                         </p>
                         <button id="removeAcceptanceBtn" type="button" class="btn btn-danger btn-lg hstack gap-2 tia-no-autosave">

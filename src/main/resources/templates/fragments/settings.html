@@ -306,23 +306,40 @@
                     <div class="collapse" id="fieldsPart" th:classappend="${page} == 'fields' ? 'show' : ''">
                         <div class="card card-body gap-3">
                             <p class="mb-0">Fjern fluebenet ved felter, der ikke bruges. Feltet skjules for alle brugere, men indholdet slettes ikke.</p>
-                            <!-- Unchecked boxes are not posted: fieldModule tells the controller which modules to save -->
-                            <div th:each="module : ${fieldModules}"
-                                 th:with="hidden=${hiddenFieldKeys.get(module.name())}">
-                                <input type="hidden" name="fieldModule" th:value="${module.name()}"/>
-                                <h6 class="mt-2" th:text="${module.label}"></h6>
-                                <div th:each="field : ${module.fields()}" class="form-check">
-                                    <input type="checkbox" class="form-check-input"
-                                           name="shownField"
-                                           th:id="${'shownField-' + module.name() + '-' + field.key}"
-                                           th:value="${module.name() + '.' + field.key}"
-                                           th:checked="${field.locked or !hidden.contains(field.key)}"
-                                           th:disabled="${field.locked}">
-                                    <label class="form-check-label"
-                                           th:for="${'shownField-' + module.name() + '-' + field.key}"
-                                           th:text="${field.label}"></label>
-                                    <span th:if="${field.locked}" class="text-muted small"
-                                          th:title="${field.lock.reason}" th:text="${'(låst: ' + field.lock.reason + ')'}"></span>
+                            <!-- One module at a time. The other modules stay in the form, so all of them are saved -->
+                            <ul class="nav nav-pills gap-2" role="tablist">
+                                <li th:each="module, moduleStat : ${fieldModules}" class="nav-item" role="presentation">
+                                    <button type="button" class="nav-link" th:classappend="${moduleStat.first} ? 'active' : ''"
+                                            data-bs-toggle="pill" role="tab"
+                                            th:id="${'fieldModuleTab-' + module.name()}"
+                                            th:attr="data-bs-target=${'#fieldModulePane-' + module.name()},aria-controls=${'fieldModulePane-' + module.name()},aria-selected=${moduleStat.first}"
+                                            th:text="${module.label}"></button>
+                                </li>
+                            </ul>
+                            <div class="tab-content">
+                                <!-- Unchecked boxes are not posted: fieldModule tells the controller which modules to save -->
+                                <div th:each="module, moduleStat : ${fieldModules}"
+                                     th:with="hidden=${hiddenFieldKeys.get(module.name())}"
+                                     class="tab-pane fade" th:classappend="${moduleStat.first} ? 'show active' : ''" role="tabpanel"
+                                     th:id="${'fieldModulePane-' + module.name()}"
+                                     th:attr="aria-labelledby=${'fieldModuleTab-' + module.name()}">
+                                    <input type="hidden" name="fieldModule" th:value="${module.name()}"/>
+                                    <div th:each="group : ${module.groupedFields()}" class="mb-2">
+                                        <div class="fw-semibold mt-2 mb-1" th:text="${group.key}"></div>
+                                        <div th:each="field : ${group.value}" class="form-check">
+                                            <input type="checkbox" class="form-check-input"
+                                                   name="shownField"
+                                                   th:id="${'shownField-' + module.name() + '-' + field.key}"
+                                                   th:value="${module.name() + '.' + field.key}"
+                                                   th:checked="${field.locked or !hidden.contains(field.key)}"
+                                                   th:disabled="${field.locked}">
+                                            <label class="form-check-label"
+                                                   th:for="${'shownField-' + module.name() + '-' + field.key}"
+                                                   th:text="${field.label}"></label>
+                                            <span th:if="${field.locked}" class="text-muted small"
+                                                  th:title="${field.lock.reason}" th:text="${'(låst: ' + field.lock.reason + ')'}"></span>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>

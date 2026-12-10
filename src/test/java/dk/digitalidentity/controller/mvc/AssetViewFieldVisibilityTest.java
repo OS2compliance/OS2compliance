@@ -71,6 +71,40 @@ public class AssetViewFieldVisibilityTest extends BaseIntegrationTest {
 	}
 
 	@Test
+	public void dataProcessingAndOversightFieldsAreHidden() throws Exception {
+		final Asset asset = persistAsset();
+		fieldVisibilityService.setHiddenKeys(FieldModule.ASSET, List.of("dataProcessingAgreementStatus", "accessWhoIdentifiers"));
+
+		mockMvc.perform(get("/assets/{id}", asset.getId()))
+				.andExpect(status().isOk())
+				// Databehandling: the rows of the shared data processing fragment
+				.andExpect(content().string(matchesPattern("(?s).*<tr class=\"d-none\">\\s*<td>Hvem har adgang til personoplysningerne</td>.*")))
+				.andExpect(content().string(matchesPattern("(?s).*<tr class=\"d-none\">\\s*<td>Er der indgået en databehandleraftale</td>.*")))
+				.andExpect(content().string(matchesPattern("(?s).*<tr>\\s*<td>Hvor mange har adgang til personoplysningerne</td>.*")))
+				// Tilsyn: the same agreement field hides its column header and cell, the select still posts
+				.andExpect(content().string(matchesPattern("(?s).*<th class=\"col-lg-1 d-none\">Er der indgået en databehandleraftale</th>.*")))
+				.andExpect(content().string(matchesPattern("(?s).*<td class=\"d-none\">\\s*<select[^>]*name=\"dataProcessingAgreementStatus\".*")))
+				.andExpect(content().string(matchesPattern("(?s).*<th class=\"col-lg-1\">Næste tilsyn</th>.*")));
+	}
+
+	@Test
+	public void dpiaAndTiaFieldsAreHidden() throws Exception {
+		final Asset asset = persistAsset();
+		fieldVisibilityService.setHiddenKeys(FieldModule.ASSET, List.of("dpiaOptOutReason", "tiaAccessType", "tiaForwardInformationToOtherSuppliers", "tiaConclusion"));
+
+		mockMvc.perform(get("/assets/{id}", asset.getId()))
+				.andExpect(status().isOk())
+				.andExpect(content().string(matchesPattern("(?s).*<div class=\"mb-3 d-none\">\\s*<label for=\"dpiaOptOutText\".*")))
+				.andExpect(content().string(matchesPattern("(?s).*<tr class=\"d-none\">\\s*<td>Hvilken adgang gives til data</td>.*")))
+				// the detail row keeps its collapse class next to d-none
+				.andExpect(content().string(matchesPattern("(?s).*<tr id=\"details\" class=\"collapse d-none\">.*")))
+				.andExpect(content().string(matchesPattern("(?s).*<td colspan=\"2\" class=\"d-none\">\\s*<textarea[^>]*name=\"tia.conclusion\".*")))
+				// shown and locked fields are untouched
+				.andExpect(content().string(matchesPattern("(?s).*<tr>\\s*<td>Tekniske sikkerhedsforanstaltninger</td>.*")))
+				.andExpect(content().string(matchesPattern("(?s).*<label id=\"tiaOptOutToggle\" class=\"mb-2\">.*")));
+	}
+
+	@Test
 	public void hiddenFieldIsNeitherAColumnNorAnExcelColumn() throws Exception {
 		fieldVisibilityService.setHiddenKeys(FieldModule.ASSET, List.of("operationResponsibleUsers"));
 

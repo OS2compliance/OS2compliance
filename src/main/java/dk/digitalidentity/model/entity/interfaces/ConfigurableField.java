@@ -9,6 +9,9 @@ public interface ConfigurableField {
 	String getGridColumnId();
 	String getExcelField();
 
+	/** Where the field is on the detail page, e.g. the tab. The settings page lists the fields grouped by it. */
+	String getGroup();
+
 	default boolean isLocked() {
 		return getLock() != null;
 	}

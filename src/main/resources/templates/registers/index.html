@@ -91,6 +91,7 @@
 			var restUrl = [[@{/rest/registers}]];
 			var deleteUrl = [[@{/registers/}]];
 			var superuser = [[${superuser}]];
+			var hiddenColumnIds = [[${@fieldVisibilityService.getHiddenGridColumnIds('REGISTER')}]];
 		+]*/
 		let token = document.getElementsByName("_csrf")[0].getAttribute("content");
 

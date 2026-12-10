@@ -62,6 +62,13 @@ class FieldVisibilityServiceTest {
 	}
 
 	@Test
+	void noModuleHidesNothing() {
+		// a fragment shared with a module that is not configurable yet
+		assertThat(service.hiddenClass(null, "accessWhoIdentifiers")).isEmpty();
+		verifyNoInteractions(settingsService);
+	}
+
+	@Test
 	void unknownKeyInTemplateFails() {
 		stored("");
 

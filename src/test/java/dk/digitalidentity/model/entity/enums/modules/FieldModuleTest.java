@@ -3,7 +3,9 @@ package dk.digitalidentity.model.entity.enums.modules;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -32,6 +34,22 @@ class FieldModuleTest {
 	@EnumSource(FieldModule.class)
 	void everyFieldHasALabel(final FieldModule module) {
 		assertThat(module.fields()).allSatisfy(f -> assertThat(f.getLabel()).as(f.getKey()).isNotBlank());
+	}
+
+	@ParameterizedTest
+	@EnumSource(FieldModule.class)
+	void everyFieldHasAGroupAndAGroupIsNotSplit(final FieldModule module) {
+		assertThat(module.fields()).allSatisfy(f -> assertThat(f.getGroup()).as(f.getKey()).isNotBlank());
+
+		// the settings page lists the groups in declaration order, so the fields of a group must be declared together
+		final List<String> groupOrder = module.fields().stream().map(f -> f.getGroup()).distinct().toList();
+		final List<String> groupRuns = new ArrayList<>();
+		module.fields().forEach(f -> {
+			if (groupRuns.isEmpty() || !groupRuns.getLast().equals(f.getGroup())) {
+				groupRuns.add(f.getGroup());
+			}
+		});
+		assertThat(groupRuns).isEqualTo(groupOrder);
 	}
 
 	@ParameterizedTest

@@ -53,9 +53,11 @@ public class FieldVisibilityService {
 	 * For Thymeleaf: {@code th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'contractDate')}"}.
 	 * Hidden fields are rendered with d-none rather than left out, so the form still posts their stored value
 	 * and saving never clears them, and scripts that look the inputs up by id keep working.
+	 * <p>
+	 * A null module never hides anything, for fragments shared with a module that is not configurable yet.
 	 */
 	public String hiddenClass(final String module, final String key) {
-		return shown(module, key) ? "" : "d-none";
+		return module == null || shown(module, key) ? "" : "d-none";
 	}
 
 	/** Column ids the column picker must never show. */
