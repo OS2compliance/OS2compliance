@@ -32,11 +32,16 @@ function save(payload, tryEmail) {
 function pageLoaded() {
     let editors = document.querySelectorAll(`textarea[name=message]`)
     for (let i=0; i<editors.length; ++i) {
-        window.CreateCkEditor(editors[i], editor => {
+        const imageWarning = editors[i].closest('form').querySelector('.templateImageWarning');
+
+        window.CreateImageCkEditor(imageUploadUrl, editors[i], editor => {
             editor.editing.view.document.on('blur', () => {
                 currentEditingMessage = editor.getData();
-            })
-        });
+            });
+            editor.model.document.on('change:data', () => {
+                imageWarning.classList.toggle('d-none', !editor.getData().includes('<img'));
+            });
+        }, { emailSafe: true });
     }
 
     document.getElementById('templateDropdown').addEventListener('change', function() {
