@@ -178,7 +178,8 @@ public class RiskController {
 								@RequestParam(name = "selectedAssets", required = false) final Set<Long> selectedAssets,
 								@RequestParam(name = "selectedRegister", required = false) final Long selectedRegister,
 								@RequestParam(name = "selectedSupplier", required = false) final Long selectedSupplier,
-								@RequestParam(name = "_threatCatalogs", required = false) final String catalogFieldPresent
+								@RequestParam(name = "_threatCatalogs", required = false) final String catalogFieldPresent,
+								@RequestParam(name = "returnToView", defaultValue = "false") final boolean returnToView
 	) {
         final ThreatAssessment editedAssessment = findWithAccess(id, Roles.UPDATE_ALL, Roles.UPDATE_OWNER_ONLY);
 		if (editedAssessment.getThreatAssessmentType() != assessment.getThreatAssessmentType()) {
@@ -200,6 +201,9 @@ public class RiskController {
 			threatAssessmentService.handleThreatCatalogChanges(editedAssessment, assessment.getThreatCatalogs());
 		}
 
+		if (returnToView) {
+			return "redirect:/risks/" + id;
+		}
         return "redirect:/risks";
     }
 

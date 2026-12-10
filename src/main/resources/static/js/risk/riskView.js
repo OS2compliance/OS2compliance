@@ -1,4 +1,5 @@
-var token = document.getElementsByName("_csrf")[0].getAttribute("content");
+
+let token = document.getElementsByName("_csrf")[0].getAttribute("content");
 
 document.addEventListener("DOMContentLoaded", async function(event) {
     pageLoaded();
@@ -553,7 +554,7 @@ function editThreatClicked(elem) {
     editDialog.show();
 }
 
-var revisionDialog;
+let revisionDialog;
 function setRevisionInterval(assessmentId) {
     fetch( `/risks/${assessmentId}/revision`)
         .then(response => response.text()
@@ -568,7 +569,7 @@ function setRevisionInterval(assessmentId) {
         .catch(error => toastService.error(error));
 }
 
-var REVISION_INTERVAL_TEXTS = {
+const REVISION_INTERVAL_TEXTS = {
     MONTHLY: 'hver måned',
     EVERY_2_MONTHS: 'hver 2. måned',
     EVERY_3_MONTHS: 'hver 3. måned',
@@ -581,7 +582,7 @@ var REVISION_INTERVAL_TEXTS = {
     EVERY_FOURTH_YEAR: 'hvert 4. år'
 };
 
-var DANISH_MONTH_NAMES = ['januar', 'februar', 'marts', 'april', 'maj', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'december'];
+const DANISH_MONTH_NAMES = ['januar', 'februar', 'marts', 'april', 'maj', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'december'];
 
 // Unlike Date.setMonth, this clamps to the last day of the month, like LocalDate.plusMonths
 function addMonthsClamped(date, months) {

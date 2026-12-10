@@ -19,7 +19,7 @@ export function deleteRiskAssessment(riskId, name, onDeleted) {
     })
 }
 
-export function EditRiskService() {
+export function EditRiskService({returnToView = false} = {}) {
     this.getScopedElementById = function (id) {
         return this.modalContainer.querySelector(`#${id}`);
     }
@@ -39,6 +39,14 @@ export function EditRiskService() {
     this.onShown = function () {
         this.modalContainer = document.getElementById('editModal');
         this.initTypeSelect();
+
+        if (returnToView) {
+            const returnToViewInput = document.createElement('input');
+            returnToViewInput.type = 'hidden';
+            returnToViewInput.name = 'returnToView';
+            returnToViewInput.value = 'true';
+            this.getScopedElementById('editRiskModalForm').appendChild(returnToViewInput);
+        }
 
         const presentSelect = this.getScopedElementById('editPresentAtMeetingSelect');
         if (presentSelect !== null) {

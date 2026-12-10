@@ -1,10 +1,26 @@
 import {EditRiskService, CopyRiskService, deleteRiskAssessment} from "./risk-assessment-actions.js";
 import initRelatedTagList from "../tags/related-tag-list.js";
 
-const editRiskService = new EditRiskService();
+const editRiskService = new EditRiskService({returnToView: true});
 const copyRiskService = new CopyRiskService();
 
-document.addEventListener('DOMContentLoaded', () => initRiskAssessmentTabs());
+document.addEventListener('DOMContentLoaded', () => {
+    const container = document.getElementById('riskAssessmentTabs');
+    if (!container) {
+        return;
+    }
+
+    window.history.replaceState({threatAssessmentId: window.riskId}, '');
+    window.addEventListener('popstate', (event) => {
+        const threatAssessmentId = event.state?.threatAssessmentId;
+        if (threatAssessmentId) {
+            loadAssessment(threatAssessmentId)
+                .catch(error => toastService.error(error));
+        }
+    });
+
+    initRiskAssessmentTabs();
+});
 
 function initRiskAssessmentTabs() {
     const container = document.getElementById('riskAssessmentTabs');
@@ -12,12 +28,12 @@ function initRiskAssessmentTabs() {
         return;
     }
 
-    initActionsDropdown();
-    bindTabClicks();
+    initActionsDropdown(container);
+    bindTabClicks(container);
 }
 
-function bindTabClicks() {
-    document.querySelectorAll('#riskAssessmentTabs .risk-assessment-nav-tabs .nav-link').forEach(tab => {
+function bindTabClicks(container) {
+    container.querySelectorAll('.risk-assessment-nav-tabs .nav-link').forEach(tab => {
         tab.addEventListener('click', () => {
             if (tab.disabled) {
                 return;
@@ -29,8 +45,15 @@ function bindTabClicks() {
 
 function switchToAssessment(threatAssessmentId) {
     const tabContentUrl = document.getElementById('riskAssessmentTabs').dataset.tabContentUrl;
+    loadAssessment(threatAssessmentId)
+        .then(() => window.history.pushState({threatAssessmentId}, '', `${tabContentUrl}${threatAssessmentId}`))
+        .catch(error => toastService.error(error));
+}
 
-    fetch(`${tabContentUrl}${threatAssessmentId}/tabContent`)
+function loadAssessment(threatAssessmentId) {
+    const tabContentUrl = document.getElementById('riskAssessmentTabs').dataset.tabContentUrl;
+
+    return fetch(`${tabContentUrl}${threatAssessmentId}/tabContent`)
         .then(response => response.text())
         .then(html => {
             const parsed = new DOMParser().parseFromString(html, 'text/html');
@@ -44,14 +67,11 @@ function switchToAssessment(threatAssessmentId) {
             window.scaleMap = pageData.scaleMap;
             window.riskScoreColorMap = pageData.riskScoreColorMap;
 
-            window.history.pushState({}, '', `/risks/${threatAssessmentId}`);
-
             window.pageLoaded();
             rebindCreateTaskButton();
             initRelatedTagList();
             initRiskAssessmentTabs();
-        })
-        .catch(error => toastService.error(error));
+        });
 }
 
 function rebindCreateTaskButton() {
@@ -64,24 +84,25 @@ function rebindCreateTaskButton() {
     }
 }
 
-function initActionsDropdown() {
-    document.querySelector('#riskAssessmentTabs .riskAssessmentEditBtn').addEventListener('click', (e) => {
+function initActionsDropdown(container) {
+    container.querySelector('.riskAssessmentEditBtn')?.addEventListener('click', (e) => {
         e.preventDefault();
         editRiskService.showEditDialog(window.riskId);
     });
-    document.querySelector('#riskAssessmentTabs .riskAssessmentCopyBtn').addEventListener('click', (e) => {
+    container.querySelector('.riskAssessmentCopyBtn')?.addEventListener('click', (e) => {
         e.preventDefault();
         copyRiskService.showCopyDialog(window.riskId);
     });
-    document.querySelector('#riskAssessmentTabs .riskAssessmentDeleteBtn').addEventListener('click', (e) => {
+    container.querySelector('.riskAssessmentDeleteBtn')?.addEventListener('click', (e) => {
         e.preventDefault();
         const deletedId = window.riskId;
-        const name = document.querySelector('#riskAssessmentTabs .nav-link.active')?.textContent.trim();
+        const name = container.querySelector('.nav-link.active')?.textContent.trim();
+        const {tabContentUrl, overviewUrl} = container.dataset;
         deleteRiskAssessment(deletedId, name, () => {
-            const remainingTabs = Array.from(document.querySelectorAll('#riskAssessmentTabs .nav-link'))
+            const remainingTabs = Array.from(container.querySelectorAll('.nav-link'))
                 .map(tab => tab.dataset.threatAssessmentId)
                 .filter(id => id != deletedId);
-            window.location.href = remainingTabs.length > 0 ? `/risks/${remainingTabs[0]}` : '/risks';
+            window.location.href = remainingTabs.length > 0 ? `${tabContentUrl}${remainingTabs[0]}` : overviewUrl;
         });
     });
 }
