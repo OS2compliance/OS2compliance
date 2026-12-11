@@ -35,7 +35,7 @@ function initRiskAssessmentTabs() {
 function bindTabClicks(container) {
     container.querySelectorAll('.risk-assessment-nav-tabs .nav-link').forEach(tab => {
         tab.addEventListener('click', () => {
-            if (tab.disabled) {
+            if (tab.classList.contains('active')) {
                 return;
             }
             switchToAssessment(tab.dataset.threatAssessmentId);

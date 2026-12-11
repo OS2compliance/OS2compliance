@@ -146,7 +146,8 @@ public class ThreatAssessmentService implements TagableService<ThreatAssessment>
 				.toList();
 
 		return sorted.stream().map(threatAssessment -> {
-			final String label = threatAssessment.getCreatedAt().toLocalDate().format(DK_DATE_FORMATTER);
+			final String date = threatAssessment.getCreatedAt().toLocalDate().format(DK_DATE_FORMATTER);
+			final String label = StringUtils.isNotBlank(threatAssessment.getName()) ? threatAssessment.getName() + " (" + date + ")" : date;
 
 			final boolean isResponsible = isResponsibleFor(threatAssessment);
 			final boolean canUpdate = SecurityUtil.isOperationAllowed(Roles.UPDATE_ALL)

@@ -10,7 +10,7 @@
                                 type="button" role="tab"
                                 th:id="'riskAssessmentTab' + ${tab.id}"
                                 th:data-threat-assessment-id="${tab.id}"
-                                th:disabled="${tab.active}"
+                                th:aria-selected="${tab.active}"
                                 th:text="${tab.label}"></button>
                     </li>
                 </ul>
