@@ -39,6 +39,8 @@ public class MailImageService {
 	private static final Pattern CSS_PX_WIDTH = Pattern.compile("(?<![\\w-])width\\s*:\\s*(\\d+(?:\\.\\d+)?)px", Pattern.CASE_INSENSITIVE);
 	private static final Pattern PX_ATTRIBUTE = Pattern.compile("(\\d+(?:\\.\\d+)?)(?:px)?");
 	private static final Pattern SIZE_DECLARATION = Pattern.compile("(?<![\\w-])(?:width|height|aspect-ratio)\\s*:[^;]*;?", Pattern.CASE_INSENSITIVE);
+	// Exactly what store() generates, so a key can neither leave the folder nor point at another file in it
+	private static final Pattern STORED_FILE_NAME = Pattern.compile("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(?:png|jpg|gif)");
 
 	private final S3Service s3Service;
 	private final OS2complianceConfiguration configuration;
@@ -116,7 +118,8 @@ public class MailImageService {
 
 	// Only images uploaded through the mail template editor are embedded; the mail never fetches any other url or file
 	private Optional<LoadedImage> load(final String key) {
-		if (!key.startsWith(configuration.getS3().getFolderName() + "/" + KEY_FOLDER)) {
+		final String folder = configuration.getS3().getFolderName() + "/" + KEY_FOLDER;
+		if (!key.startsWith(folder) || !STORED_FILE_NAME.matcher(key.substring(folder.length())).matches()) {
 			log.warn("Image in mail is not a mail image and is left out: {}", key);
 			return Optional.empty();
 		}

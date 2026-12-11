@@ -27,7 +27,7 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class MailImageServiceTest {
-	private static final String KEY = "test/mail-images/logo.png";
+	private static final String KEY = "test/mail-images/3f2b8c1e-5d4a-4e7b-9a10-2c6d8e0f1a23.png";
 	private static final String SRC = "/file/img?key=" + KEY;
 
 	@Mock
