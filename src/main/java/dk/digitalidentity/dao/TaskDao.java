@@ -1,5 +1,7 @@
 package dk.digitalidentity.dao;
 
+import static dk.digitalidentity.Constants.ASSOCIATED_DOCUMENT_PROPERTY;
+
 import dk.digitalidentity.model.entity.ChoiceValue;
 import dk.digitalidentity.model.entity.Task;
 import dk.digitalidentity.model.entity.User;
@@ -16,14 +18,13 @@ import java.util.List;
 import java.util.Set;
 
 public interface TaskDao extends TagableRepository<Task> {
-	interface LinkedTask {
-		Long getId();
+	interface DocumentCheck {
+		String getDocumentId();
 		Boolean getIncludeInReport();
-		String getLinkedId();
 	}
 
-	@Query("SELECT t.id AS id, t.includeInReport AS includeInReport, p.value AS linkedId FROM Task t JOIN t.properties p WHERE t.id IN :ids AND p.key = :propertyKey")
-	List<LinkedTask> findLinkedTasks(@Param("ids") Collection<Long> ids, @Param("propertyKey") String propertyKey);
+	@Query("SELECT p.value AS documentId, t.includeInReport AS includeInReport FROM Task t JOIN t.properties p WHERE p.key = '" + ASSOCIATED_DOCUMENT_PROPERTY + "' AND p.value IN :documentIds ORDER BY t.id")
+	List<DocumentCheck> findDocumentChecks(@Param("documentIds") Collection<String> documentIds);
 
 	// No reminders before the task has started; today is passed in, as CURRENT_DATE follows the database's time zone
 	String STARTED = " AND (t.startDate IS NULL OR t.startDate <= :today)";

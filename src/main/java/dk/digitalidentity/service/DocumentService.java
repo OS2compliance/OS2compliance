@@ -1,16 +1,13 @@
 package dk.digitalidentity.service;
 
 import dk.digitalidentity.dao.DocumentDao;
-import dk.digitalidentity.dao.TaskDao;
 import dk.digitalidentity.dao.grid.DocumentGridDao;
 import dk.digitalidentity.model.entity.Document;
 import dk.digitalidentity.model.entity.Property;
-import dk.digitalidentity.model.entity.Relation;
 import dk.digitalidentity.model.entity.Tag;
 import dk.digitalidentity.model.entity.Task;
 import dk.digitalidentity.model.entity.TaskLink;
 import dk.digitalidentity.model.entity.User;
-import dk.digitalidentity.model.entity.enums.RelationType;
 import dk.digitalidentity.model.entity.enums.TaskRepetition;
 import dk.digitalidentity.model.entity.enums.TaskType;
 import dk.digitalidentity.model.entity.grid.DocumentGrid;
@@ -27,13 +24,12 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 import static dk.digitalidentity.Constants.ASSOCIATED_DOCUMENT_PROPERTY;
 import static dk.digitalidentity.service.FilterService.buildPageable;
@@ -98,7 +94,7 @@ public class DocumentService implements TagableService<Document> {
 
     @Transactional
     public void updateAssociatedCheck(final Document document, boolean includeInYearWheel) {
-		Task task = findRelatedCheckTask(document, relationService);
+		Task task = findRelatedCheckTask(document);
 		if (task != null) {
 			task.setIncludeInReport(includeInYearWheel);
             if (document.getNextRevision() != null) {
@@ -132,45 +128,19 @@ public class DocumentService implements TagableService<Document> {
 
 	/** Read together for a whole page, so a list does not look up each document's revision check on its own. */
 	public Map<Long, Boolean> yearWheelFlags(final Collection<Document> documents) {
-		final Set<Long> documentIds = documents.stream().map(Document::getId).collect(Collectors.toSet());
-		final Map<Long, Set<Long>> documentsByTask = new HashMap<>();
-		if (!documentIds.isEmpty()) {
-			for (final Relation relation : relationService.findRelatedToWithType(documentIds, RelationType.TASK)) {
-				final boolean documentIsA = relation.getRelationBType() == RelationType.TASK && documentIds.contains(relation.getRelationAId());
-				documentsByTask.computeIfAbsent(documentIsA ? relation.getRelationBId() : relation.getRelationAId(), task -> new HashSet<>())
-						.add(documentIsA ? relation.getRelationAId() : relation.getRelationBId());
-			}
-		}
 		final Map<Long, Boolean> flags = new HashMap<>();
 		documents.forEach(document -> flags.put(document.getId(), document.isIncludeInYearWheel()));
-		final Set<Long> decidedByOwnCheck = new HashSet<>();
-		for (final TaskDao.LinkedTask check : taskService.findLinkedTasks(documentsByTask.keySet(), ASSOCIATED_DOCUMENT_PROPERTY)) {
-			for (final Long documentId : documentsByTask.get(check.getId())) {
-				final boolean own = String.valueOf(documentId).equals(check.getLinkedId());
-				if (own || !decidedByOwnCheck.contains(documentId)) {
-					// A check whose flag is unset is left out of the year wheel, so it counts as no.
-					flags.put(documentId, Boolean.TRUE.equals(check.getIncludeInReport()));
-				}
-				if (own) {
-					decidedByOwnCheck.add(documentId);
-				}
-			}
-		}
+		// Newest check wins, as on update; a check whose flag is unset is left out of the year wheel.
+		taskService.findDocumentChecks(flags.keySet().stream().map(String::valueOf).toList())
+				.forEach(check -> flags.put(Long.valueOf(check.getDocumentId()), Boolean.TRUE.equals(check.getIncludeInReport())));
 		return flags;
 	}
 
-	// A check made for another document may also be related to this one, so the document's own comes first.
-	public Task findRelatedCheckTask(Document document, RelationService relationService) {
-		final List<Task> checks = relationService.findAllRelatedTo(document).stream()
-			.filter(r -> r.getRelationType() == RelationType.TASK && r.getProperties().stream()
-				.anyMatch(p -> ASSOCIATED_DOCUMENT_PROPERTY.equals(p.getKey())))
-			.map(Task.class::cast)
-			.toList();
-		return checks.stream()
-			.filter(check -> check.getProperties().stream()
-				.anyMatch(p -> ASSOCIATED_DOCUMENT_PROPERTY.equals(p.getKey()) && String.valueOf(document.getId()).equals(p.getValue())))
-			.findFirst()
-			.orElse(checks.isEmpty() ? null : checks.getFirst());
+	// Not by relation, as another document's check can be related too, and the UI can remove the relation.
+	public Task findRelatedCheckTask(final Document document) {
+		return taskService.findTaskWithProperty(ASSOCIATED_DOCUMENT_PROPERTY, String.valueOf(document.getId())).stream()
+				.max(Comparator.comparing(Task::getId))
+				.orElse(null);
 	}
 
 	@Transactional

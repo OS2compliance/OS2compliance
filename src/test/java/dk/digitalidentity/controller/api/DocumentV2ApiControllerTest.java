@@ -80,12 +80,12 @@ public class DocumentV2ApiControllerTest extends BaseIntegrationTest {
 				.andExpect(jsonPath("$.includeInYearWheel").value(false));
 	}
 
-	// A check made for one document can also be related to another, which then has two.
+	// Another document's check can be related to a document that has none of its own.
 	@Test
-	public void yearWheelFlag_comesFromTheDocumentsOwnCheck() throws Exception {
+	public void yearWheelFlag_leavesAnotherDocumentsCheckAlone() throws Exception {
 		final Document policy = documentWithCheck("Politik", true);
-		final Document guideline = documentWithCheck("Retningslinje", false);
-		relationService.addRelation(documentService.findRelatedCheckTask(policy, relationService), guideline);
+		final Document guideline = document("Retningslinje");
+		relationService.addRelation(documentService.findRelatedCheckTask(policy), guideline);
 
 		mockMvc.perform(get(URL).param("pageSize", "500").header("ApiKey", "dummy"))
 				.andExpect(jsonPath("$.content[?(@.id == " + policy.getId() + ")].includeInYearWheel").value(true))
@@ -93,12 +93,18 @@ public class DocumentV2ApiControllerTest extends BaseIntegrationTest {
 
 		final ObjectNode read = (ObjectNode) objectMapper.readTree(mockMvc.perform(get(URL + "/" + guideline.getId()).header("ApiKey", "dummy"))
 				.andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8));
-		update(guideline, read.put("includeInYearWheel", true));
-		mockMvc.perform(get(URL + "/" + guideline.getId()).header("ApiKey", "dummy"))
+		update(guideline, read.put("includeInYearWheel", false));
+		mockMvc.perform(get(URL + "/" + policy.getId()).header("ApiKey", "dummy"))
 				.andExpect(jsonPath("$.includeInYearWheel").value(true));
 	}
 
 	private Document documentWithCheck(final String name, final boolean inYearWheel) {
+		final Document document = document(name);
+		documentService.createAssociatedCheck(document, inYearWheel);
+		return document;
+	}
+
+	private Document document(final String name) {
 		final User responsible = userDao.save(User.builder().active(true).uuid(UUID.randomUUID().toString())
 				.userId("ansvarlig-" + name).name("Anna Ansvarlig").build());
 		final Document document = new Document();
@@ -108,9 +114,7 @@ public class DocumentV2ApiControllerTest extends BaseIntegrationTest {
 		document.setRevisionInterval(DocumentRevisionInterval.YEARLY);
 		document.setNextRevision(LocalDate.now().plusMonths(6));
 		document.setResponsibleUser(responsible);
-		final Document saved = documentDao.save(document);
-		documentService.createAssociatedCheck(saved, inYearWheel);
-		return saved;
+		return documentDao.save(document);
 	}
 
 	private void update(final Document document, final ObjectNode body) throws Exception {
