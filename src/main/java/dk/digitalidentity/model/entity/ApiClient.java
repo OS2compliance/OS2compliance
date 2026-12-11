@@ -37,4 +37,8 @@ public class ApiClient {
 
     @Column
     private boolean readOnly;
+
+    // Lets the client name the user it acts for in the On-Behalf-Of header, so changes are recorded as theirs.
+    @Column
+    private boolean onBehalfOf;
 }
