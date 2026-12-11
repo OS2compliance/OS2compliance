@@ -140,7 +140,8 @@ public class MailImageService {
 
 	// Outlook ignores CSS sizes and scales by screen DPI, so the size must be attributes. The CSS is kept in step for the other mail clients.
 	private static void applySize(final Element img, final int naturalWidth, final int naturalHeight) {
-		final int width = (int) Math.max(1, Math.min(Math.round(requestedWidth(img, naturalWidth)), MAX_WIDTH));
+		// The image is never shown larger than the file itself, so the upload limit also caps the size however far it is dragged in the editor
+		final int width = (int) Math.max(1, Math.min(Math.round(requestedWidth(img, naturalWidth)), naturalWidth));
 		final int height = (int) Math.max(1, Math.round((double) width * naturalHeight / naturalWidth));
 
 		img.attr("width", String.valueOf(width));

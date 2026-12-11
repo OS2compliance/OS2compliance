@@ -194,10 +194,34 @@ export function CreateImageCkEditor (uploadUrl, element, callback, options = {})
     }
 
     ClassicEditor.create(element, config).then( editor => {
+        if (options.emailSafe) {
+            limitImagesToOriginalSize(editor);
+        }
         callback(editor);
     }).catch( error => {
         toastService.error(error);
         console.log(error);
     });
 
+}
+
+// A resized image is never larger than the file itself, the same rule the mail is sent by
+function limitImagesToOriginalSize (editor) {
+    editor.model.document.registerPostFixer(writer => {
+        let changed = false;
+        for (const { item } of writer.createRangeIn(editor.model.document.getRoot())) {
+            if (!item.is('element', 'imageInline')) {
+                continue;
+            }
+
+            const naturalWidth = parseFloat(item.getAttribute('width'));
+            const resizedWidth = parseFloat(item.getAttribute('resizedWidth'));
+            if (naturalWidth && resizedWidth > naturalWidth) {
+                writer.removeAttribute('resizedWidth', item);
+                writer.removeAttribute('resizedHeight', item);
+                changed = true;
+            }
+        }
+        return changed;
+    });
 }
