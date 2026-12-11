@@ -1,10 +1,11 @@
 package dk.digitalidentity.service;
 
 import dk.digitalidentity.dao.DocumentDao;
+import dk.digitalidentity.dao.TaskDao;
 import dk.digitalidentity.dao.grid.DocumentGridDao;
 import dk.digitalidentity.model.entity.Document;
 import dk.digitalidentity.model.entity.Property;
-import dk.digitalidentity.model.entity.Relatable;
+import dk.digitalidentity.model.entity.Relation;
 import dk.digitalidentity.model.entity.Tag;
 import dk.digitalidentity.model.entity.Task;
 import dk.digitalidentity.model.entity.TaskLink;
@@ -26,10 +27,13 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import static dk.digitalidentity.Constants.ASSOCIATED_DOCUMENT_PROPERTY;
 import static dk.digitalidentity.service.FilterService.buildPageable;
@@ -123,16 +127,50 @@ public class DocumentService implements TagableService<Document> {
 
 	// The year wheel reads the revision check, and the copy on the document has not always been kept in step with it.
 	public boolean isInYearWheel(final Document document) {
-		final Task check = findRelatedCheckTask(document, relationService);
-		return check != null ? Boolean.TRUE.equals(check.getIncludeInReport()) : document.isIncludeInYearWheel();
+		return yearWheelFlags(List.of(document)).get(document.getId());
 	}
 
+	/** Read together for a whole page, so a list does not look up each document's revision check on its own. */
+	public Map<Long, Boolean> yearWheelFlags(final Collection<Document> documents) {
+		final Set<Long> documentIds = documents.stream().map(Document::getId).collect(Collectors.toSet());
+		final Map<Long, Set<Long>> documentsByTask = new HashMap<>();
+		if (!documentIds.isEmpty()) {
+			for (final Relation relation : relationService.findRelatedToWithType(documentIds, RelationType.TASK)) {
+				final boolean documentIsA = relation.getRelationBType() == RelationType.TASK && documentIds.contains(relation.getRelationAId());
+				documentsByTask.computeIfAbsent(documentIsA ? relation.getRelationBId() : relation.getRelationAId(), task -> new HashSet<>())
+						.add(documentIsA ? relation.getRelationAId() : relation.getRelationBId());
+			}
+		}
+		final Map<Long, Boolean> flags = new HashMap<>();
+		documents.forEach(document -> flags.put(document.getId(), document.isIncludeInYearWheel()));
+		final Set<Long> decidedByOwnCheck = new HashSet<>();
+		for (final TaskDao.LinkedTask check : taskService.findLinkedTasks(documentsByTask.keySet(), ASSOCIATED_DOCUMENT_PROPERTY)) {
+			for (final Long documentId : documentsByTask.get(check.getId())) {
+				final boolean own = String.valueOf(documentId).equals(check.getLinkedId());
+				if (own || !decidedByOwnCheck.contains(documentId)) {
+					// A check whose flag is unset is left out of the year wheel, so it counts as no.
+					flags.put(documentId, Boolean.TRUE.equals(check.getIncludeInReport()));
+				}
+				if (own) {
+					decidedByOwnCheck.add(documentId);
+				}
+			}
+		}
+		return flags;
+	}
+
+	// A check made for another document may also be related to this one, so the document's own comes first.
 	public Task findRelatedCheckTask(Document document, RelationService relationService) {
-		final List<Relatable> relatedTasks = relationService.findAllRelatedTo(document);
-		return relatedTasks.stream()
+		final List<Task> checks = relationService.findAllRelatedTo(document).stream()
 			.filter(r -> r.getRelationType() == RelationType.TASK && r.getProperties().stream()
-				.anyMatch(p -> ASSOCIATED_DOCUMENT_PROPERTY.equals(p.getKey()))
-			).findFirst().map(Task.class::cast).orElse(null);
+				.anyMatch(p -> ASSOCIATED_DOCUMENT_PROPERTY.equals(p.getKey())))
+			.map(Task.class::cast)
+			.toList();
+		return checks.stream()
+			.filter(check -> check.getProperties().stream()
+				.anyMatch(p -> ASSOCIATED_DOCUMENT_PROPERTY.equals(p.getKey()) && String.valueOf(document.getId()).equals(p.getValue())))
+			.findFirst()
+			.orElse(checks.isEmpty() ? null : checks.getFirst());
 	}
 
 	@Transactional

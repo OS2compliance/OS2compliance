@@ -16,6 +16,15 @@ import java.util.List;
 import java.util.Set;
 
 public interface TaskDao extends TagableRepository<Task> {
+	interface LinkedTask {
+		Long getId();
+		Boolean getIncludeInReport();
+		String getLinkedId();
+	}
+
+	@Query("SELECT t.id AS id, t.includeInReport AS includeInReport, p.value AS linkedId FROM Task t JOIN t.properties p WHERE t.id IN :ids AND p.key = :propertyKey")
+	List<LinkedTask> findLinkedTasks(@Param("ids") Collection<Long> ids, @Param("propertyKey") String propertyKey);
+
 	// No reminders before the task has started; today is passed in, as CURRENT_DATE follows the database's time zone
 	String STARTED = " AND (t.startDate IS NULL OR t.startDate <= :today)";
 

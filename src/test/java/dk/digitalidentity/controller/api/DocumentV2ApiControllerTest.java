@@ -13,6 +13,7 @@ import dk.digitalidentity.model.entity.enums.DocumentRevisionInterval;
 import dk.digitalidentity.model.entity.enums.DocumentStatus;
 import dk.digitalidentity.service.ApiClientService;
 import dk.digitalidentity.service.DocumentService;
+import dk.digitalidentity.service.RelationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -43,6 +44,7 @@ public class DocumentV2ApiControllerTest extends BaseIntegrationTest {
 	@MockitoBean private ApiClientService apiClientService;
 	@Autowired private DocumentDao documentDao;
 	@Autowired private DocumentService documentService;
+	@Autowired private RelationService relationService;
 	@Autowired private UserDao userDao;
 	@Autowired private ChoiceValueDao choiceValueDao;
 	@Autowired private ObjectMapper objectMapper;
@@ -55,17 +57,7 @@ public class DocumentV2ApiControllerTest extends BaseIntegrationTest {
 	// The year wheel reads the revision check, and older documents carry a copy that says otherwise.
 	@Test
 	public void yearWheelFlag_followsTheRevisionCheckThroughReadAndUpdate() throws Exception {
-		final User responsible = userDao.save(User.builder().active(true).uuid(UUID.randomUUID().toString())
-				.userId("ansvarlig").name("Anna Ansvarlig").build());
-		Document document = new Document();
-		document.setName("Politik");
-		document.setDocumentType(choiceValueDao.findByIdentifier("document-type-other-123456").orElseThrow());
-		document.setStatus(DocumentStatus.READY);
-		document.setRevisionInterval(DocumentRevisionInterval.YEARLY);
-		document.setNextRevision(LocalDate.now().plusMonths(6));
-		document.setResponsibleUser(responsible);
-		document = documentDao.save(document);
-		documentService.createAssociatedCheck(document, true);
+		final Document document = documentWithCheck("Politik", true);
 		document.setIncludeInYearWheel(false);
 
 		final String read = mockMvc.perform(get(URL + "/" + document.getId()).header("ApiKey", "dummy"))
@@ -86,6 +78,39 @@ public class DocumentV2ApiControllerTest extends BaseIntegrationTest {
 		update(document, withoutFlag.put("includeInYearWheel", false));
 		mockMvc.perform(get(URL + "/" + document.getId()).header("ApiKey", "dummy"))
 				.andExpect(jsonPath("$.includeInYearWheel").value(false));
+	}
+
+	// A check made for one document can also be related to another, which then has two.
+	@Test
+	public void yearWheelFlag_comesFromTheDocumentsOwnCheck() throws Exception {
+		final Document policy = documentWithCheck("Politik", true);
+		final Document guideline = documentWithCheck("Retningslinje", false);
+		relationService.addRelation(documentService.findRelatedCheckTask(policy, relationService), guideline);
+
+		mockMvc.perform(get(URL).param("pageSize", "500").header("ApiKey", "dummy"))
+				.andExpect(jsonPath("$.content[?(@.id == " + policy.getId() + ")].includeInYearWheel").value(true))
+				.andExpect(jsonPath("$.content[?(@.id == " + guideline.getId() + ")].includeInYearWheel").value(false));
+
+		final ObjectNode read = (ObjectNode) objectMapper.readTree(mockMvc.perform(get(URL + "/" + guideline.getId()).header("ApiKey", "dummy"))
+				.andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8));
+		update(guideline, read.put("includeInYearWheel", true));
+		mockMvc.perform(get(URL + "/" + guideline.getId()).header("ApiKey", "dummy"))
+				.andExpect(jsonPath("$.includeInYearWheel").value(true));
+	}
+
+	private Document documentWithCheck(final String name, final boolean inYearWheel) {
+		final User responsible = userDao.save(User.builder().active(true).uuid(UUID.randomUUID().toString())
+				.userId("ansvarlig-" + name).name("Anna Ansvarlig").build());
+		final Document document = new Document();
+		document.setName(name);
+		document.setDocumentType(choiceValueDao.findByIdentifier("document-type-other-123456").orElseThrow());
+		document.setStatus(DocumentStatus.READY);
+		document.setRevisionInterval(DocumentRevisionInterval.YEARLY);
+		document.setNextRevision(LocalDate.now().plusMonths(6));
+		document.setResponsibleUser(responsible);
+		final Document saved = documentDao.save(document);
+		documentService.createAssociatedCheck(saved, inYearWheel);
+		return saved;
 	}
 
 	private void update(final Document document, final ObjectNode body) throws Exception {

@@ -39,6 +39,9 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.List;
+import java.util.Map;
+
 import static dk.digitalidentity.util.NullSafe.nullSafe;
 
 @RestController
@@ -61,7 +64,7 @@ public class DocumentV2ApiController {
 	public DocumentEOV2 read(@PathVariable final Long id) {
 		final Document document = documentService.get(id)
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Document not found"));
-		return toEO(document);
+		return toEO(document, documentService.yearWheelFlags(List.of(document)));
 	}
 
 	@Operation(summary = "List all documents")
@@ -73,8 +76,9 @@ public class DocumentV2ApiController {
 	public PageEO<DocumentEOV2> list(@Parameter(description = "Page size to fetch, max is 500") @RequestParam(value = "pageSize", defaultValue = "100") @Max(500) final int pageSize,
 			@Parameter(description = "The page to fetch, first page is 0") @RequestParam(value = "page", defaultValue = "0") @PositiveOrZero final int page) {
 		final var result = documentService.getPaged(pageSize, page);
+		final Map<Long, Boolean> inYearWheel = documentService.yearWheelFlags(result.getContent());
 		return PageEO.<DocumentEOV2>builder()
-				.content(result.getContent().stream().map(this::toEO).toList())
+				.content(result.getContent().stream().map(document -> toEO(document, inYearWheel)).toList())
 				.count(result.getNumberOfElements())
 				.totalCount(result.getTotalElements())
 				.totalPages(result.getTotalPages())
@@ -162,9 +166,9 @@ public class DocumentV2ApiController {
 		documentService.delete(document);
 	}
 
-	private DocumentEOV2 toEO(final Document document) {
+	private DocumentEOV2 toEO(final Document document, final Map<Long, Boolean> inYearWheel) {
 		final DocumentEOV2 documentEO = documentV2Mapper.toEO(document);
-		documentEO.setIncludeInYearWheel(documentService.isInYearWheel(document));
+		documentEO.setIncludeInYearWheel(inYearWheel.get(document.getId()));
 		return documentEO;
 	}
 }
