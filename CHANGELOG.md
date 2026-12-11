@@ -15,6 +15,8 @@ and this project adheres to adher to [Semantic Versioning](http://semver.org/).
 - (https://os2web.atlassian.net/browse/COMPLY-414) (Fortegnelse) En behandlingsaktivitet kan nu kopieres fra Handlinger i oversigten. Kopien får alle felter og databehandlingen med og knyttes til de samme aktiver, leverandører og dokumenter. Konsekvensvurderingen starter tom, og risikovurderinger, konsekvensanalyser og opgaver kopieres ikke
 - (https://os2web.atlassian.net/browse/COMPLY-429) (Aktiver) Tilsynsoverblikket har tre nye kolonner, "Databehandleraftale", "DBA-dato" og "DBA-link", som kan til- og fravælges og er fravalgt som standard. Der kan sorteres og filtreres på dem, og de kommer med i Excel-udtrækket. Er databehandleraftalen sat til "Nej" eller "Ikke relevant", vises det i kolonnen "Tilsynsform"
 - (https://os2web.atlassian.net/browse/COMPLY-481) (Risikovurderinger) Ledelsesrapporten (Word og PDF) for en risikovurdering af et aktiv viser nu aktivets beskrivelse og, når aktivet har en leverandør, leverandørens beskrivelse under Systeminformation. Leverandørbeskrivelsen vises uden formatering, men med afsnit og punkter som linjeskift
+- (https://os2web.atlassian.net/browse/COMPLY-440) (Tilsyn) Tilsynsmodel-valglisten har fået værdien "NIS 2-tilsyn". Filteret "Tilsynsform" i tilsynsoverblikket rammer nu også "Yderligere tilsynsmodeller", og den nye kolonne "Seneste tilsyns form" kan til- og fravælges og filtreres på. Tilsynsopgaver fra DBS får et tag pr. kategori, "GDPR-tilsyn" eller "NIS 2-tilsyn", så de kan søges frem
+- (Ad-hoc) (API) En API-nøgle kan nu gøres skrivebeskyttet med kolonnen `read_only` i `api_clients`. En skrivebeskyttet nøgle får 403 på alt andet end GET, HEAD og OPTIONS. Eksisterende nøgler kan fortsat skrive
 
 ### Changed
 - (Ad-hoc) (Drift) Containeren kører nu som bruger 1000 med read-only filsystem og uden capabilities. Selvhostede installationer skal sikre, at monterede filer kan læses af uid 1000, og at /tmp er skrivbar
@@ -40,6 +42,7 @@ and this project adheres to adher to [Semantic Versioning](http://semver.org/).
 - (Ad-hoc) (Aktiver) Synkroniseringen af sletninger fra OS2kitos fejlede, så aktiver hvis IT-system eller anvendelse var slettet i Kitos, forblev aktive. Sletninger findes nu ved at sammenligne med kommunens anvendelser i Kitos, og kun når synkronisering af IT-systemer er slået til
 - (Ad-hoc) CI: En integrationstest kunne efterlade sin databaseforbindelse med en anden kollation, så en senere test fejlede afhængigt af rækkefølgen. Kollationen sættes nu tilbage
 - (Ad-hoc) (Fortegnelse, Risikovurderinger) Fortegnelsen og listen over risikovurderinger var flere sekunder om at loade ved mange risikovurderinger. De loader nu lige så hurtigt som aktivlisten
+- (Ad-hoc) (API) En afvist API-nøgle blev skrevet i klartekst i driftsloggen. Loggen angiver nu kun, om nøglen manglede eller var ukendt, samt sti og afsenderadresse
 
 
 ## [2.9.2] - 2026-11-25

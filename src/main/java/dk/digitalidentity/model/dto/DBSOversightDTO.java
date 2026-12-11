@@ -37,16 +37,18 @@ public class DBSOversightDTO {
 	private LocalDate lastInspection;
 	@ExcelColumn(headerName = "Resultat", order = 7)
 	private String lastInspectionStatus;
-	@ExcelColumn(headerName = "Ubehandlet tilsyn", order = 8)
+	@ExcelColumn(headerName = "Seneste tilsyns form", order = 8)
+	private String lastInspectionSupervisionModel;
+	@ExcelColumn(headerName = "Ubehandlet tilsyn", order = 9)
 	@JsonFormat(pattern = "dd/MM-yyyy")
 	private LocalDate outstandingSince;
 	@ExcludeFromExport
     private Long outstandingId;
-	@ExcelColumn(headerName = "Databehandleraftale", order = 9)
+	@ExcelColumn(headerName = "Databehandleraftale", order = 10)
 	private String dataProcessingAgreementStatus;
-	@ExcelColumn(headerName = "DBA-dato", order = 10)
+	@ExcelColumn(headerName = "DBA-dato", order = 11)
 	@JsonFormat(pattern = "dd/MM-yyyy")
 	private LocalDate dataProcessingAgreementDate;
-	@ExcelColumn(headerName = "DBA-link", order = 11)
+	@ExcelColumn(headerName = "DBA-link", order = 12)
 	private String dataProcessingAgreementLink;
 }

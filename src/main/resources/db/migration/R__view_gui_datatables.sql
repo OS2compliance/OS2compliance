@@ -304,14 +304,9 @@ SELECT a.id,
             WHEN a.asset_status = 'READY' THEN 3
            END
            )                                                                as asset_status_order,
-       a.asset_category,
+       cv_category.caption                                                  as asset_category,
        a.active                                                             AS active,
-       (CASE
-            WHEN a.asset_category = 'GREEN' THEN 1
-            WHEN a.asset_category = 'YELLOW' THEN 2
-            WHEN a.asset_category = 'RED' THEN 3
-           END
-           )                                                                as asset_category_order,
+       cv_category.id                                                       as asset_category_order,
        ta.assessment,
        (CASE
             WHEN ta.assessment = 'GREEN' THEN 1
@@ -528,6 +523,7 @@ FROM assets a
          LEFT JOIN assets_responsible_users_mapping ru ON ru.asset_id = a.id
          LEFT JOIN users u ON ru.user_uuid = u.uuid
          LEFT JOIN choice_values cv ON a.asset_type = cv.id
+         LEFT JOIN choice_values cv_category ON a.asset_category = cv_category.id
          LEFT JOIN assets_users_mapping aum ON aum.asset_id = a.id
          LEFT JOIN users mu ON aum.user_uuid = mu.uuid
          LEFT JOIN assets_oversight ao ON ao.asset_id = a.id
@@ -815,6 +811,18 @@ SELECT a.id,
             WHEN a.data_processing_agreement_status = 'NOT_RELEVANT' THEN 'Ikke relevant'
             ELSE cv_supervisory.caption
            END)                                                                              as supervisory_model,
+       -- Filteret på "Tilsynsform" skal også ramme de yderligere tilsynsmodeller
+       CONCAT_WS(', ',
+                 (CASE
+                      WHEN a.data_processing_agreement_status = 'NO' THEN 'Ingen databehandleraftale'
+                      WHEN a.data_processing_agreement_status = 'NOT_RELEVANT' THEN 'Ikke relevant'
+                      ELSE cv_supervisory.caption
+                     END),
+                 (SELECT GROUP_CONCAT(cv_add.caption ORDER BY cv_add.caption SEPARATOR ', ')
+                  FROM assets_additional_supervisory_models aasm
+                           JOIN choice_values cv_add ON cv_add.id = aasm.choice_value_id
+                  WHERE aasm.asset_id = a.id))                                               as supervisory_models,
+       cv_last_inspection.caption                                                            as last_inspection_supervision_model,
        a.data_processing_agreement_status,
        (CASE
             WHEN a.data_processing_agreement_status = 'YES' THEN 1
@@ -837,12 +845,14 @@ SELECT a.id,
        concat(COALESCE(a.localized_enums, ''), ' ', COALESCE(latest_ao.localized_enums, '')) as localized_enums
 FROM assets a
          LEFT JOIN suppliers s on s.id = a.supplier_id
-         LEFT JOIN (SELECT ao.*
-                    FROM assets_oversight ao
-                             INNER JOIN (SELECT asset_id, MAX(creation_date) as max_date
-                                         FROM assets_oversight
-                                         GROUP BY asset_id) ao_max ON ao.asset_id = ao_max.asset_id AND ao.creation_date = ao_max.max_date) latest_ao ON latest_ao.asset_id = a.id
+         -- creation_date er en dato: flere tilsyn samme dag afgøres på id, så det seneste vinder
+         LEFT JOIN assets_oversight latest_ao ON latest_ao.id = (SELECT ao.id
+                                                                FROM assets_oversight ao
+                                                                WHERE ao.asset_id = a.id
+                                                                ORDER BY ao.creation_date DESC, ao.id DESC
+                                                                LIMIT 1)
          LEFT JOIN choice_values cv_supervisory ON cv_supervisory.id = a.supervisory_model
+         LEFT JOIN choice_values cv_last_inspection ON cv_last_inspection.id = latest_ao.supervision_model
          LEFT JOIN relations r on ((r.relation_a_id = a.id OR r.relation_b_id = a.id) AND (r.relation_a_type = 'DBSASSET' OR r.relation_b_type = 'DBSASSET'))
          LEFT JOIN dbs_asset da on r.relation_a_id = da.id OR r.relation_b_id = da.id
          LEFT JOIN relations r1 on ((r1.relation_a_id = da.id OR r1.relation_b_id = da.id) AND (r1.relation_a_type = 'TASK' OR r1.relation_b_type = 'TASK'))

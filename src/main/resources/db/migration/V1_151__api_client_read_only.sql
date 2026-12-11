@@ -1,0 +1,1 @@
+ALTER TABLE api_clients ADD COLUMN read_only BIT NOT NULL DEFAULT b'0';

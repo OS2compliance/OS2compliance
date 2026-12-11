@@ -135,6 +135,14 @@ function DBSOversightService() {
                     }
                 },
                 {
+                    id: 'lastInspectionSupervisionModel',
+                    name: "Seneste tilsyns form",
+                    searchable: {
+                        searchKey: 'lastInspectionSupervisionModel',
+                        fieldId: 'lastInspectionSupervisionModelSelector'
+                    }
+                },
+                {
                     id: 'dataProcessingAgreementStatus',
                     name: "Databehandleraftale",
                     searchable: {
@@ -181,7 +189,7 @@ function DBSOversightService() {
                     'X-CSRF-TOKEN': token
                 },
                 then: data => data.content.map(asset =>
-                    [ asset.id, asset.supplierId, asset.outstandingId, asset.name, asset.supplier, asset.supervisoryModel, asset.dbsAssets, asset.oversightResponsible, asset.lastInspection, asset.lastInspectionStatus, asset.dataProcessingAgreementStatus, asset.dataProcessingAgreementDate, asset.dataProcessingAgreementLink, asset.outstandingSince ],
+                    [ asset.id, asset.supplierId, asset.outstandingId, asset.name, asset.supplier, asset.supervisoryModel, asset.dbsAssets, asset.oversightResponsible, asset.lastInspection, asset.lastInspectionStatus, asset.lastInspectionSupervisionModel, asset.dataProcessingAgreementStatus, asset.dataProcessingAgreementDate, asset.dataProcessingAgreementLink, asset.outstandingSince ],
                 ),
                 total: data => data.totalCount
             },

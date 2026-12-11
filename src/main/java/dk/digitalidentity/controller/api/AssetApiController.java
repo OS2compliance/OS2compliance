@@ -16,9 +16,7 @@ import dk.digitalidentity.model.entity.Property;
 import dk.digitalidentity.model.entity.Supplier;
 import dk.digitalidentity.model.entity.User;
 import dk.digitalidentity.model.entity.enums.ArchiveDuty;
-import dk.digitalidentity.model.entity.enums.AssetCategory;
 import dk.digitalidentity.model.entity.enums.AssetStatus;
-
 import dk.digitalidentity.model.entity.enums.Criticality;
 import dk.digitalidentity.model.entity.enums.DataProcessingAgreementStatus;
 import dk.digitalidentity.model.entity.enums.NextInspection;
@@ -122,6 +120,7 @@ public class AssetApiController {
 		if (assetCreateEO.getAssetType() != null) {
 			assetService.setAssetType(assetCreateEO.getAssetType(), asset);
 		}
+		assetService.setAssetCategory(assetCreateEO.getAssetCategory(), asset);
 		if (assetCreateEO.getResponsibleUsers() != null) {
 			addManagers(assetCreateEO.getResponsibleUsers(), asset);
 		}
@@ -180,7 +179,7 @@ public class AssetApiController {
         asset.setNextInspectionDate(assetUpdateEO.getNextInspectionDate());
         asset.setAssetStatus(nullSafe(() -> AssetStatus.valueOf(assetUpdateEO.getAssetStatus().name())));
         asset.setCriticality(nullSafe(() -> Criticality.valueOf(assetUpdateEO.getCriticality().name())));
-        asset.setAssetCategory(nullSafe(() -> AssetCategory.valueOf(assetUpdateEO.getAssetCategory().name())));
+		assetService.setAssetCategory(assetUpdateEO.getAssetCategory(), asset);
         asset.setSociallyCritical(assetUpdateEO.isSociallyCritical());
         asset.setEmergencyPlanLink(assetUpdateEO.getEmergencyPlanLink());
         asset.setReEstablishmentPlanLink(assetUpdateEO.getReEstablishmentPlanLink());

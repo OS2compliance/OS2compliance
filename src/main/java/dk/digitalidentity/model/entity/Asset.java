@@ -3,7 +3,6 @@ package dk.digitalidentity.model.entity;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import dk.digitalidentity.model.dto.tag.Tagable;
 import dk.digitalidentity.model.entity.enums.ArchiveDuty;
-import dk.digitalidentity.model.entity.enums.AssetCategory;
 import dk.digitalidentity.model.entity.enums.AssetStatus;
 import dk.digitalidentity.model.entity.enums.ColorStatus;
 import dk.digitalidentity.model.entity.enums.ContainsAITechnologyEnum;
@@ -124,9 +123,10 @@ public class Asset extends Relatable implements HasMultipleResponsibleUsers, Has
     @Enumerated(EnumType.STRING)
     private AssetStatus assetStatus;
 
-    @Column
-    @Enumerated(EnumType.STRING)
-    private AssetCategory assetCategory;
+	@ManyToOne
+	@JoinColumn(name = "asset_category")
+	@Audited(targetAuditMode = RelationTargetAuditMode.NOT_AUDITED)
+	private ChoiceValue assetCategory;
 
     @Column
     @Enumerated(EnumType.STRING)

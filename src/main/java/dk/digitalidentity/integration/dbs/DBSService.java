@@ -8,6 +8,7 @@ import dk.digitalidentity.model.entity.DBSAsset;
 import dk.digitalidentity.model.entity.DBSOversight;
 import dk.digitalidentity.model.entity.Property;
 import dk.digitalidentity.model.entity.Relation;
+import dk.digitalidentity.model.entity.Tag;
 import dk.digitalidentity.model.entity.Task;
 import dk.digitalidentity.model.entity.TaskLink;
 import dk.digitalidentity.model.entity.TaskLog;
@@ -21,6 +22,7 @@ import dk.digitalidentity.service.NotifyService;
 import dk.digitalidentity.service.RelationService;
 import dk.digitalidentity.service.SettingsService;
 import dk.digitalidentity.service.TaskService;
+import dk.digitalidentity.service.tag.TagService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -42,6 +44,8 @@ import static dk.digitalidentity.Constants.ASSOCIATED_INSPECTION_PROPERTY;
 @Service
 @RequiredArgsConstructor
 public class DBSService {
+	private static final String COMPLIANCE_TYPE_TAG_SUFFIX = "-tilsyn";
+
     private final DBSOversightDao dbsOversightDao;
     private final RelationService relationService;
     private final AssetService assetService;
@@ -49,6 +53,7 @@ public class DBSService {
     private final TaskService taskService;
 	private final SettingsService settingsService;
 	private final NotifyService notifyService;
+	private final TagService tagService;
 	private final OS2complianceConfiguration configuration;
 
 	@Transactional
@@ -112,13 +117,7 @@ public class DBSService {
 						final String taskEmail = resolved.email();
 
 						// Alle DBS-tilsynsopgaver på dbs-aktivet: åbne genbruges, udførte indgår i dækning
-						List<Task> dbsTasks = relationService.findRelatedToWithType(dbsAsset, RelationType.TASK).stream()
-								.map(r -> taskService.findById(r.getRelationAType() == RelationType.TASK ? r.getRelationAId() : r.getRelationBId()))
-								.filter(Optional::isPresent)
-								.map(Optional::get)
-								.filter(t -> t.getTaskType() == TaskType.TASK
-										&& t.getName().contains(Constants.DBS_TASK_NAME_MARKER))
-								.toList();
+						List<Task> dbsTasks = findDbsTasks(dbsAsset);
 
 						// An asset can carry more than one unfinished DBS task (historic duplicates from back
 						// when overdue tasks were skipped), so do not let the relation order decide. Same rule
@@ -132,6 +131,7 @@ public class DBSService {
 							Task task = openTask.get();
 							// Task already exists — add oversight to description
 							appendOversightIfAbsent(task, dbsOversight);
+							addComplianceTypeTags(task, dbsOversight);
 
 							// Unfinished tasks now include overdue ones. Reset the deadline when it has
 							// passed, so the new oversight is actionable instead of being appended to a
@@ -184,6 +184,7 @@ public class DBSService {
 									.entity(task)
 									.build();
 							task.getProperties().add(property);
+							addComplianceTypeTags(task, dbsOversight);
 							log.debug("Created task: {} responsible: {}", task.getName(),
 									!taskResponsibles.isEmpty()
 											? taskResponsibles.stream().map(User::getName).collect(Collectors.joining(", "))
@@ -217,6 +218,21 @@ public class DBSService {
 				dbsOversight.setTaskCreated(true);
 				dbsOversightDao.save(dbsOversight);
 			}
+		}
+	}
+
+	// Et kendt tilsyn kan få kategori efter opgaven er oprettet; kun opgaver der lister tilsynet tagges
+	@Transactional
+	public void tagOpenTasksListing(final DBSOversight oversight) {
+		if (oversight.getComplianceTypes().isEmpty()) {
+			return;
+		}
+		// Hele leverandøren: før systemkoblingen blev audits fordelt på alle dens systemer
+		for (DBSAsset dbsAsset : List.copyOf(oversight.getSupplier().getAssets())) {
+			findDbsTasks(dbsAsset).stream()
+					.filter(t -> !taskService.isTaskDone(t))
+					.filter(t -> isListed(t.getDescription(), oversight.getName()))
+					.forEach(t -> addComplianceTypeTags(t, oversight));
 		}
 	}
 
@@ -374,19 +390,47 @@ public class DBSService {
 	 */
 	private void appendOversightIfAbsent(final Task task, final DBSOversight oversight) {
 		final String description = task.getDescription() != null ? task.getDescription() : "";
-		final String name = oversight.getName().trim();
+		if (isListed(description, oversight.getName())) {
+			return;
+		}
+		task.setDescription(description + "\n - " + oversight.getName());
+	}
+
+	private static boolean isListed(final String description, final String oversightName) {
+		if (description == null) {
+			return false;
+		}
+		final String name = oversightName.trim();
 		// The first oversight on a freshly created task is written without the " - " prefix
 		// (baseDBSTaskDescription + name), later ones with it - strip the prefix so both forms
 		// count as listed. Compare whole lines: contains() would consider "Tilsyn 2026" already
 		// listed when the description holds "Tilsyn 2026 opdateret".
-		final boolean alreadyListed = description.lines()
+		return description.lines()
 				.map(String::trim)
 				.map(l -> l.startsWith("- ") ? l.substring(2).trim() : l)
 				.anyMatch(name::equals);
-		if (alreadyListed) {
-			return;
+	}
+
+	private List<Task> findDbsTasks(final DBSAsset dbsAsset) {
+		return relationService.findRelatedToWithType(dbsAsset, RelationType.TASK).stream()
+				.map(r -> taskService.findById(r.getRelationAType() == RelationType.TASK ? r.getRelationAId() : r.getRelationBId()))
+				.filter(Optional::isPresent)
+				.map(Optional::get)
+				.filter(t -> t.getTaskType() == TaskType.TASK
+						&& t.getName().contains(Constants.DBS_TASK_NAME_MARKER))
+				.toList();
+	}
+
+	// En genbrugt opgave kan dække audits i flere kategorier og får da et tag for hver
+	private void addComplianceTypeTags(final Task task, final DBSOversight oversight) {
+		for (String complianceType : oversight.getComplianceTypes()) {
+			final String value = complianceType + COMPLIANCE_TYPE_TAG_SUFFIX;
+			final Tag tag = tagService.findByValue(value)
+					.orElseGet(() -> tagService.create(Tag.builder().value(value).build()));
+			if (task.getTags().stream().noneMatch(t -> t.getId() == tag.getId())) {
+				task.getTags().add(tag);
+			}
 		}
-		task.setDescription(description + "\n - " + oversight.getName());
 	}
 
 	private void addAuditLinkIfAbsent(Task task, DBSOversight oversight) {
