@@ -121,6 +121,12 @@ public class DocumentService implements TagableService<Document> {
 		}
 	}
 
+	// The year wheel reads the revision check, and the copy on the document has not always been kept in step with it.
+	public boolean isInYearWheel(final Document document) {
+		final Task check = findRelatedCheckTask(document, relationService);
+		return check != null ? Boolean.TRUE.equals(check.getIncludeInReport()) : document.isIncludeInYearWheel();
+	}
+
 	public Task findRelatedCheckTask(Document document, RelationService relationService) {
 		final List<Relatable> relatedTasks = relationService.findAllRelatedTo(document);
 		return relatedTasks.stream()

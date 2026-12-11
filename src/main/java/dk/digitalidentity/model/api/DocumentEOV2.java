@@ -25,6 +25,8 @@ public class DocumentEOV2 {
 		NONE, HALF_YEARLY, YEARLY, EVERY_SECOND_YEAR, EVERY_THIRD_YEAR, EVERY_FOURTH_YEAR
 	}
 
+	@Schema(description = "Internal ID in OS2compliance", accessMode = Schema.AccessMode.READ_ONLY, example = ID_EXAMPLE)
+	private Long id;
 	@NotNull
 	@Schema(description = "Resource version, must always match current version when updating", example = VERSION_EXAMPLE, requiredMode = Schema.RequiredMode.REQUIRED)
 	private Integer version;
@@ -47,4 +49,6 @@ public class DocumentEOV2 {
 	private DocumentRevisionInterval revisionInterval;
 	@Schema(description = "Next revision")
 	private LocalDate nextRevision;
+	@Schema(description = "Include in yearwheel")
+	private boolean includeInYearWheel;
 }
