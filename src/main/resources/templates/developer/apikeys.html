@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="da" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head}"></head>
+<body>
+<script type="module" th:src="@{/js/developer/apikeys.js}" defer></script>
+<div id="root" class="root mn--max hd--expanded">
+    <section id="content" class="content">
+        <div class="content__header content__boxed overlapping">
+            <div class="content__wrap">
+                <div class="d-md-flex">
+                    <div class="me-auto">
+                        <nav aria-label="breadcrumb">
+                            <ol class="breadcrumb mb-0">
+                                <li class="breadcrumb-item"><a th:href="@{/dashboard}">Hjem</a></li>
+                                <li class="breadcrumb-item active" aria-current="page">API-nøgler</li>
+                            </ol>
+                        </nav>
+                        <h1 class="page-title mb-0 mt-2">API-nøgler</h1>
+                        <p class="lead">
+                            Nøgler til OS2compliance' API. Nøglen sendes i headeren <code>ApiKey</code>,
+                            og endpoints er beskrevet i <a th:href="@{/swagger-ui.html}" target="_blank" rel="noopener">API-dokumentationen</a>.
+                        </p>
+                    </div>
+                    <div class="align-self-center">
+                        <button type="button" class="btn btn-info btn-lg hstack gap-2" data-bs-toggle="modal" data-bs-target="#createApiKeyModal">
+                            <i class="ti-plus"></i> <span class="vr"></span> <span>Ny API-nøgle</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="content__boxed">
+            <div class="content__wrap">
+                <div th:if="${newApiKey}" class="alert alert-success mb-3" role="alert">
+                    <p class="mb-2">
+                        API-nøglen til <strong th:text="${newApiKeyName}"></strong> er oprettet.
+                        Kopiér den nu. Den kan ikke vises igen.
+                    </p>
+                    <div class="input-group">
+                        <input id="newApiKey" type="text" class="form-control font-monospace" th:value="${newApiKey}" readonly>
+                        <button id="copyApiKeyButton" type="button" class="btn btn-primary">Kopiér</button>
+                    </div>
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <p th:if="${#lists.isEmpty(apiClients)}" class="text-muted mb-0">Der er ingen API-nøgler.</p>
+                        <table th:unless="${#lists.isEmpty(apiClients)}" class="table table-striped align-middle mb-0">
+                            <thead>
+                            <tr>
+                                <th>Navn</th>
+                                <th>Nøgle</th>
+                                <th>Skrivebeskyttet</th>
+                                <th>Må handle på vegne af bruger</th>
+                                <th class="text-end"></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="client : ${apiClients}">
+                                <td th:text="${client.name}"></td>
+                                <td class="font-monospace" th:text="${client.keyEnding != null ? '…' + client.keyEnding : '…'}"></td>
+                                <td th:text="${client.readOnly ? 'Ja' : 'Nej'}"></td>
+                                <td th:text="${client.onBehalfOf ? 'Ja' : 'Nej'}"></td>
+                                <td class="text-end text-nowrap">
+                                    <button type="button" class="btn btn-icon btn-sm editApiKeyButton" title="Rediger"
+                                            th:data-action="@{/developer/apikeys/{id}(id=${client.id})}"
+                                            th:data-name="${client.name}"
+                                            th:data-read-only="${client.readOnly}"
+                                            th:data-on-behalf-of="${client.onBehalfOf}">
+                                        <i class="pli-pencil fs-5"></i>
+                                    </button>
+                                    <form class="d-inline deleteApiKeyForm" method="post"
+                                          th:action="@{/developer/apikeys/{id}/delete(id=${client.id})}"
+                                          th:data-name="${client.name}">
+                                        <button type="submit" class="btn btn-icon btn-sm" title="Slet">
+                                            <i class="pli-trash fs-5"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <header th:replace="~{fragments/header :: header}"></header>
+    <nav th:replace="~{fragments/navbar :: main (page='apikeys')}"></nav>
+</div>
+
+<th:block th:each="modal : ${ {'create', 'edit'} }">
+    <div class="modal fade" th:id="${modal} + 'ApiKeyModal'" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <form class="modal-content" method="post" th:action="@{/developer/apikeys}">
+                <div class="modal-header">
+                    <h5 class="modal-title" th:text="${modal == 'create' ? 'Ny API-nøgle' : 'Rediger API-nøgle'}"></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Luk"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label th:for="${modal} + 'Name'" class="form-label">Navn</label>
+                        <input th:id="${modal} + 'Name'" name="name" type="text" class="form-control" maxlength="255" required>
+                        <div class="form-text">Står i parentes efter brugeren i historikken, når nøglen ændrer noget.</div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="form-check form-switch">
+                            <input th:id="${modal} + 'ReadOnly'" name="readOnly" value="true" type="checkbox" role="switch" class="form-check-input">
+                            <label th:for="${modal} + 'ReadOnly'" class="form-check-label">Skrivebeskyttet</label>
+                        </div>
+                        <div class="form-text">Nøglen kan kun læse. Alt andet end GET afvises.</div>
+                    </div>
+                    <div>
+                        <div class="form-check form-switch">
+                            <input th:id="${modal} + 'OnBehalfOf'" name="onBehalfOf" value="true" type="checkbox" role="switch" class="form-check-input">
+                            <label th:for="${modal} + 'OnBehalfOf'" class="form-check-label">Må handle på vegne af bruger</label>
+                        </div>
+                        <div class="form-text">Integrationen kan angive et brugernavn i headeren <code>On-Behalf-Of</code>, så ændringer står i brugerens navn.</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuller</button>
+                    <button type="submit" class="btn btn-primary" th:text="${modal == 'create' ? 'Opret' : 'Gem'}"></button>
+                </div>
+            </form>
+        </div>
+    </div>
+</th:block>
+
+<div th:replace="~{fragments/footer :: footer}"></div>
+</body>
+</html>
