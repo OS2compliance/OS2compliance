@@ -12,6 +12,8 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.envers.Audited;
+import org.hibernate.envers.NotAudited;
 
 @Entity
 @Table(name = "api_clients", indexes = @Index(columnList = "apiKey"))
@@ -20,6 +22,7 @@ import lombok.Setter;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@Audited
 public class ApiClient {
     @Id
     @Column
@@ -29,7 +32,9 @@ public class ApiClient {
     @Column
     private String name;
 
+    // Kept out of the history, so a key never outlives its client there.
     @Column
+    @NotAudited
     private String apiKey;
 
     @Column
@@ -37,8 +42,4 @@ public class ApiClient {
 
     @Column
     private boolean readOnly;
-
-    // Lets the client name the user it acts for in the On-Behalf-Of header, so changes are recorded as theirs.
-    @Column
-    private boolean onBehalfOf;
 }

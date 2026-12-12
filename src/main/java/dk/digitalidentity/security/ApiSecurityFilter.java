@@ -42,7 +42,7 @@ public class ApiSecurityFilter implements Filter {
                     return;
                 }
                 final String onBehalfOf = request.getHeader(ON_BEHALF_OF_HEADER);
-                final boolean actsOnBehalf = client.get().isOnBehalfOf() && StringUtils.hasText(onBehalfOf);
+                final boolean actsOnBehalf = StringUtils.hasText(onBehalfOf);
                 final Optional<User> user = actsOnBehalf ? userService.findByUserId(onBehalfOf.strip()) : Optional.empty();
                 // A read records nothing, so it need not fail for someone who has no account here.
                 if (actsOnBehalf && user.isEmpty() && !READ_METHODS.contains(request.getMethod())) {

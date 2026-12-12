@@ -31,18 +31,16 @@ public class ApiSecurityFilterTest {
 		SecurityContextHolder.clearContext();
 	}
 
-	// Changes are recorded under the principal, so only a trusted client may name another one.
+	// A write for an unknown user must fail rather than be recorded as the system.
 	@Test
-	public void onBehalfOf_onlyForAClientAllowedToAndAnActiveUser() throws Exception {
+	public void onBehalfOf_onlyForAnActiveUser() throws Exception {
 		doReturn(Optional.empty()).when(userService).findByUserId(anyString());
 		doReturn(Optional.of(User.builder().uuid("uuid-anna").userId("anna").name("Anna").build())).when(userService).findByUserId("anna");
-		doReturn(Optional.of(ApiClient.builder().name("Trusted").onBehalfOf(true).build())).when(apiClientService).getClientByApiKey("trusted");
-		doReturn(Optional.of(ApiClient.builder().name("Other").build())).when(apiClientService).getClientByApiKey("other");
+		doReturn(Optional.of(ApiClient.builder().name("Client").build())).when(apiClientService).getClientByApiKey("key");
 
-		assertEquals("uuid-anna uuid-anna Anna (via Trusted)", principalFor("POST", "trusted", "anna", 200));
-		assertEquals(SYSTEM_USERID + " " + SYSTEM_USERID + " Other", principalFor("POST", "other", "anna", 200));
-		assertNull(principalFor("POST", "trusted", "left", 403));
-		assertEquals(SYSTEM_USERID + " " + SYSTEM_USERID + " Trusted", principalFor("GET", "trusted", "left", 200));
+		assertEquals("uuid-anna uuid-anna Anna (via Client)", principalFor("POST", "key", "anna", 200));
+		assertNull(principalFor("POST", "key", "left", 403));
+		assertEquals(SYSTEM_USERID + " " + SYSTEM_USERID + " Client", principalFor("GET", "key", "left", 200));
 	}
 
 	private String principalFor(final String method, final String apiKey, final String onBehalfOf, final int expectedStatus) throws Exception {

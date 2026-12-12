@@ -2,6 +2,7 @@ package dk.digitalidentity.service;
 
 import dk.digitalidentity.model.entity.AiAssessment;
 import dk.digitalidentity.model.entity.AiAssessmentAnswer;
+import dk.digitalidentity.model.entity.ApiClient;
 import dk.digitalidentity.model.entity.Asset;
 import dk.digitalidentity.model.entity.ChoiceList;
 import dk.digitalidentity.model.entity.DPIA;
@@ -45,7 +46,8 @@ public final class AuditedEntityRegistry {
 			Map.entry(ChoiceList.class.getSimpleName(), ChoiceList.class),
 			Map.entry(EmailTemplate.class.getSimpleName(), EmailTemplate.class),
 			Map.entry(AiAssessment.class.getSimpleName(), AiAssessment.class),
-			Map.entry(AiAssessmentAnswer.class.getSimpleName(), AiAssessmentAnswer.class)
+			Map.entry(AiAssessmentAnswer.class.getSimpleName(), AiAssessmentAnswer.class),
+			Map.entry(ApiClient.class.getSimpleName(), ApiClient.class)
 	);
 
 	private static final Set<String> STRING_KEYED_ENTITIES = Set.of(
@@ -99,6 +101,9 @@ public final class AuditedEntityRegistry {
 		}
 		if (entity instanceof AiAssessmentAnswer aiAssessmentAnswer) {
 			return aiAssessmentAnswer.getAssessment().getAsset().getName();
+		}
+		if (entity instanceof ApiClient apiClient) {
+			return apiClient.getName();
 		}
 		return null;
 	}
