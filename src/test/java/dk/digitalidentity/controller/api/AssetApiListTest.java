@@ -3,14 +3,10 @@ package dk.digitalidentity.controller.api;
 import dk.digitalidentity.BaseIntegrationTest;
 import dk.digitalidentity.Constants;
 import dk.digitalidentity.dao.ChoiceValueDao;
-import dk.digitalidentity.dao.OrganisationUnitDao;
 import dk.digitalidentity.dao.SupplierDao;
 import dk.digitalidentity.dao.UserDao;
 import dk.digitalidentity.model.entity.ApiClient;
 import dk.digitalidentity.model.entity.Asset;
-import dk.digitalidentity.model.entity.AssetProductLink;
-import dk.digitalidentity.model.entity.OrganisationUnit;
-import dk.digitalidentity.model.entity.Property;
 import dk.digitalidentity.model.entity.Supplier;
 import dk.digitalidentity.model.entity.User;
 import dk.digitalidentity.model.entity.enums.AssetStatus;
@@ -29,8 +25,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -50,7 +44,6 @@ public class AssetApiListTest extends BaseIntegrationTest {
 	@Autowired private ChoiceValueDao choiceValueDao;
 	@Autowired private SupplierDao supplierDao;
 	@Autowired private UserDao userDao;
-	@Autowired private OrganisationUnitDao organisationUnitDao;
 	@PersistenceContext private EntityManager em;
 
 	@Test
@@ -89,11 +82,7 @@ public class AssetApiListTest extends BaseIntegrationTest {
 		asset.setCriticality(Criticality.CRITICAL);
 		asset.setSupplier(supplierDao.save(supplier));
 		asset.setOversightResponsibleUser(userDao.save(user));
-		asset.getResponsibleUsers().add(user);
-		asset.getManagers().add(user);
-		asset.setDepartments(new ArrayList<>(List.of(organisationUnitDao.save(OrganisationUnit.builder().uuid("ou-" + i).name("Afdeling " + i).active(true).build()))));
-		asset.getProductLinks().add(new AssetProductLink(null, "https://example.org/" + i, asset));
-		asset.getProperties().add(Property.builder().key("nøgle").value("værdi " + i).entity(asset).build());
+		// The collections stay empty, as an uninitialised one costs a query per asset all the same.
 		assetService.create(asset);
 	}
 }
