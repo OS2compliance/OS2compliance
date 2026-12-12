@@ -166,9 +166,19 @@ public class AssetService implements TagableService<Asset> {
 		return assetDao.findAll(Pageable.ofSize(pageSize).withPage(page));
 	}
 
+	/** Fetches what the API returns for the whole page up front, instead of one lookup per asset while mapping. */
+	@Transactional(readOnly = true)
 	public Page<Asset> getPagedNonDeleted(final int pageSize, final int page) {
-		Pageable pageable = PageRequest.of(page, pageSize);
-		return assetDao.findNonDeletedAssets(pageable);
+		final Page<Asset> assets = assetDao.findNonDeletedAssets(PageRequest.of(page, pageSize));
+		if (assets.hasContent()) {
+			assetDao.fetchResponsibleUsers(assets.getContent());
+			assetDao.fetchManagers(assets.getContent());
+			assetDao.fetchDepartments(assets.getContent());
+			assetDao.fetchSubSuppliers(assets.getContent());
+			assetDao.fetchProductLinks(assets.getContent());
+			assetDao.fetchProperties(assets.getContent());
+		}
+		return assets;
 	}
 
 	public List<Asset> getAllSortedByName() {
