@@ -107,7 +107,7 @@ public class DocumentsController {
 		if (document.getDocumentType() == null) {
 			throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Document has no document type");
 		}
-		Task task = documentService.findRelatedCheckTask(document, relationService);
+		Task task = documentService.findRelatedCheckTask(document);
 
 		DocumentEditFormDTO editForm = new DocumentEditFormDTO(
 				document.getId(),
@@ -161,7 +161,7 @@ public class DocumentsController {
 		existingDocument.setDocumentVersion(documentEditForm.getDocumentVersion());
 		existingDocument.setIncludeInYearWheel(documentEditForm.isIncludeInYearWheel());
 
-		Task task = documentService.findRelatedCheckTask(existingDocument, relationService);
+		Task task = documentService.findRelatedCheckTask(existingDocument);
 
 		documentService.update(existingDocument, documentEditForm.isIncludeInYearWheel());
 		// The document did not have a revision task previously, so we now create one as there is the data for it

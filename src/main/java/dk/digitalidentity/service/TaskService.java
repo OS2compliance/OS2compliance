@@ -702,6 +702,10 @@ public class TaskService implements TagableService<Task> {
 		return taskDao.findAllById(ids);
 	}
 
+	public List<TaskDao.DocumentCheck> findDocumentChecks(final Collection<String> documentIds) {
+		return documentIds.isEmpty() ? List.of() : taskDao.findDocumentChecks(documentIds);
+	}
+
 	public boolean isInUseOnTaskLog(Long existingId) {
 		return taskLogDao.existsByTaskResultId(existingId);
 	}

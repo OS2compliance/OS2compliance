@@ -239,6 +239,9 @@ public interface AssetMapper {
     List<Supplier> fromEO(final List<SupplierWriteEO> suppliers);
 
     default Supplier fromWriteEO(final SupplierWriteEO supplierWriteEO) {
+        if (supplierWriteEO == null) {
+            return null;
+        }
         final Supplier supplier = new Supplier();
         supplier.setId(supplierWriteEO.getId());
         return supplier;

@@ -51,7 +51,11 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -162,7 +166,7 @@ public class AssetApiController {
             .filter(value -> value.getIdentifier().equals(assetUpdateEO.getAssetType().getIdentifier()) )
             .findAny()
             .orElseThrow(() ->new ResponseStatusException(HttpStatus.BAD_REQUEST, "AssetType identifier is not valid"));
-		final ChoiceValue superVisoryModelValue = supervisoryModelChoiceList.getValues().stream()
+		final ChoiceValue superVisoryModelValue = assetUpdateEO.getSupervisoryModel() == null ? null : supervisoryModelChoiceList.getValues().stream()
 						.filter(choiceValue -> choiceValue.getIdentifier().equals(assetUpdateEO.getSupervisoryModel().getIdentifier()))
 						.findAny()
 						.orElseThrow(() ->new ResponseStatusException(HttpStatus.BAD_REQUEST, "SupervisoryModel identifier is not valid"));
@@ -197,10 +201,22 @@ public class AssetApiController {
         if (assetUpdateEO.getResponsibleUsers() != null) {
             addManagers(assetUpdateEO.getResponsibleUsers(), asset);
         }
-        asset.getSuppliers().clear();
-        if (assetUpdateEO.getSubSuppliers() != null) {
-            addSubSuppliers(assetUpdateEO.getSubSuppliers(), asset);
+        // A sub supplier that stays keeps what is entered on it in the UI, which the API does not carry
+        final List<SupplierWriteEO> subSuppliers = assetUpdateEO.getSubSuppliers() != null ? assetUpdateEO.getSubSuppliers() : List.of();
+        final Set<Long> requested = subSuppliers.stream().map(SupplierWriteEO::getId).collect(Collectors.toSet());
+        final Set<Long> linked = new HashSet<>();
+        final Iterator<AssetSupplierMapping> rows = asset.getSuppliers().iterator();
+        while (rows.hasNext()) {
+            final Long supplierId = rows.next().getSupplier().getId();
+            if (!requested.contains(supplierId) || linked.contains(supplierId)) {
+                rows.remove();
+            } else {
+                linked.add(supplierId);
+            }
         }
+        final Map<Long, SupplierWriteEO> missing = new LinkedHashMap<>();
+        subSuppliers.stream().filter(s -> !linked.contains(s.getId())).forEach(s -> missing.putIfAbsent(s.getId(), s));
+        addSubSuppliers(new ArrayList<>(missing.values()), asset);
 		asset.replaceProductLinks(assetUpdateEO.getProductLinks() != null ? assetUpdateEO.getProductLinks() : List.of());
 		asset.getProperties().clear();
 		final Set<Property> properties = assetMapper.fromEO(assetUpdateEO.getProperties());
@@ -225,7 +241,7 @@ public class AssetApiController {
 
     private void addSubSuppliers(final List<SupplierWriteEO> assetUpdateEO, final Asset asset) {
         assetUpdateEO.stream()
-            .map(s -> supplierService.get(s.getId())
+            .map(s -> Optional.ofNullable(s.getId()).flatMap(supplierService::get)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Sub supplier not found")))
             .map(s -> AssetSupplierMapping.builder()
                 .asset(asset)

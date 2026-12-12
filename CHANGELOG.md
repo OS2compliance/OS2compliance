@@ -27,6 +27,10 @@ and this project adheres to adher to [Semantic Versioning](http://semver.org/).
 - (https://os2web.atlassian.net/browse/COMPLY-131) PUT på et aktiv via API'et fjerner nu leverandøren, når `supplier` udelades. Tidligere blev den eksisterende leverandør beholdt
 
 ### Fixed
+- (Ad-hoc) (API) Et dokument fra `/api/v2/documents` manglede `id` og `includeInYearWheel`, så det ikke kunne findes igen, og en rettelse tog det ud af årshjulet. Begge felter er nu med, `includeInYearWheel` læses fra dokumentets revisionskontrol, og udelades feltet ved PUT, beholdes værdien
+- (Ad-hoc) (API) Oprettelse af et aktiv uden `supplier` og af en leverandør uden `properties` fejlede med 500. Begge felter kan nu udelades, som dokumentationen siger
+- (Ad-hoc) (Dokumenter) Var et andet dokuments revisionskontrol koblet på et dokument, ændrede en redigering af dokumentet den anden kontrols frist, ansvarlige enhed og årshjul. Var koblingen til dokumentets egen kontrol fjernet, blev der oprettet en kontrol mere. Kontrollen findes nu ud fra det dokument, den er oprettet til
+- (Ad-hoc) (API) PUT på et aktiv fejlede med 500, når aktivet ikke havde en tilsynsmodel, og slettede ydelse, tredjelandsoverførsel og accepteret grundlag på underleverandører, der blev sendt med igen. Begge dele er rettet
 - (https://os2web.atlassian.net/browse/COMPLY-481) (Risikovurderinger) Uden leverandør viste ledelsesrapporten "Leverandør: Ukendt" i PDF og en tom række i Word. Rækken vises nu kun, når der er en leverandør
 - (Ad-hoc) (Risikovurderinger) PDF-rapporten for en risikovurdering af en fortegnelse viste altid "Ikke udfyldt" ved "Brugerstyring udarbejdet" og "Loggningsprocedure udarbejdet". Værdierne hentes nu fra fortegnelsens databehandling
 - (Ad-hoc) (Risikovurderinger) Ledelsesrapporten for en risikovurdering af et aktiv viste "Formål: Ikke angivet", selvom formål kun findes på fortegnelser. Rækken vises nu kun for fortegnelser, og Excel-udtrækket lader formål stå tomt for aktiver

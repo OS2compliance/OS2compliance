@@ -4,12 +4,10 @@ import dk.digitalidentity.dao.DocumentDao;
 import dk.digitalidentity.dao.grid.DocumentGridDao;
 import dk.digitalidentity.model.entity.Document;
 import dk.digitalidentity.model.entity.Property;
-import dk.digitalidentity.model.entity.Relatable;
 import dk.digitalidentity.model.entity.Tag;
 import dk.digitalidentity.model.entity.Task;
 import dk.digitalidentity.model.entity.TaskLink;
 import dk.digitalidentity.model.entity.User;
-import dk.digitalidentity.model.entity.enums.RelationType;
 import dk.digitalidentity.model.entity.enums.TaskRepetition;
 import dk.digitalidentity.model.entity.enums.TaskType;
 import dk.digitalidentity.model.entity.grid.DocumentGrid;
@@ -26,6 +24,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -94,7 +94,7 @@ public class DocumentService implements TagableService<Document> {
 
     @Transactional
     public void updateAssociatedCheck(final Document document, boolean includeInYearWheel) {
-		Task task = findRelatedCheckTask(document, relationService);
+		Task task = findRelatedCheckTask(document);
 		if (task != null) {
 			task.setIncludeInReport(includeInYearWheel);
             if (document.getNextRevision() != null) {
@@ -121,12 +121,26 @@ public class DocumentService implements TagableService<Document> {
 		}
 	}
 
-	public Task findRelatedCheckTask(Document document, RelationService relationService) {
-		final List<Relatable> relatedTasks = relationService.findAllRelatedTo(document);
-		return relatedTasks.stream()
-			.filter(r -> r.getRelationType() == RelationType.TASK && r.getProperties().stream()
-				.anyMatch(p -> ASSOCIATED_DOCUMENT_PROPERTY.equals(p.getKey()))
-			).findFirst().map(Task.class::cast).orElse(null);
+	// The year wheel reads the revision check, and the copy on the document has not always been kept in step with it.
+	public boolean isInYearWheel(final Document document) {
+		return yearWheelFlags(List.of(document)).get(document.getId());
+	}
+
+	/** Read together for a whole page, so a list does not look up each document's revision check on its own. */
+	public Map<Long, Boolean> yearWheelFlags(final Collection<Document> documents) {
+		final Map<Long, Boolean> flags = new HashMap<>();
+		documents.forEach(document -> flags.put(document.getId(), document.isIncludeInYearWheel()));
+		// Newest check wins, as on update; a check whose flag is unset is left out of the year wheel.
+		taskService.findDocumentChecks(flags.keySet().stream().map(String::valueOf).toList())
+				.forEach(check -> flags.put(Long.valueOf(check.getDocumentId()), Boolean.TRUE.equals(check.getIncludeInReport())));
+		return flags;
+	}
+
+	// Not by relation, as another document's check can be related too, and the UI can remove the relation.
+	public Task findRelatedCheckTask(final Document document) {
+		return taskService.findTaskWithProperty(ASSOCIATED_DOCUMENT_PROPERTY, String.valueOf(document.getId())).stream()
+				.max(Comparator.comparing(Task::getId))
+				.orElse(null);
 	}
 
 	@Transactional

@@ -23,8 +23,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import static dk.digitalidentity.Constants.ASSOCIATED_DOCUMENT_PROPERTY;
-
 /**
  * Moves the responsibility for resources from one user to another. Used by both the user interface and the API,
  * so the two cannot drift apart.
@@ -49,7 +47,6 @@ public class ResponsibilityTransferService {
 
 	private final ResponsibleUserViewService responsibleUserViewService;
 	private final RelatableService relatableService;
-	private final RelationService relationService;
 	private final AssetService assetService;
 	private final DocumentService documentService;
 	private final RegisterService registerService;
@@ -151,14 +148,9 @@ public class ResponsibilityTransferService {
 			case DOCUMENT -> {
 				final Document document = (Document) relatable;
 				// A document with a control keeps the control in the year wheel the way it was
-				final Task relatedTask = relationService.findAllRelatedTo(document).stream()
-						.filter(related -> related.getRelationType() == RelationType.TASK
-								&& related.getProperties().stream().anyMatch(property -> ASSOCIATED_DOCUMENT_PROPERTY.equals(property.getKey())))
-						.findFirst()
-						.map(Task.class::cast)
-						.orElse(null);
+				final boolean inYearWheel = documentService.isInYearWheel(document);
 				document.setResponsibleUser(target);
-				documentService.update(document, relatedTask != null && Boolean.TRUE.equals(relatedTask.getIncludeInReport()));
+				documentService.update(document, inYearWheel);
 			}
 			case REGISTER -> {
 				final Register register = (Register) relatable;
