@@ -81,6 +81,7 @@ public class AssetOversightApiControllerTest extends BaseIntegrationTest {
 						.param("conclusion", "Alt i orden")
 						.param("status", "GREEN")
 						.param("dbsLink", "https://dbs/rapport")
+						.param("internalDocumentationLink", "https://intern/tilsyn")
 						.param("creationDate", "02/11-2026")
 						.param("redirect", "assets"))
 				.andDo(print()).andExpect(status().is3xxRedirection());
@@ -88,14 +89,14 @@ public class AssetOversightApiControllerTest extends BaseIntegrationTest {
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("""
 							{ "responsibleUser": { "uuid": "%s" }, "supervisionModel": { "identifier": "%s" }, "conclusion": "Alt i orden",
-							  "status": "GREEN", "dbsLink": "https://dbs/rapport", "creationDate": "2026-11-02" }
+							  "status": "GREEN", "dbsLink": "https://dbs/rapport", "internalDocumentationLink": "https://intern/tilsyn", "creationDate": "2026-11-02" }
 							""".formatted(USER_UUID, MODEL)))
 				.andDo(print()).andExpect(status().isCreated());
 		flushAndClear();
 
 		final Outcome expected = outcomeOf(viaUi.getId());
-		assertEquals(LocalDate.parse("2027-11-02"), expected.nextInspectionDate());
-		assertEquals(List.of("Tilsyn udført|Status: Grøn\nKonklusion: Alt i orden|2026-11-02|abc"), expected.logs());
+		assertEquals(new Outcome(expected.oversights(), LocalDate.parse("2027-11-02"), LocalDate.parse("2027-11-02"),
+				List.of("Tilsyn udført|Status: Grøn\nKonklusion: Alt i orden|2026-11-02|abc")), expected);
 		assertEquals(expected, outcomeOf(viaApi.getId()));
 
 		mockMvc.perform(get(URL, viaApi.getId()).header("ApiKey", "dummy"))
@@ -108,7 +109,7 @@ public class AssetOversightApiControllerTest extends BaseIntegrationTest {
 	}
 
 	@Test
-	public void createRejectsInvalidRequests() throws Exception {
+	public void createRejectsInvalidRequestsAndAcceptsALongConclusion() throws Exception {
 		final Asset asset = assetWithOversightTask(NextInspection.DATE);
 		flushAndClear();
 
@@ -121,6 +122,13 @@ public class AssetOversightApiControllerTest extends BaseIntegrationTest {
 		flushAndClear();
 
 		assertEquals(new Outcome(List.of(), LocalDate.parse("2026-12-31"), LocalDate.parse("2026-12-31"), List.of()), outcomeOf(asset.getId()));
+
+		create(asset.getId(), "{ \"responsibleUser\": { \"uuid\": \"%s\" }, \"status\": \"GREEN\", \"conclusion\": \"%s\", \"newInspectionDate\": \"2027-06-30\" }"
+				.formatted(USER_UUID, "x".repeat(4096)), 201);
+		flushAndClear();
+		final Outcome outcome = outcomeOf(asset.getId());
+		assertEquals(LocalDate.parse("2027-06-30"), outcome.nextInspectionDate());
+		assertEquals(List.of("Tilsyn udført|" + ("Status: Grøn\nKonklusion: " + "x".repeat(4096)).substring(0, 2000) + "|" + LocalDate.now() + "|abc"), outcome.logs());
 	}
 
 	private void create(final long assetId, final String body, final int expectedStatus) throws Exception {

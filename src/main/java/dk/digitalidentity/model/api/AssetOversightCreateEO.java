@@ -27,7 +27,7 @@ import static dk.digitalidentity.model.api.Examples.TASK_DATE_EXAMPLE;
 public class AssetOversightCreateEO {
 	@NotNull
 	@Valid
-	@Schema(description = "The user who carried out the oversight, who is written on the oversight and on the log of the oversight task since the API has no logged in user", requiredMode = Schema.RequiredMode.REQUIRED)
+	@Schema(description = "The user who carried out the oversight, who is written on the oversight and on the log of the oversight task", requiredMode = Schema.RequiredMode.REQUIRED)
 	private UserWriteEO responsibleUser;
 	@Valid
 	@Schema(description = "The supervision model used, a value of the choice list supervision-model. Defaults to the supervision model of the asset")

@@ -21,6 +21,7 @@ import dk.digitalidentity.security.Roles;
 import dk.digitalidentity.security.SecurityUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -119,7 +120,8 @@ public class AssetOversightService {
 		if (oversight.getConclusion() != null && !oversight.getConclusion().isBlank()) {
 			comment += "\nKonklusion: " + oversight.getConclusion();
 		}
-		taskLog.setComment(comment);
+		// task_logs.comment er varchar(2000), konklusionen op til 4096; den fulde står på tilsynet
+		taskLog.setComment(StringUtils.truncate(comment, 2000));
         taskLog.setCompleted(oversight.getCreationDate());
         taskLog.setDocumentationLink(samlConfiguration.getSp().getBaseUrl() + "/assets/" + oversight.getAsset().getId());
         // assets_oversight.responsible_uuid has no FK constraint, so a deleted user leaves a dangling

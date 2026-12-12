@@ -65,7 +65,7 @@ public class AssetOversightApiController {
 				.toList();
 	}
 
-	@Operation(summary = "Register an oversight carried out on an asset", description = "Works like carrying out an oversight (tilsyn) in the user interface. The oversight is saved on the asset, and the next oversight date of the asset is moved to newInspectionDate. The oversight task of the asset, if it has one, is completed with a log that carries the status and the conclusion, and gets newInspectionDate as its next deadline. Use this instead of completing the oversight task, which would log the task without registering an oversight. The responsibleUser is written on the oversight and the log, since the API has no logged in user.")
+	@Operation(summary = "Register an oversight carried out on an asset", description = "Works like carrying out an oversight (tilsyn) in the user interface. The oversight is saved on the asset, and the next oversight date of the asset is moved to newInspectionDate. The oversight task of the asset, if it has one, is completed with a log that carries the status and the conclusion, and gets newInspectionDate as its next deadline. Use this instead of completing the oversight task, which would log the task without registering an oversight. The responsibleUser is written on the oversight and the log.")
 	@ApiResponses(value = {
 			@ApiResponse(responseCode = "201", description = "The registered oversight"),
 			@ApiResponse(responseCode = "400", description = "Invalid request", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorEO.class))),
