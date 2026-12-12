@@ -27,13 +27,13 @@ public class ApiKeysController {
 	private static final int MAX_NAME_LENGTH = 255;
 	private final ApiClientService apiClientService;
 
-	public record ApiClientDTO(long id, String name, String keyEnding, boolean readOnly, boolean onBehalfOf) {
+	public record ApiClientDTO(long id, String name, String keyEnding, boolean readOnly) {
 	}
 
 	@GetMapping
 	public String list(final Model model) {
 		model.addAttribute("apiClients", apiClientService.findAll().stream()
-			.map(c -> new ApiClientDTO(c.getId(), c.getName(), keyEnding(c.getApiKey()), c.isReadOnly(), c.isOnBehalfOf()))
+			.map(c -> new ApiClientDTO(c.getId(), c.getName(), keyEnding(c.getApiKey()), c.isReadOnly()))
 			.toList());
 		return "developer/apikeys";
 	}
@@ -41,9 +41,8 @@ public class ApiKeysController {
 	@PostMapping
 	public String create(@RequestParam final String name,
 			@RequestParam(defaultValue = "false") final boolean readOnly,
-			@RequestParam(defaultValue = "false") final boolean onBehalfOf,
 			final RedirectAttributes redirectAttributes) {
-		final ApiClient client = apiClientService.create(validName(name), readOnly, onBehalfOf);
+		final ApiClient client = apiClientService.create(validName(name), readOnly);
 		redirectAttributes.addFlashAttribute("newApiKey", client.getApiKey());
 		redirectAttributes.addFlashAttribute("newApiKeyName", client.getName());
 		return "redirect:/developer/apikeys";
@@ -52,9 +51,8 @@ public class ApiKeysController {
 	@PostMapping("{id}")
 	public String update(@PathVariable final long id,
 			@RequestParam final String name,
-			@RequestParam(defaultValue = "false") final boolean readOnly,
-			@RequestParam(defaultValue = "false") final boolean onBehalfOf) {
-		apiClientService.update(client(id), validName(name), readOnly, onBehalfOf);
+			@RequestParam(defaultValue = "false") final boolean readOnly) {
+		apiClientService.update(client(id), validName(name), readOnly);
 		return "redirect:/developer/apikeys";
 	}
 

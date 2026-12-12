@@ -17,8 +17,9 @@
                         </nav>
                         <h1 class="page-title mb-0 mt-2">API-nøgler</h1>
                         <p class="lead">
-                            Nøgler til OS2compliance' API. Nøglen sendes i headeren <code>ApiKey</code>,
-                            og endpoints er beskrevet i <a th:href="@{/swagger-ui.html}" target="_blank" rel="noopener">API-dokumentationen</a>.
+                            Nøgler til OS2compliance' API. Nøglen sendes i headeren <code>ApiKey</code>.
+                            Angives et brugernavn i headeren <code>On-Behalf-Of</code>, står ændringer i brugerens navn.
+                            Endpoints er beskrevet i <a th:href="@{/swagger-ui.html}" target="_blank" rel="noopener">API-dokumentationen</a>.
                         </p>
                     </div>
                     <div class="align-self-center">
@@ -51,7 +52,6 @@
                                 <th>Navn</th>
                                 <th>Nøgle</th>
                                 <th>Skrivebeskyttet</th>
-                                <th>Må handle på vegne af bruger</th>
                                 <th class="text-end"></th>
                             </tr>
                             </thead>
@@ -60,13 +60,11 @@
                                 <td th:text="${client.name}"></td>
                                 <td class="font-monospace" th:text="${client.keyEnding != null ? '…' + client.keyEnding : '…'}"></td>
                                 <td th:text="${client.readOnly ? 'Ja' : 'Nej'}"></td>
-                                <td th:text="${client.onBehalfOf ? 'Ja' : 'Nej'}"></td>
                                 <td class="text-end text-nowrap">
                                     <button type="button" class="btn btn-icon btn-sm editApiKeyButton" title="Rediger"
                                             th:data-action="@{/developer/apikeys/{id}(id=${client.id})}"
                                             th:data-name="${client.name}"
-                                            th:data-read-only="${client.readOnly}"
-                                            th:data-on-behalf-of="${client.onBehalfOf}">
+                                            th:data-read-only="${client.readOnly}">
                                         <i class="pli-pencil fs-5"></i>
                                     </button>
                                     <form class="d-inline deleteApiKeyForm" method="post"
@@ -102,21 +100,14 @@
                     <div class="mb-3">
                         <label th:for="${modal} + 'Name'" class="form-label">Navn</label>
                         <input th:id="${modal} + 'Name'" name="name" type="text" class="form-control" maxlength="255" required>
-                        <div class="form-text">Står i parentes efter brugeren i historikken, når nøglen ændrer noget.</div>
+                        <div class="form-text">Vises i historikken, når nøglen ændrer noget.</div>
                     </div>
-                    <div class="mb-3">
+                    <div>
                         <div class="form-check form-switch">
                             <input th:id="${modal} + 'ReadOnly'" name="readOnly" value="true" type="checkbox" role="switch" class="form-check-input">
                             <label th:for="${modal} + 'ReadOnly'" class="form-check-label">Skrivebeskyttet</label>
                         </div>
                         <div class="form-text">Nøglen kan kun læse. Alt andet end GET afvises.</div>
-                    </div>
-                    <div>
-                        <div class="form-check form-switch">
-                            <input th:id="${modal} + 'OnBehalfOf'" name="onBehalfOf" value="true" type="checkbox" role="switch" class="form-check-input">
-                            <label th:for="${modal} + 'OnBehalfOf'" class="form-check-label">Må handle på vegne af bruger</label>
-                        </div>
-                        <div class="form-text">Integrationen kan angive et brugernavn i headeren <code>On-Behalf-Of</code>, så ændringer står i brugerens navn.</div>
                     </div>
                 </div>
                 <div class="modal-footer">

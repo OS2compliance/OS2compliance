@@ -46,7 +46,7 @@ public class SecurityUtil {
     }
 
     // True for API calls not made on behalf of a user (authenticated as the SYSTEM_USERID principal) and background jobs
-    // (no HTTP request, so no SecurityContext at all). False for a real human, logged in or named by a trusted API client.
+    // (no HTTP request, so no SecurityContext at all). False for a real human, logged in or named by an API client in On-Behalf-Of.
     public static boolean isSystemOrigin() {
         if (!isLoggedIn()) {
             return true;

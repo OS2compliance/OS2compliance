@@ -46,7 +46,6 @@ public class ApiKeysControllerTest extends BaseIntegrationTest {
 		final ApiClient client = apiClientDao.findByApiKey(key).orElseThrow();
 		assertThat(client.getName()).isEqualTo("Integration");
 		assertThat(client.isReadOnly()).isTrue();
-		assertThat(client.isOnBehalfOf()).isFalse();
 
 		mockMvc.perform(get("/developer/apikeys"))
 				.andExpect(status().isOk())

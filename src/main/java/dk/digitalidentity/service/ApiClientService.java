@@ -31,20 +31,18 @@ public class ApiClientService {
     }
 
     @Transactional
-    public ApiClient create(final String name, final boolean readOnly, final boolean onBehalfOf) {
+    public ApiClient create(final String name, final boolean readOnly) {
         return apiClientDao.save(ApiClient.builder()
             .name(name)
             .apiKey(UUID.randomUUID().toString())
             .readOnly(readOnly)
-            .onBehalfOf(onBehalfOf)
             .build());
     }
 
     @Transactional
-    public void update(final ApiClient client, final String name, final boolean readOnly, final boolean onBehalfOf) {
+    public void update(final ApiClient client, final String name, final boolean readOnly) {
         client.setName(name);
         client.setReadOnly(readOnly);
-        client.setOnBehalfOf(onBehalfOf);
         apiClientDao.save(client);
     }
 

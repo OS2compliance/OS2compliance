@@ -18,7 +18,6 @@ document.querySelectorAll('.editApiKeyButton').forEach(button => {
         editModal.querySelector('form').action = button.dataset.action;
         document.getElementById('editName').value = button.dataset.name;
         document.getElementById('editReadOnly').checked = button.dataset.readOnly === 'true';
-        document.getElementById('editOnBehalfOf').checked = button.dataset.onBehalfOf === 'true';
         bootstrap.Modal.getOrCreateInstance(editModal).show();
     });
 });
