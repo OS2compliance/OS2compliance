@@ -15,6 +15,7 @@ and this project adheres to adher to [Semantic Versioning](http://semver.org/).
 - (Ad-hoc) CI: En integrationstest kunne efterlade sin databaseforbindelse med en anden kollation, så en senere test fejlede afhængigt af rækkefølgen. Kollationen sættes nu tilbage
 - (Ad-hoc) (Fortegnelse, Risikovurderinger) Fortegnelsen og listen over risikovurderinger var flere sekunder om at loade ved mange risikovurderinger. De loader nu lige så hurtigt som aktivlisten
 - (Ad-hoc) (Opgaver) "Link til dokumentation" på en udført opgave gav en fejlside, hvis linket var gemt uden https:// foran. Linket får nu https:// foran, som de øvrige links på opgaven
+- (Ad-hoc) (Databehandling) En egen valgmulighed med komma i navnet, fx en forventet slettefrist, blev ikke gemt, når den blev valgt. Nye valgmuligheder får nu et id uden komma. Eksisterende rettes ved opdatering, og valg der blev gemt forkert, genskabes
 
 
 ## [2.9.2] - 2026-11-25
