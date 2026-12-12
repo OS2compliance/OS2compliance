@@ -53,6 +53,7 @@ public class AssetOversightService {
 	private final ChoiceValueDao choiceValueDao;
 	private final DBSOversightGridDao dbsOversightGridDao;
 	private final TaskLogDao taskLogDao;
+	private final AssetService assetService;
 
 
     public List<AssetOversight> findByAssetOrderByCreationDateDesc(final Asset asset) {
@@ -61,6 +62,21 @@ public class AssetOversightService {
 
     public AssetOversight create(final AssetOversight oversight) {
         return assetOversightDao.save(oversight);
+    }
+
+    public AssetOversight registerOversight(final Asset asset, final AssetOversight oversight) {
+        oversight.setAsset(asset);
+        if (oversight.getCreationDate() == null) {
+            oversight.setCreationDate(LocalDate.now());
+        }
+        if (oversight.getNewInspectionDate() == null) {
+            oversight.setNewInspectionDate(assetService.getNextInspectionByInterval(asset, oversight.getCreationDate()));
+        }
+        asset.setNextInspectionDate(oversight.getNewInspectionDate());
+        final AssetOversight attachedOversight = create(oversight);
+        createTaskLogForAssociatedTask(attachedOversight);
+        asset.getAssetOversights().add(attachedOversight);
+        return attachedOversight;
     }
 
     public void delete(AssetOversight assetOversight) {

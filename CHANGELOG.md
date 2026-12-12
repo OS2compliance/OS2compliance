@@ -19,6 +19,7 @@ and this project adheres to adher to [Semantic Versioning](http://semver.org/).
 - (Ad-hoc) (API) En API-nøgle kan nu gøres skrivebeskyttet med kolonnen `read_only` i `api_clients`. En skrivebeskyttet nøgle får 403 på alt andet end GET, HEAD og OPTIONS. Eksisterende nøgler kan fortsat skrive
 - (Ad-hoc) (API) En API-nøgle kan angive brugeren, den handler for, i headeren `On-Behalf-Of`. Kaldet køres så som den aktive bruger med det brugernavn, så ændringer står i brugerens navn med nøglens navn i parentes i stedet for systemets; en ændring på vegne af en ukendt eller deaktiveret bruger giver 403, mens læsning kører som systemet
 - (Ad-hoc) (Udvikler) Administratorer kan nu oprette, redigere og slette API-nøgler under Udvikler > API-nøgler. En ny nøgle vises kun én gang, og ændringer står i handlingsloggen
+- (Ad-hoc) (API) Et aktivs tilsyn kan nu listes og registreres via `/api/v1/assets/{id}/oversights`. Et tilsyn registreret via API'et virker som i brugerfladen: aktivets næste tilsynsdato flyttes, og tilsynsopgaven logges og får ny frist
 
 ### Changed
 - (Ad-hoc) (Drift) Containeren kører nu som bruger 1000 med read-only filsystem og uden capabilities. Selvhostede installationer skal sikre, at monterede filer kan læses af uid 1000, og at /tmp er skrivbar
