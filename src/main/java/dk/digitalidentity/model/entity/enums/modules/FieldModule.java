@@ -1,5 +1,6 @@
 package dk.digitalidentity.model.entity.enums.modules;
 
+import dk.digitalidentity.controller.rest.PrecautionRestController;
 import dk.digitalidentity.controller.rest.SupplierRestController;
 import dk.digitalidentity.model.dto.AssetDTO;
 import dk.digitalidentity.model.dto.DPIAExportDTO;
@@ -25,7 +26,8 @@ public enum FieldModule {
 	SUPPLIER("Leverandører", SupplierField::values, SupplierRestController.SupplierGridDTO.class),
 	DOCUMENT("Dokumenter", DocumentField::values, DocumentDTO.class),
 	STANDARD("Standarder", StandardField::values, null),
-	DPIA("Konsekvensanalyser", DpiaField::values, DPIAExportDTO.class);
+	DPIA("Konsekvensanalyser", DpiaField::values, DPIAExportDTO.class),
+	PRECAUTION("Foranstaltninger", PrecautionField::values, PrecautionRestController.PrecautionListExportDTO.class);
 
 	private final String label;
 	private final Supplier<ConfigurableField[]> fields;

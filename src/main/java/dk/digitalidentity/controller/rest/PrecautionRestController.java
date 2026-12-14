@@ -49,7 +49,7 @@ public class PrecautionRestController {
         return new ResponseEntity<>(HttpStatus.NO_CONTENT);
     }
 
-	record PrecautionListExportDTO(
+	public record PrecautionListExportDTO(
 			@ExcludeFromExport
 			Long id,
 			@ExcelColumn(headerName = "Foranstaltning", order = 1)
