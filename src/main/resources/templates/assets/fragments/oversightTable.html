@@ -28,10 +28,10 @@
                 <td th:text="${oversight.responsibleUser.userId}"></td>
                 <td th:text="${oversight.supervisionModel?.getCaption()}"></td>
                 <td>
-                    <a th:href="${oversight.dbsLink}" th:text="${oversight.dbsLink}"></a>
+                    <a th:href="${@linkHelper.linkify(oversight.dbsLink)}" th:text="${oversight.dbsLink}"></a>
                 </td>
                 <td>
-                    <a th:href="${oversight.internalDocumentationLink}" th:text="${oversight.internalDocumentationLink}"></a>
+                    <a th:href="${@linkHelper.linkify(oversight.internalDocumentationLink)}" th:text="${oversight.internalDocumentationLink}"></a>
                 </td>
                 <td th:text="${oversight.conclusion}"></td>
                 <td>

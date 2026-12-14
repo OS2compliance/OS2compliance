@@ -44,7 +44,7 @@
                                 <div class="form-control-static" th:hidden="*{dataProcessingAgreementDate != null}">Ingen</div>
                             </td>
                             <td>
-                                <a class="form-control-static editField" th:href="*{dataProcessingAgreementLink}" th:text="*{dataProcessingAgreementLink}" target="_blank" rel="noopener" ></a>
+                                <a class="form-control-static editField" th:href="*{@linkHelper.linkify(dataProcessingAgreementLink)}" th:text="*{dataProcessingAgreementLink}" target="_blank" rel="noopener" ></a>
                                 <input class="form-control" th:field="*{dataProcessingAgreementLink}" hidden>
                             </td>
                             <td>
