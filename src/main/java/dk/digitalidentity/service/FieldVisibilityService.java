@@ -81,7 +81,7 @@ public class FieldVisibilityService {
 	 */
 	public Set<String> getHiddenExcelFields(final Class<?> exportDto) {
 		return Arrays.stream(FieldModule.values())
-				.filter(m -> m.getExportDto().equals(exportDto))
+				.filter(m -> exportDto.equals(m.getExportDto()))
 				.flatMap(m -> getHiddenExcelFields(m).stream())
 				.collect(Collectors.toUnmodifiableSet());
 	}

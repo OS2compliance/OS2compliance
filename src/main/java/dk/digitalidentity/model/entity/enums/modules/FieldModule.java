@@ -22,7 +22,8 @@ public enum FieldModule {
 	TASK("Opgaver", TaskField::values, TaskDTO.class),
 	THREAT_ASSESSMENT("Risikovurderinger", ThreatAssessmentField::values, RiskDTO.class),
 	SUPPLIER("Leverandører", SupplierField::values, SupplierRestController.SupplierGridDTO.class),
-	DOCUMENT("Dokumenter", DocumentField::values, DocumentDTO.class);
+	DOCUMENT("Dokumenter", DocumentField::values, DocumentDTO.class),
+	STANDARD("Standarder", StandardField::values, null);
 
 	private final String label;
 	private final Supplier<ConfigurableField[]> fields;
