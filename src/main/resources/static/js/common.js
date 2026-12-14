@@ -1,3 +1,21 @@
+function escapeHtml(value) {
+    return String(value ?? '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
+}
+
+// Same allowlist as LinkHelper.linkify: other schemes, e.g. javascript:, would run on click
+function safeHref(link) {
+    const trimmed = String(link ?? '').trim();
+    if (trimmed === '') {
+        return '#';
+    }
+    return /^(https?:\/\/|mailto:)/i.test(trimmed) ? trimmed : 'https://' + trimmed;
+}
+
 function truncateString(str, num) {
     if (str.length <= num) {
         return str

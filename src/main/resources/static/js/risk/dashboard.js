@@ -102,9 +102,9 @@ function RiskMatrixService() {
             details.forEach(item => {
                 const row = document.createElement('tr');
                 row.innerHTML = `
-                    <td><a href="/risks/${item.id}">${item.name}</a></td>
-                    <td>${item.type}</td>
-                    <td>${item.createdAt}</td>
+                    <td><a href="/risks/${item.id}">${escapeHtml(item.name)}</a></td>
+                    <td>${escapeHtml(item.type)}</td>
+                    <td>${escapeHtml(item.createdAt)}</td>
                 `;
                 tableBody.appendChild(row);
             });

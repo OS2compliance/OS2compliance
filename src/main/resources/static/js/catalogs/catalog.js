@@ -49,7 +49,7 @@ function initGrid() {
                 formatter: (cell, row) => {
                     const identifier = row.cells[columnProperties.indexOf('identifier')]['data'];
                     const url = viewUrl + identifier;
-                    return gridjs.html(`<a href="${url}">${cell}</a>`);
+                    return gridjs.html(`<a href="${url}">${escapeHtml(cell)}</a>`);
                 }
             },
             {
@@ -81,11 +81,11 @@ function initGrid() {
                 width: '90px',
                 formatter: (cell, row) => {
                     const identifier = row.cells[columnProperties.indexOf('identifier')]['data'];
-                    const catalogName = row.cells[columnProperties.indexOf('name')]['data'].replaceAll("'", "\\'");
+                    const catalogName = row.cells[columnProperties.indexOf('name')]['data'];
                     const inUse = row.cells[columnProperties.indexOf('inUse')]['data'] === true || row.cells[columnProperties.indexOf('inUse')]['data'] === 'true';
                     const deleteStyle = inUse ? 'visibility: hidden' : '';
                     const editButton = `<button type="button" class="btn btn-icon btn-outline-light btn-xs me-1" onclick="catalog.editCatalog('${identifier}')"><i class="pli-pencil fs-5"></i></button>`;
-                    const deleteButton = `<button style="${deleteStyle}" type="button" class="btn btn-icon btn-outline-light btn-xs me-1" onclick="catalog.deleteCatalog('${identifier}', '${catalogName}')"><i class="pli-trash fs-5"></i></button>`;
+                    const deleteButton = `<button style="${deleteStyle}" type="button" class="btn btn-icon btn-outline-light btn-xs me-1" onclick="catalog.deleteCatalog('${identifier}', ${escapeHtml(JSON.stringify(catalogName))})"><i class="pli-trash fs-5"></i></button>`;
                     const copyButton = `<button type="button" class="btn btn-icon btn-outline-light btn-xs" onclick="catalog.copyCatalog('${identifier}')"><i class="pli-data-copy fs-5"></i></button>`;
                     return gridjs.html(editButton + copyButton + deleteButton);
                 }
