@@ -175,13 +175,98 @@ const editorConfig = {
     }
 };
 
-export function CreateImageCkEditor (uploadUrl, element, callback) {
+export function CreateImageCkEditor (uploadUrl, element, callback, options = {}) {
     editorConfig.simpleUpload.uploadUrl = uploadUrl
-    ClassicEditor.create(element, editorConfig).then( editor => {
+
+    let config = editorConfig;
+    if (options.emailSafe) {
+        // A mail can only show images embedded in the mail itself, so only uploaded inline images are offered
+        const removedPlugins = [AutoImage, ImageBlock, ImageInsertViaUrl, ImageStyle];
+        config = {
+            ...editorConfig,
+            plugins: editorConfig.plugins.filter(plugin => !removedPlugins.includes(plugin)),
+            // As plugins the post-fixers are in place before the stored template is loaded
+            extraPlugins: [
+                limitImagesToOriginalSize,
+                function (editor) { removeExternalImages(editor, options.imageUrlPrefix); }
+            ],
+            image: {
+                toolbar: ['imageTextAlternative'],
+                // The mail is sent with fixed sizes, so a resize must be stored in px (the default is %)
+                resizeUnit: 'px'
+            }
+        };
+    }
+
+    ClassicEditor.create(element, config).then( editor => {
+        if (options.emailSafe && options.maxUploadBytes) {
+            rejectTooLargeUploads(editor, options.maxUploadBytes, options.maxUploadBytesMessage);
+        }
         callback(editor);
     }).catch( error => {
         toastService.error(error);
         console.log(error);
     });
 
+}
+
+// A resized image is never larger than the file itself, the same rule the mail is sent by
+function limitImagesToOriginalSize (editor) {
+    editor.model.document.registerPostFixer(writer => {
+        let changed = false;
+        for (const { item } of writer.createRangeIn(editor.model.document.getRoot())) {
+            if (!item.is('element', 'imageInline')) {
+                continue;
+            }
+
+            const naturalWidth = parseFloat(item.getAttribute('width'));
+            const resizedWidth = parseFloat(item.getAttribute('resizedWidth'));
+            if (naturalWidth && resizedWidth > naturalWidth) {
+                writer.removeAttribute('resizedWidth', item);
+                writer.removeAttribute('resizedHeight', item);
+                changed = true;
+            }
+        }
+        return changed;
+    });
+}
+
+// The server's multipart limit rejects a large file before the upload endpoint can answer with a readable message
+function rejectTooLargeUploads (editor, maxBytes, message) {
+    const fileRepository = editor.plugins.get('FileRepository');
+    const createUploadAdapter = fileRepository.createUploadAdapter;
+    fileRepository.createUploadAdapter = loader => {
+        const adapter = createUploadAdapter(loader);
+        return {
+            upload: () => loader.file.then(file => file.size > maxBytes ? Promise.reject(message) : adapter.upload()),
+            abort: () => adapter.abort()
+        };
+    };
+}
+
+// Images from other sites are blocked by mail clients; only uploaded images can be embedded in the mail
+function removeExternalImages (editor, uploadedUrlPrefix) {
+    let warningPending = false;
+    editor.model.document.registerPostFixer(writer => {
+        const external = [];
+        for (const { item } of writer.createRangeIn(editor.model.document.getRoot())) {
+            if (item.is('element', 'imageInline')
+                && !item.hasAttribute('uploadId')
+                && !String(item.getAttribute('src') ?? '').startsWith(uploadedUrlPrefix)) {
+                external.push(item);
+            }
+        }
+        external.forEach(item => writer.remove(item));
+
+        // Only the user's own changes are undoable; loading a stored template must not raise an alert per template
+        if (external.length > 0 && writer.batch.isUndoable && !warningPending) {
+            warningPending = true;
+            // Deferred, as the warning is a blocking alert and must not run in the middle of a model change
+            setTimeout(() => {
+                warningPending = false;
+                editor.plugins.get('Notification').showWarning('Billeder fra andre adresser kan ikke bruges i mails. Gem billedet på computeren og upload det.');
+            });
+        }
+        return external.length > 0;
+    });
 }

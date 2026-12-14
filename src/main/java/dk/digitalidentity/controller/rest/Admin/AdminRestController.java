@@ -10,6 +10,7 @@ import dk.digitalidentity.model.entity.User;
 import dk.digitalidentity.security.annotations.crud.RequireUpdateAll;
 import dk.digitalidentity.security.annotations.sections.RequireAdmin;
 import dk.digitalidentity.service.EmailTemplateService;
+import dk.digitalidentity.service.MailImageService;
 import dk.digitalidentity.service.RelatableService;
 import dk.digitalidentity.service.ResponsibilityTransferService;
 import dk.digitalidentity.service.UserService;
@@ -17,6 +18,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -26,8 +28,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -43,6 +47,7 @@ public class AdminRestController {
     private final EmailTemplateService emailTemplateService;
     private final ApplicationEventPublisher eventPublisher;
 	private final ResponsibilityTransferService responsibilityTransferService;
+	private final MailImageService mailImageService;
 
 
 	@RequireUpdateAll
@@ -154,4 +159,26 @@ public class AdminRestController {
 
         emailTemplateDTO.setMessage(builder.toString());
     }
+
+	public record MailImageUploadResponse(String url) {}
+
+	// CKEditor reads the message from error.message
+	public record MailImageUploadError(ErrorMessage error) {
+		public record ErrorMessage(String message) {}
+	}
+
+	@RequireUpdateAll
+	@PostMapping(value = "mailtemplate/image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+	public ResponseEntity<?> uploadMailImage(@RequestParam("upload") final MultipartFile file) throws IOException {
+		try {
+			return ResponseEntity.ok(new MailImageUploadResponse(mailImageService.store(file.getBytes())));
+		}
+		catch (final MailImageService.MailImageException e) {
+			return mailImageError(e.getMessage());
+		}
+	}
+
+	private static ResponseEntity<MailImageUploadError> mailImageError(final String message) {
+		return ResponseEntity.badRequest().body(new MailImageUploadError(new MailImageUploadError.ErrorMessage(message)));
+	}
 }
