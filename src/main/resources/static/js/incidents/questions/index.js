@@ -58,7 +58,7 @@ document.addEventListener("DOMContentLoaded", function(event) {
                     return gridjs.html(upButton
                         + downButton
                         + `<button type="button" class="btn btn-icon btn-outline-light btn-xs me-1" onclick="incidentQuestionService.editQuestion('editQuestionDialog', '${id}')"><i class="pli-pencil fs-5"></i></button>`
-                        + `<button type="button" class="btn btn-icon btn-outline-light btn-xs me-1" onclick="incidentQuestionService.deleteQuestion(incidentGrid, '${id}', '${question}')"><i class="pli-trash fs-5"></i></button>`);
+                        + `<button type="button" class="btn btn-icon btn-outline-light btn-xs me-1" onclick="incidentQuestionService.deleteQuestion(incidentGrid, '${id}', ${escapeHtml(JSON.stringify(question))})"><i class="pli-trash fs-5"></i></button>`);
                 }
             }
         ],
