@@ -38,10 +38,12 @@ function pageLoaded() {
             editor.editing.view.document.on('blur', () => {
                 currentEditingMessage = editor.getData();
             });
-            editor.model.document.on('change:data', () => {
-                imageWarning.classList.toggle('d-none', !editor.getData().includes('<img'));
-            });
-        }, { emailSafe: true, maxUploadBytes: mailImage.maxBytes, maxUploadBytesMessage: mailImage.tooManyBytesMessage });
+            const updateImageWarning = () => imageWarning.classList.toggle('d-none', !editor.getData().includes('<img'));
+            editor.model.document.on('change:data', updateImageWarning);
+            // The editor removes external images on load, so the form must not submit the stored original
+            editor.updateSourceElement();
+            updateImageWarning();
+        }, { emailSafe: true, maxUploadBytes: mailImage.maxBytes, maxUploadBytesMessage: mailImage.tooManyBytesMessage, imageUrlPrefix: mailImage.urlPrefix });
     }
 
     document.getElementById('templateDropdown').addEventListener('change', function() {

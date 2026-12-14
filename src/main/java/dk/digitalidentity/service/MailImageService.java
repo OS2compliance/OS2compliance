@@ -34,7 +34,7 @@ public class MailImageService {
 	public static final String TOO_MANY_BYTES_MESSAGE = "Billedet er for stort. Højst " + (MAX_BYTES / 1024) + " KB er tilladt, fordi billedet følger med i hver enkelt mail.";
 
 	private static final String IMAGE_URL_PREFIX = "/file/img?key=";
-	public static final Map<String, Object> EDITOR_SETTINGS = Map.of("maxBytes", MAX_BYTES, "maxWidth", MAX_WIDTH, "maxHeight", MAX_HEIGHT, "tooManyBytesMessage", TOO_MANY_BYTES_MESSAGE);
+	public static final Map<String, Object> EDITOR_SETTINGS = Map.of("maxBytes", MAX_BYTES, "maxWidth", MAX_WIDTH, "maxHeight", MAX_HEIGHT, "tooManyBytesMessage", TOO_MANY_BYTES_MESSAGE, "urlPrefix", IMAGE_URL_PREFIX);
 	private static final String KEY_FOLDER = "mail-images/";
 	private static final Map<String, String> MIME_TYPES = Map.of("png", "image/png", "jpeg", "image/jpeg", "gif", "image/gif");
 	private static final Map<String, String> EXTENSIONS = Map.of("image/png", "png", "image/jpeg", "jpg", "image/gif", "gif");
