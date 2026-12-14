@@ -55,6 +55,12 @@ class FieldModuleTest {
 	@ParameterizedTest
 	@EnumSource(FieldModule.class)
 	void excelFieldsExistAsExcelColumnsOnTheExportDto(final FieldModule module) {
+		if (module.getExportDto() == null) {
+			// a module without an Excel export cannot map any field to an Excel column
+			assertThat(module.fields()).allSatisfy(f -> assertThat(f.getExcelField()).as(module + "." + f.getKey()).isNull());
+			return;
+		}
+
 		final Set<String> excelColumns = Arrays.stream(module.getExportDto().getDeclaredFields())
 				.filter(f -> f.isAnnotationPresent(ExcelColumn.class))
 				.map(Field::getName)
