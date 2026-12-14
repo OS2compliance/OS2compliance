@@ -15,7 +15,7 @@
                 <label class="col-sm-3 col-form-label">TIA-link</label>
                 <div class="col-sm-9">
                     <div id="tiaLinkView" class="d-flex align-items-center gap-2">
-                        <a id="tiaLinkAnchor" th:href="*{tia.link}" th:text="*{tia.link != null and !tia.link.isEmpty()} ? *{tia.link} : 'Ingen link'" target="_blank" rel="noopener noreferrer" class="form-control-link"></a>
+                        <a id="tiaLinkAnchor" th:href="*{@linkHelper.linkify(tia.link)}" th:text="*{tia.link != null and !tia.link.isEmpty()} ? *{tia.link} : 'Ingen link'" target="_blank" rel="noopener noreferrer" class="form-control-link"></a>
                         <button th:if="${changeableAsset}" id="tiaLinkEditBtn" type="button" class="btn btn-secondary btn-sm tia-no-autosave"><i class="pli-pencil fs-5"></i></button>
                     </div>
                     <div id="tiaLinkEditGroup" class="input-group d-none">
