@@ -39,13 +39,13 @@ public class AssetOversightCreateEO {
 	@Schema(description = "The outcome of the oversight", requiredMode = Schema.RequiredMode.REQUIRED, example = ASSET_OVERSIGHT_STATUS_EXAMPLE)
 	private AssetOversightEO.Status status;
 	@Size(max = 1024)
-	@Schema(description = "A link to the report in DBS", example = ASSET_OVERSIGHT_DBS_LINK_EXAMPLE)
+	@Schema(description = "A link to the report in DBS. https:// is added when it has no scheme, and the result must fit within 1024 characters", example = ASSET_OVERSIGHT_DBS_LINK_EXAMPLE)
 	private String dbsLink;
 	@Size(max = 1024)
-	@Schema(description = "A link to the internal documentation", example = ASSET_OVERSIGHT_DOCUMENTATION_LINK_EXAMPLE)
+	@Schema(description = "A link to the internal documentation. https:// is added when it has no scheme, and the result must fit within 1024 characters", example = ASSET_OVERSIGHT_DOCUMENTATION_LINK_EXAMPLE)
 	private String internalDocumentationLink;
 	@Schema(description = "The date the oversight was carried out. Defaults to today", example = TASK_DATE_EXAMPLE)
 	private LocalDate creationDate;
-	@Schema(description = "The next oversight date of the asset. Required when the oversight frequency of the asset is DATE, otherwise it defaults to the creation date plus the frequency", example = TASK_DATE_EXAMPLE)
+	@Schema(description = "The next oversight date of the asset. Required when the oversight frequency of the asset is DATE and rejected otherwise. For interval frequencies the date is the creation date plus the interval, and for frequency DBS or no frequency the next oversight date is cleared", example = TASK_DATE_EXAMPLE)
 	private LocalDate newInspectionDate;
 }

@@ -43,6 +43,7 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class AssetOversightApiController {
 	private static final String SUPERVISION_MODEL_LIST = "supervision-model";
+	private static final int LINK_MAX_LENGTH = 1024;
 
 	private final AssetService assetService;
 	private final AssetOversightService assetOversightService;
@@ -65,7 +66,7 @@ public class AssetOversightApiController {
 				.toList();
 	}
 
-	@Operation(summary = "Register an oversight carried out on an asset", description = "Works like carrying out an oversight (tilsyn) in the user interface. The oversight is saved on the asset, and the next oversight date of the asset is moved to newInspectionDate. The oversight task of the asset, if it has one, is completed with a log that carries the status and the conclusion, and gets newInspectionDate as its next deadline. Use this instead of completing the oversight task, which would log the task without registering an oversight. The responsibleUser is written on the oversight and the log.")
+	@Operation(summary = "Register an oversight carried out on an asset", description = "Works like carrying out an oversight (tilsyn) in the user interface. The oversight is saved on the asset. The next oversight date of the asset is set to newInspectionDate when the oversight frequency is DATE, to the creation date plus the interval for interval frequencies, and cleared for frequency DBS or no frequency. The oversight task of the asset, if it has one, is completed with a log that carries the status and the conclusion, and gets the new date, if any, as its next deadline. Use this instead of completing the oversight task, which would log the task without registering an oversight. The responsibleUser is written on the oversight and the log.")
 	@ApiResponses(value = {
 			@ApiResponse(responseCode = "201", description = "The registered oversight"),
 			@ApiResponse(responseCode = "400", description = "Invalid request", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorEO.class))),
@@ -83,9 +84,13 @@ public class AssetOversightApiController {
 		final ChoiceValue supervisionModel = createEO.getSupervisionModel() == null ? asset.getSupervisoryModel()
 				: apiChoiceValues.find(SUPERVISION_MODEL_LIST, createEO.getSupervisionModel().getIdentifier(),
 						"The supervision model is not a value of the choice list " + SUPERVISION_MODEL_LIST);
-		// Interval-based dates are computed from the frequency, but a fixed date has nothing to compute from
-		if (asset.getNextInspection() == NextInspection.DATE && createEO.getNewInspectionDate() == null) {
+		// The user interface only asks for the date when the frequency is DATE, elsewhere it is computed or left empty on purpose
+		final boolean fixedDate = asset.getNextInspection() == NextInspection.DATE;
+		if (fixedDate && createEO.getNewInspectionDate() == null) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "newInspectionDate is required when the oversight frequency of the asset is DATE");
+		}
+		if (!fixedDate && createEO.getNewInspectionDate() != null) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "newInspectionDate can only be given when the oversight frequency of the asset is DATE");
 		}
 
 		final AssetOversight oversight = new AssetOversight();
@@ -97,13 +102,21 @@ public class AssetOversightApiController {
 		oversight.setInternalDocumentationLink(createEO.getInternalDocumentationLink());
 		oversight.setCreationDate(createEO.getCreationDate());
 		oversight.setNewInspectionDate(createEO.getNewInspectionDate());
+		requireLinkLength("dbsLink", oversight.getDbsLink());
+		requireLinkLength("internalDocumentationLink", oversight.getInternalDocumentationLink());
 		return toEO(assetOversightService.registerOversight(asset, oversight));
 	}
 
 	private Asset findAsset(final Long id) {
 		return assetService.findById(id)
-				.filter(asset -> !asset.isDeleted())
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Asset not found"));
+	}
+
+	// The entity adds https:// to a link without a scheme, which can push it past the column
+	private static void requireLinkLength(final String field, final String link) {
+		if (link != null && link.length() > LINK_MAX_LENGTH) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, field + " must be at most " + LINK_MAX_LENGTH + " characters including https://");
+		}
 	}
 
 	private AssetOversightEO toEO(final AssetOversight oversight) {

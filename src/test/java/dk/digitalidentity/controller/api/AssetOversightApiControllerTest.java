@@ -11,10 +11,7 @@ import dk.digitalidentity.model.entity.AssetOversight;
 import dk.digitalidentity.model.entity.ChoiceValue;
 import dk.digitalidentity.model.entity.Task;
 import dk.digitalidentity.model.entity.User;
-import dk.digitalidentity.model.entity.enums.AssetStatus;
 import dk.digitalidentity.model.entity.enums.ContainsAITechnologyEnum;
-import dk.digitalidentity.model.entity.enums.Criticality;
-import dk.digitalidentity.model.entity.enums.DataProcessingAgreementStatus;
 import dk.digitalidentity.model.entity.enums.NextInspection;
 import dk.digitalidentity.service.ApiClientService;
 import dk.digitalidentity.service.AssetOversightService;
@@ -59,12 +56,10 @@ public class AssetOversightApiControllerTest extends BaseIntegrationTest {
 	@Autowired private RelationService relationService;
 	@Autowired private EntityManager entityManager;
 
-	private User user;
-
 	@BeforeEach
 	public void setup() {
 		doReturn(Optional.of(new ApiClient())).when(apiClientService).getClientByApiKey(anyString());
-		user = userDao.save(User.builder().active(true).uuid(USER_UUID).userId("abc").name("Anders Bording Carlsen").build());
+		userDao.save(User.builder().active(true).uuid(USER_UUID).userId("abc").name("Anders Bording Carlsen").build());
 	}
 
 	@Test
@@ -111,6 +106,7 @@ public class AssetOversightApiControllerTest extends BaseIntegrationTest {
 	@Test
 	public void createRejectsInvalidRequestsAndAcceptsALongConclusion() throws Exception {
 		final Asset asset = assetWithOversightTask(NextInspection.DATE);
+		final Asset dbs = assetWithOversightTask(NextInspection.DBS);
 		flushAndClear();
 
 		create(asset.getId(), "{ \"status\": \"GREEN\", \"newInspectionDate\": \"2027-01-01\" }", 400);
@@ -118,6 +114,9 @@ public class AssetOversightApiControllerTest extends BaseIntegrationTest {
 		create(asset.getId(), "{ \"responsibleUser\": { \"uuid\": \"%s\" }, \"newInspectionDate\": \"2027-01-01\" }".formatted(USER_UUID), 400);
 		create(asset.getId(), "{ \"responsibleUser\": { \"uuid\": \"%s\" }, \"status\": \"GREEN\", \"supervisionModel\": { \"identifier\": \"findes-ikke\" }, \"newInspectionDate\": \"2027-01-01\" }".formatted(USER_UUID), 400);
 		create(asset.getId(), "{ \"responsibleUser\": { \"uuid\": \"%s\" }, \"status\": \"GREEN\" }".formatted(USER_UUID), 400);
+		create(dbs.getId(), "{ \"responsibleUser\": { \"uuid\": \"%s\" }, \"status\": \"GREEN\", \"newInspectionDate\": \"2027-01-01\" }".formatted(USER_UUID), 400);
+		create(asset.getId(), "{ \"responsibleUser\": { \"uuid\": \"%s\" }, \"status\": \"GREEN\", \"dbsLink\": \"%s\", \"newInspectionDate\": \"2027-01-01\" }"
+				.formatted(USER_UUID, "x".repeat(1020)), 400);
 		create(999999999L, "{ \"responsibleUser\": { \"uuid\": \"%s\" }, \"status\": \"GREEN\" }".formatted(USER_UUID), 404);
 		flushAndClear();
 
@@ -161,14 +160,10 @@ public class AssetOversightApiControllerTest extends BaseIntegrationTest {
 		final Asset asset = new Asset();
 		asset.setName("Aktiv med tilsyn");
 		asset.setAssetType(choiceValueDao.findByIdentifier(Constants.CHOICE_LIST_ASSET_IT_SYSTEM_TYPE_ID).orElseThrow());
-		asset.setAssetStatus(AssetStatus.NOT_STARTED);
 		asset.setAiStatus(ContainsAITechnologyEnum.UNDECIDED);
-		asset.setCriticality(Criticality.CRITICAL);
-		asset.setDataProcessingAgreementStatus(DataProcessingAgreementStatus.NOT_RELEVANT);
 		asset.setSupervisoryModel(choiceValueDao.findByIdentifier(MODEL).orElseThrow());
 		asset.setNextInspection(frequency);
 		asset.setNextInspectionDate(LocalDate.parse("2026-12-31"));
-		asset.setOversightResponsibleUser(user);
 		final Asset saved = assetDao.save(asset);
 		assetOversightService.createOrUpdateAssociatedOversightCheck(saved);
 		return saved;
