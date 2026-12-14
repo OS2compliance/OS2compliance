@@ -26,9 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
-import java.util.stream.Collectors;
 
 @Slf4j
 @RestController
@@ -81,9 +79,9 @@ public class CustomChoiceListRestController {
 			return ResponseEntity.badRequest().body(ChoiceValueResponse.error("Could not find choiceList"));
 		}
 
-		// Generate unique identifier using timestamp
+		// Generate unique identifier using timestamp; no commas, as sets of identifiers are stored comma separated
 		long timestamp = System.currentTimeMillis();
-		String identifier = choiceList.getIdentifier() + "-" + createChoiceListRecord.caption() + "-" + timestamp;
+		String identifier = choiceList.getIdentifier() + "-" + createChoiceListRecord.caption().replace(",", "") + "-" + timestamp;
 
 		ChoiceValue value = new ChoiceValue();
 		value.setCaption(createChoiceListRecord.caption());
