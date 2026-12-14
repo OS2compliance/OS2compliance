@@ -73,7 +73,8 @@
         var exportDocumentsUrl = [[@{/rest/documents/export}]];
         var viewUrl = [[@{/documents/}]];
         var deleteUrl = [[@{/documents/}]];
-        var isSuperuser = [[${isSuperuser}]]
+        var isSuperuser = [[${isSuperuser}]];
+        var hiddenColumnIds = [[${@fieldVisibilityService.getHiddenGridColumnIds('DOCUMENT')}]];
     +]*/
 
     let token = document.getElementsByName("_csrf")[0].getAttribute("content");

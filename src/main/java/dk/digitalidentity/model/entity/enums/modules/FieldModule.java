@@ -2,6 +2,7 @@ package dk.digitalidentity.model.entity.enums.modules;
 
 import dk.digitalidentity.controller.rest.SupplierRestController;
 import dk.digitalidentity.model.dto.AssetDTO;
+import dk.digitalidentity.model.dto.DocumentDTO;
 import dk.digitalidentity.model.dto.RegisterDTO;
 import dk.digitalidentity.model.dto.RiskDTO;
 import dk.digitalidentity.model.dto.TaskDTO;
@@ -20,7 +21,8 @@ public enum FieldModule {
 	REGISTER("Fortegnelser", RegisterField::values, RegisterDTO.class),
 	TASK("Opgaver", TaskField::values, TaskDTO.class),
 	THREAT_ASSESSMENT("Risikovurderinger", ThreatAssessmentField::values, RiskDTO.class),
-	SUPPLIER("Leverandører", SupplierField::values, SupplierRestController.SupplierGridDTO.class);
+	SUPPLIER("Leverandører", SupplierField::values, SupplierRestController.SupplierGridDTO.class),
+	DOCUMENT("Dokumenter", DocumentField::values, DocumentDTO.class);
 
 	private final String label;
 	private final Supplier<ConfigurableField[]> fields;

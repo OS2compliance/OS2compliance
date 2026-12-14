@@ -54,14 +54,14 @@
                                     <button id="editBtn" th:if="${changeableDocument}" type="button" class="btn btn-secondary btn-lg"  th:attr="data-responsible-changeable=${responsibleFieldChangeable}">Rediger</button>
                                 </div>
                                 <input th:field="*{id}" hidden>
-                                <div class="row mb-3">
+                                <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('DOCUMENT', 'name')}">
                                     <label for="documentName" class="col-sm-2 col-form-label">Titel</label>
                                     <div class="col-sm-10">
                                         <input class="form-control editField" id="documentName" th:value="*{name}"
                                                th:field="*{name}" required>
                                     </div>
                                 </div>
-                                <div class="row mb-3">
+                                <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('DOCUMENT', 'documentType')}">
                                     <label for="documentType" class="col-sm-2 col-form-label">Dokumenttype</label>
                                     <div class="col-sm-10">
                                         <select class="form-control form-select editField" th:field="*{documentTypeId}"
@@ -72,7 +72,7 @@
                                         <div class="invalid-feedback">Der skal vælges en dokument type</div>
                                     </div>
                                 </div>
-                                <div class="row mb-3">
+                                <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('DOCUMENT', 'description')}">
                                     <label for="description" class="col-sm-2 col-form-label">Beskrivelse</label>
                                     <div class="col-sm-10">
                                         <div class="input-group">
@@ -82,14 +82,14 @@
                                         </div>
                                     </div>
                                 </div>
-                                <div class="row mb-3">
+                                <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('DOCUMENT', 'documentVersion')}">
                                     <label for="version" class="col-sm-2 col-form-label">Version</label>
                                     <div class="col-sm-10">
                                         <input id="version" th:field="*{documentVersion}" type="text"
                                                class="form-control editField" disabled>
                                     </div>
                                 </div>
-                                <div class="row mb-3">
+                                <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('DOCUMENT', 'status')}">
                                     <label for="status" class="col-sm-2 col-form-label">Status</label>
                                     <div class="col-sm-10">
                                         <select class="form-control form-select editField" th:field="*{status}"
@@ -101,7 +101,7 @@
                                         <div class="invalid-feedback">Der skal vælges en status</div>
                                     </div>
                                 </div>
-                                <div class="row mb-3">
+                                <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('DOCUMENT', 'link')}">
                                     <label for="link" class="col-sm-2 col-form-label">Link</label>
                                     <div class="col-sm-10">
                                         <a class="clickableDocLink form-control" th:href="@{*{link}}" target="_blank" rel="noopener noreferrer">
@@ -111,7 +111,7 @@
                                                class="form-control editField editableDocLink" disabled>
                                     </div>
                                 </div>
-                                <div class="row mb-3">
+                                <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('DOCUMENT', 'revisionInterval')}">
                                     <label for="revisionInterval"
                                            class="col-sm-2 col-form-label">Revideringsfrekvens</label>
                                     <div class="col-sm-10">
@@ -125,7 +125,7 @@
                                         <div class="invalid-feedback">Der skal vælges en revideringsfrekvens</div>
                                     </div>
                                 </div>
-                                <div class="row mb-3">
+                                <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('DOCUMENT', 'includeInYearWheel')}">
                                     <label for="includeInYearWheel" class="col-sm-2 col-form-label">Indgås i årshjulet</label>
                                     <div class="col-sm-10">
                                         <select class="form-control form-select editField" th:field="*{includeInYearWheel}" id="includeInYearWheel" disabled>
@@ -134,7 +134,7 @@
                                         </select>
                                     </div>
                                 </div>
-                                <div class="row mb-3">
+                                <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('DOCUMENT', 'nextRevision')}">
                                     <label for="nextRevision" class="col-sm-2 col-form-label">Revideringsdato</label>
                                     <div class="col-sm-10">
                                         <div class="input-group">
@@ -147,7 +147,7 @@
                                         </div>
                                     </div>
                                 </div>
-                                <div class="row mb-3">
+                                <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('DOCUMENT', 'responsibleUser')}">
                                     <label for="userSelect" class="col-sm-2 col-form-label">Ansvarlig</label>
                                     <div class="col-sm-10">
                                         <select class="form-control form-select choices__input editField"
@@ -161,7 +161,7 @@
                                         <div class="invalid-feedback">Der skal vælges en ansvarlig</div>
                                     </div>
                                 </div>
-                                <div class="row mb-3">
+                                <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('DOCUMENT', 'responsibleOu')}">
                                     <label for="ouSelect" class="col-sm-2 col-form-label">Afdeling</label>
                                     <div class="col-sm-10">
                                         <select class="form-control form-select choices__input editField"
@@ -174,7 +174,7 @@
                                         </select>
                                     </div>
                                 </div>
-                                <div class="row mb-3">
+                                <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('DOCUMENT', 'department')}">
                                     <label for="departmentOuSelect" class="col-sm-2 col-form-label">Forvaltning</label>
                                     <div class="col-sm-10">
                                         <select class="form-control form-select choices__input editField"
@@ -189,12 +189,12 @@
                                 </div>
                             </form>
 
-                            <div class="row">
+                            <div class="row" th:classappend="${@fieldVisibilityService.hiddenClass('DOCUMENT', 'relations')}">
                                 <div
                                     th:replace="~{fragments/relations :: relationsfragment(relations=${relations}, completed=false, relatableId=${document.id}, customDelete=false)}"></div>
                             </div>
 
-                            <div class="row">
+                            <div class="row" th:classappend="${@fieldVisibilityService.hiddenClass('DOCUMENT', 'tags')}">
                                 <div th:replace="~{tags/fragment/related_tag_list :: related_tag_list (tags=${document.tags}, parentId=${document.id}, parentType='document', allowAdd=${changeableDocument}, allowRemove=${changeableDocument})}"></div>
                             </div>
                         </div>

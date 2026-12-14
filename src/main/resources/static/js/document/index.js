@@ -205,5 +205,5 @@ function initGrid() {
         grid,
         ['titel', 'allowedActions'],
         ['titel', 'allowedActions', 'documentType', 'status'],
-        ['id', 'isExternal'])
+        ['id', 'isExternal', ...(window.hiddenColumnIds ?? [])])
 }
