@@ -235,5 +235,5 @@ function initGrid() {
         grid,
         ['navn', 'allowedActions'],
         ['navn', 'allowedActions', 'antalLøsninger', 'opdateret', 'status'],
-        ['id', 'kitosUuid'])
+        ['id', 'kitosUuid', ...(window.hiddenColumnIds ?? [])])
 }

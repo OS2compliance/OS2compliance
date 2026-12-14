@@ -62,7 +62,7 @@ public class SupplierRestController {
 	private final SecurityUserService securityUserService;
 	private final ExcelExportHelperService excelExportHelperService;
 
-	record SupplierGridDTO(
+	public record SupplierGridDTO(
 			@ExcludeFromExport
 			long id,
 			@ExcelColumn(headerName = "Navn", order = 1)

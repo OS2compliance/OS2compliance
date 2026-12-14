@@ -45,7 +45,7 @@
                     <div class="tab-content">
                         <div id="_dm-tabsGenerelt" class="tab-pane fade active show" role="tabpanel" aria-labelledby="generelt-tab">
                             <div th:replace="~{suppliers/generelt :: generelt(${supplier})}" ></div>
-                            <div class="card shadow-none">
+                            <div class="card shadow-none" th:classappend="${@fieldVisibilityService.hiddenClass('SUPPLIER', 'contacts')}">
                                 <div class="card-header toolbar">
                                     <h5 class="toolbar-start m-0">Kontakter</h5>
                                     <div class="toolbar-end">
@@ -108,9 +108,11 @@
                                     </table>
                                 </div>
                             </div>
-                            <div th:replace="~{fragments/risks :: risksfragment(threatAssessments=${threatAssessments})}"></div>
+                            <div th:classappend="${@fieldVisibilityService.hiddenClass('SUPPLIER', 'risks')}">
+                                <div th:replace="~{fragments/risks :: risksfragment(threatAssessments=${threatAssessments})}"></div>
+                            </div>
                             <div class="row">
-                                <div sec:authorize="@accessEvaluator.document()" class="card shadow-none col-md-4 col-sm-12">
+                                <div sec:authorize="@accessEvaluator.document()" class="card shadow-none col-md-4 col-sm-12" th:classappend="${@fieldVisibilityService.hiddenClass('SUPPLIER', 'documents')}">
                                     <div class="card-header toolbar">
                                         <h5 class="toolbar-start m-0">Dokumenter</h5>
                                         <div class="toolbar-end">
@@ -132,7 +134,7 @@
                                         </table>
                                     </div>
                                 </div>
-                                <div sec:authorize="@accessEvaluator.task()" class="card shadow-none col-md-4 col-sm-12">
+                                <div sec:authorize="@accessEvaluator.task()" class="card shadow-none col-md-4 col-sm-12" th:classappend="${@fieldVisibilityService.hiddenClass('SUPPLIER', 'tasks')}">
                                     <div class="card-header toolbar">
                                         <h5 class="toolbar-start m-0">Opgaver</h5>
                                         <div class="toolbar-end">
@@ -155,7 +157,7 @@
                                     </div>
                                 </div>
 
-                                <div class="card shadow-none col-md-4 col-sm-12">
+                                <div class="card shadow-none col-md-4 col-sm-12" th:classappend="${@fieldVisibilityService.hiddenClass('SUPPLIER', 'incidents')}">
                                     <div class="card-header toolbar">
                                         <h5 class="toolbar-start m-0">Hændelser</h5>
                                         <div class="toolbar-end">
@@ -178,10 +180,12 @@
                                     </div>
                                 </div>
 
-                                <div th:replace="~{tags/fragment/related_tag_list :: related_tag_list (
-                                        tags=${supplier.tags}, parentId=${supplier.id}, parentType='supplier',
-                                        allowAdd=${changeableSupplier},
-                                        allowRemove=${changeableSupplier})}"></div>
+                                <div th:classappend="${@fieldVisibilityService.hiddenClass('SUPPLIER', 'tags')}">
+                                    <div th:replace="~{tags/fragment/related_tag_list :: related_tag_list (
+                                            tags=${supplier.tags}, parentId=${supplier.id}, parentType='supplier',
+                                            allowAdd=${changeableSupplier},
+                                            allowRemove=${changeableSupplier})}"></div>
+                                </div>
 
                             </div>
                         </div>
