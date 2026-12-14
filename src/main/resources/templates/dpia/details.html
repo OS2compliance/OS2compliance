@@ -63,7 +63,7 @@
                             </div>
 
                             <div class="accordion" id="_dm-dpiaAccordion">
-                                <div class="accordion-item">
+                                <div class="accordion-item" th:classappend="${@fieldVisibilityService.shown('DPIA', 'comment') or @fieldVisibilityService.shown('DPIA', 'tags')} ? '' : 'd-none'">
                                     <div class="accordion-header" id="commentAccordionHeading">
                                         <button class="accordion-button collapsed bg-light" type="button" data-bs-toggle="collapse" data-bs-target="#commentAccordionItem" aria-expanded="false" aria-controls="commentAccordionItem">
                                             Yderligere oplysninger
@@ -71,9 +71,9 @@
                                     </div>
                                     <div id="commentAccordionItem" class="accordion-collapse collapse" aria-labelledby="commentAccordionHeading" data-bs-parent="#_dm-dpiaAccordion" style="">
                                         <div class="accordion-body">
-                                            <textarea id="dpiaCommentArea" th:value="${dpia.comment}" class="form-control editField" placeholder="Indtast kommentar" rows="3" th:text="${dpia.comment}" th:readonly="${!changeable}"></textarea>
+                                            <textarea id="dpiaCommentArea" th:classappend="${@fieldVisibilityService.hiddenClass('DPIA', 'comment')}" th:value="${dpia.comment}" class="form-control editField" placeholder="Indtast kommentar" rows="3" th:text="${dpia.comment}" th:readonly="${!changeable}"></textarea>
                                         </div>
-                                        <div class="row mb-3">
+                                        <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('DPIA', 'tags')}">
                                             <div th:replace="~{tags/fragment/related_tag_list :: related_tag_list (
                                         tags=${dpia.tags}, parentId=${dpia.id}, parentType='dpia',
                                         allowAdd=${changeable},
