@@ -121,7 +121,7 @@ function CreateTable() {
                         const externalLink = row.cells[columnProperties.indexOf('externalLink')]['data']
                         const url = viewUrl + row.cells[columnProperties.indexOf('id')]['data'];
                         if (external) {
-                            return gridjs.html(`<a href="${escapeHtml(safeHref(externalLink))}" target="_blank" rel="noopener noreferrer">${escapeHtml(cell)} (Ekstern)</a>`);
+                            return gridjs.html(`<a href="${escapeHtml(safeHref(externalLink))}" target="_blank">${escapeHtml(cell)} (Ekstern)</a>`);
                         } else {
                             return gridjs.html(`<a href="${url}">${escapeHtml(cell)}</a>`);
                         }

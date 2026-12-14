@@ -341,5 +341,5 @@ function parseDkDate(value) {
 function formatAsLink(label, href, shouldOpenInWindow = false, isDraft = false) {
     const target = shouldOpenInWindow ? ' target="_blank" rel="noopener noreferrer"' : '';
     const draftBadge = isDraft ? ' <span class="badge bg-warning">Kladde</span>' : '';
-    return gridjs.html(`<a href="${escapeHtml(href ?? '#')}" ${target}>${escapeHtml(label)}</a>${draftBadge}`);
+    return gridjs.html(`<a href="${escapeHtml(href)}" ${target}>${escapeHtml(label)}</a>${draftBadge}`);
 }
