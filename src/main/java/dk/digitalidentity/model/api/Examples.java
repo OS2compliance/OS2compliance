@@ -73,6 +73,10 @@ public interface Examples {
     String SUPERVISORY_MODEL_IDENTIFIER = "supervision-model-dbs-123456";
     String ASSET_TYPE_NAME = "IT-system";
 	String ASSET_ARCHIVE_EXAMPLE = "UNDECIDED";
+	String ASSET_OVERSIGHT_CONCLUSION_EXAMPLE = "Leverandøren lever op til databehandleraftalen";
+	String ASSET_OVERSIGHT_STATUS_EXAMPLE = "GREEN";
+	String ASSET_OVERSIGHT_DBS_LINK_EXAMPLE = "https://dbs/rapport/123";
+	String ASSET_OVERSIGHT_DOCUMENTATION_LINK_EXAMPLE = "https://confluence/tilsyn";
 
 	String TASK_NAME_EXAMPLE = "Gennemgå adgangsrettigheder";
 	String TASK_DESCRIPTION_EXAMPLE = "En beskrivelse af opgaven";

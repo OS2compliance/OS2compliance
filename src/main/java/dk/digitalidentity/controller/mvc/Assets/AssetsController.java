@@ -872,30 +872,16 @@ public class AssetsController {
 				}
 				oversight.get().setNewInspectionDate(asset.getNextInspectionDate());
 			} else {
-				//Create
-				AssetOversight newOversight = new AssetOversight();
-				newOversight.setAsset(asset);
+				final AssetOversight newOversight = new AssetOversight();
 				newOversight.setConclusion(dto.conclusion);
-				if (Objects.isNull(dto.creationDate)) {
-					newOversight.setCreationDate(LocalDate.now());
-				} else {
-					newOversight.setCreationDate(dto.creationDate);
-				}
+				newOversight.setCreationDate(dto.creationDate);
 				newOversight.setResponsibleUser(dto.responsibleUser);
 				newOversight.setStatus(dto.status);
 				newOversight.setSupervisionModel(supervisionModel);
 				newOversight.setDbsLink(dto.dbsLink);
 				newOversight.setInternalDocumentationLink(dto.internalDocumentationLink);
-
-				if (dto.newInspectionDate == null) {
-					asset.setNextInspectionDate(assetService.getNextInspectionByInterval(asset, newOversight.getCreationDate()));
-				} else {
-					asset.setNextInspectionDate(dto.newInspectionDate);
-				}
-				newOversight.setNewInspectionDate(asset.getNextInspectionDate());
-				final AssetOversight attachedOversight = assetOversightService.create(newOversight);
-				assetOversightService.createTaskLogForAssociatedTask(attachedOversight);
-				asset.getAssetOversights().add(attachedOversight);
+				newOversight.setNewInspectionDate(dto.newInspectionDate);
+				assetOversightService.registerOversight(asset, newOversight);
 			}
 
 			if (redirectId == 0) {

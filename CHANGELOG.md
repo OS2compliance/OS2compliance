@@ -19,6 +19,7 @@ and this project adheres to adher to [Semantic Versioning](http://semver.org/).
 - (Ad-hoc) (API) En API-nøgle kan nu gøres skrivebeskyttet med kolonnen `read_only` i `api_clients`. En skrivebeskyttet nøgle får 403 på alt andet end GET, HEAD og OPTIONS. Eksisterende nøgler kan fortsat skrive
 - (Ad-hoc) (API) En API-nøgle kan angive brugeren, den handler for, i headeren `On-Behalf-Of`. Kaldet køres så som den aktive bruger med det brugernavn, så ændringer står i brugerens navn med nøglens navn i parentes i stedet for systemets; en ændring på vegne af en ukendt eller deaktiveret bruger giver 403, mens læsning kører som systemet
 - (Ad-hoc) (Udvikler) Administratorer kan nu oprette, redigere og slette API-nøgler under Udvikler > API-nøgler. En ny nøgle vises kun én gang, og ændringer står i handlingsloggen
+- (Ad-hoc) (API) Et aktivs tilsyn kan nu listes og registreres via `/api/v1/assets/{id}/oversights`. Et tilsyn registreret via API'et virker som i brugerfladen: aktivets næste tilsynsdato flyttes, og tilsynsopgaven logges og får ny frist
 
 ### Changed
 - (Ad-hoc) (Drift) Containeren kører nu som bruger 1000 med read-only filsystem og uden capabilities. Selvhostede installationer skal sikre, at monterede filer kan læses af uid 1000, og at /tmp er skrivbar
@@ -28,6 +29,7 @@ and this project adheres to adher to [Semantic Versioning](http://semver.org/).
 - (https://os2web.atlassian.net/browse/COMPLY-131) PUT på et aktiv via API'et fjerner nu leverandøren, når `supplier` udelades. Tidligere blev den eksisterende leverandør beholdt
 
 ### Fixed
+- (Ad-hoc) (Tilsyn) Et tilsyn med en konklusion på over ca. 2000 tegn kunne ikke gemmes, når aktivet havde en tilsynsopgave. Konklusionen afkortes nu i opgavens log, og hele konklusionen står på tilsynet
 - (Ad-hoc) (API) Listen over aktiver tog flere sekunder at hente med mange aktiver pr. side. Brugere, leverandører, afdelinger, links og egenskaber hentes nu samlet for hele siden, og status for risikovurdering slås op uden at gennemløbe alle relationer for hvert aktiv
 - (Ad-hoc) (API) Et dokument fra `/api/v2/documents` manglede `id` og `includeInYearWheel`, så det ikke kunne findes igen, og en rettelse tog det ud af årshjulet. Begge felter er nu med, `includeInYearWheel` læses fra dokumentets revisionskontrol, og udelades feltet ved PUT, beholdes værdien
 - (Ad-hoc) (API) Oprettelse af et aktiv uden `supplier` og af en leverandør uden `properties` fejlede med 500. Begge felter kan nu udelades, som dokumentationen siger
