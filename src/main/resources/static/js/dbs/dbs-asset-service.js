@@ -48,7 +48,7 @@ function DBSAssetService() {
                         let options = '';
                         for (let index = 0; index < cell.length; ++index) {
                             const asset = cell[index];
-                            options += `<option value="${asset.id}" selected>${asset.name}</option>`;
+                            options += `<option value="${asset.id}" selected>${escapeHtml(asset.name)}</option>`;
                         }
 
                         return gridjs.html(

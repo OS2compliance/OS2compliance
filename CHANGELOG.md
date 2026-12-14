@@ -16,6 +16,7 @@ and this project adheres to adher to [Semantic Versioning](http://semver.org/).
 - (Ad-hoc) (Fortegnelse, Risikovurderinger) Fortegnelsen og listen over risikovurderinger var flere sekunder om at loade ved mange risikovurderinger. De loader nu lige så hurtigt som aktivlisten
 - (Ad-hoc) (Opgaver) "Link til dokumentation" på en udført opgave gav en fejlside, hvis linket var gemt uden https:// foran. Linket får nu https:// foran, som de øvrige links på opgaven
 - (Ad-hoc) (Databehandling) En egen valgmulighed med komma i navnet, fx en forventet slettefrist, blev ikke gemt, når den blev valgt. Nye valgmuligheder får nu et id uden komma; en eksisterende skal oprettes igen
+- (Ad-hoc) (Lister) HTML i et navn, fx på en opgave, en behandlingsaktivitet, et dokument eller en risikovurdering, blev afviklet som kode hos dem der åbnede listen. Navnene vises nu som tekst. Links på eksterne risikovurderinger og i hændelsesfelter af typen link får https:// foran, hvis de ikke starter med http://, https:// eller mailto:
 
 
 ## [2.9.2] - 2026-11-25
