@@ -5,6 +5,8 @@ import jakarta.persistence.MappedSuperclass;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
 
+import java.util.regex.Pattern;
+
 /**
  * Shared url/name for the link entities. The setters enforce the invariants, so no caller needs to clean
  * the values before saving.
@@ -22,16 +24,18 @@ public abstract class AbstractLink {
 	@Column
 	private String name;
 
+	private static final Pattern SAFE_SCHEME = Pattern.compile("^(https?://|mailto:)", Pattern.CASE_INSENSITIVE);
+
 	/**
-	 * Trims the link and adds https:// if it has no scheme. A blank link becomes null. Also used by entities that hold a plain
-	 * link field instead of extending this class, so the rule exists in one place only.
+	 * Trims and adds https:// unless the link is http(s) or mailto:, as javascript: and the like run on click. Blank becomes null.
+	 * Also used by entities that hold a plain link field instead of extending this class, so the rule exists in one place only.
 	 */
 	public static String withScheme(final String link) {
 		if (link == null || link.isBlank()) {
 			return null;
 		}
-		final String trimmed = link.trim();
-		return trimmed.contains("://") ? trimmed : "https://" + trimmed;
+		final String trimmed = link.strip();
+		return SAFE_SCHEME.matcher(trimmed).find() ? trimmed : "https://" + trimmed;
 	}
 
 	public void setUrl(final String url) {

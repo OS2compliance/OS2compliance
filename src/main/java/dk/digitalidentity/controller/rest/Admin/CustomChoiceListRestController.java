@@ -80,9 +80,9 @@ public class CustomChoiceListRestController {
 			return ResponseEntity.badRequest().body(ChoiceValueResponse.error("Could not find choiceList"));
 		}
 
-		// Generate unique identifier using timestamp
+		// Generate unique identifier using timestamp; no commas, as sets of identifiers are stored comma separated
 		long timestamp = System.currentTimeMillis();
-		String identifier = choiceList.getIdentifier() + "-" + createChoiceListRecord.caption() + "-" + timestamp;
+		String identifier = choiceList.getIdentifier() + "-" + createChoiceListRecord.caption().replace(",", "") + "-" + timestamp;
 
 		try {
 			choiceService.createValue(choiceList, identifier, createChoiceListRecord.caption(), createChoiceListRecord.description());
