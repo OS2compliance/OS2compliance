@@ -9,6 +9,7 @@ import dk.digitalidentity.service.tag.TagableRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -37,8 +38,29 @@ public interface AssetDao extends TagableRepository<Asset> {
 
     List<Asset> findByDeletedFalse(Sort sort);
 
-	@Query("select a from Asset a where a.deleted = false")
+	// ordered, since the joins may otherwise change which rows land on a page
+	@EntityGraph(type = EntityGraph.EntityGraphType.LOAD, attributePaths = {"assetType", "assetCategory", "supervisoryModel", "supplier", "oversightResponsibleUser", "dataProcessing", "tia"})
+	@Query("select a from Asset a where a.deleted = false order by a.id")
 	Page<Asset> findNonDeletedAssets(Pageable pageable);
+
+	// one collection per query, as Hibernate refuses to fetch several lists at once
+	@Query("select a from Asset a left join fetch a.responsibleUsers where a in :assets")
+	List<Asset> fetchResponsibleUsers(@Param("assets") Collection<Asset> assets);
+
+	@Query("select a from Asset a left join fetch a.managers where a in :assets")
+	List<Asset> fetchManagers(@Param("assets") Collection<Asset> assets);
+
+	@Query("select a from Asset a left join fetch a.departments where a in :assets")
+	List<Asset> fetchDepartments(@Param("assets") Collection<Asset> assets);
+
+	@Query("select a from Asset a left join fetch a.suppliers s left join fetch s.supplier where a in :assets")
+	List<Asset> fetchSubSuppliers(@Param("assets") Collection<Asset> assets);
+
+	@Query("select a from Asset a left join fetch a.productLinks where a in :assets")
+	List<Asset> fetchProductLinks(@Param("assets") Collection<Asset> assets);
+
+	@Query("select a from Asset a left join fetch a.properties where a in :assets")
+	List<Asset> fetchProperties(@Param("assets") Collection<Asset> assets);
 
     long countByAssetType_Id(Long id);
 
@@ -49,6 +71,8 @@ public interface AssetDao extends TagableRepository<Asset> {
 	List<Asset> findAllById(Long id);
 
 	boolean existsBySupervisoryModelId(Long supervisoryModelId);
+
+	boolean existsByAssetCategoryId(Long assetCategoryId);
 
 	@Query("select count(a) from Asset a where a.supplier.id = :supplierId and a.deleted = false")
 	long countBySupplierId(@Param("supplierId") Long supplierId);

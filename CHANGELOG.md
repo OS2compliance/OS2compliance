@@ -11,6 +11,15 @@ and this project adheres to adher to [Semantic Versioning](http://semver.org/).
 - (https://os2web.atlassian.net/browse/COMPLY-131) API'et kan nu læse og skrive fortegnelser (inkl. databehandling og konsekvensvurdering), risikovurderinger (inkl. trusler), konsekvensanalyser (DPIA), hændelser og opgaver. Et ER-diagram over datamodellen findes under den nye menu "Udvikler" sammen med API-dokumentationen
 - (https://os2web.atlassian.net/browse/COMPLY-360) (Opgaver/Aktiver) Links på opgaver og kontroller og produktlinks på aktiver kan nu få et navn. Navnet vises som linktekst med den fulde adresse ved mouseover, og links uden navn vises som før
 - (https://os2web.atlassian.net/browse/COMPLY-466) API'et kan nu også håndtere kontaktpersoner, foranstaltninger, relationer, standarder med grupper og afsnit, trusselskataloger, tags, valglister, mailskabeloner og DPIA-skabelonen. Opgaver og kontroller kan udføres, foranstaltninger knyttes til trusler, risikovurderinger fravælges, TIA på aktiver accepteres og ansvar overdrages fra én bruger til en anden
+- (https://os2web.atlassian.net/browse/COMPLY-482) (Opgaver) Gentagelse kan nu også sættes til "Ugentligt" og "Hvert 4. år". "Hvert 4. år" kan også vælges som revisionsinterval på risikovurderinger, dokumenter og konsekvensanalyser og som interval for tilsyn
+- (https://os2web.atlassian.net/browse/COMPLY-414) (Fortegnelse) En behandlingsaktivitet kan nu kopieres fra Handlinger i oversigten. Kopien får alle felter og databehandlingen med og knyttes til de samme aktiver, leverandører og dokumenter. Konsekvensvurderingen starter tom, og risikovurderinger, konsekvensanalyser og opgaver kopieres ikke
+- (https://os2web.atlassian.net/browse/COMPLY-429) (Aktiver) Tilsynsoverblikket har tre nye kolonner, "Databehandleraftale", "DBA-dato" og "DBA-link", som kan til- og fravælges og er fravalgt som standard. Der kan sorteres og filtreres på dem, og de kommer med i Excel-udtrækket. Er databehandleraftalen sat til "Nej" eller "Ikke relevant", vises det i kolonnen "Tilsynsform"
+- (https://os2web.atlassian.net/browse/COMPLY-481) (Risikovurderinger) Ledelsesrapporten (Word og PDF) for en risikovurdering af et aktiv viser nu aktivets beskrivelse og, når aktivet har en leverandør, leverandørens beskrivelse under Systeminformation. Leverandørbeskrivelsen vises uden formatering, men med afsnit og punkter som linjeskift
+- (https://os2web.atlassian.net/browse/COMPLY-440) (Tilsyn) Tilsynsmodel-valglisten har fået værdien "NIS 2-tilsyn". Filteret "Tilsynsform" i tilsynsoverblikket rammer nu også "Yderligere tilsynsmodeller", og den nye kolonne "Seneste tilsyns form" kan til- og fravælges og filtreres på. Tilsynsopgaver fra DBS får et tag pr. kategori, "GDPR-tilsyn" eller "NIS 2-tilsyn", så de kan søges frem
+- (Ad-hoc) (API) En API-nøgle kan nu gøres skrivebeskyttet med kolonnen `read_only` i `api_clients`. En skrivebeskyttet nøgle får 403 på alt andet end GET, HEAD og OPTIONS. Eksisterende nøgler kan fortsat skrive
+- (Ad-hoc) (API) En API-nøgle kan angive brugeren, den handler for, i headeren `On-Behalf-Of`. Kaldet køres så som den aktive bruger med det brugernavn, så ændringer står i brugerens navn med nøglens navn i parentes i stedet for systemets; en ændring på vegne af en ukendt eller deaktiveret bruger giver 403, mens læsning kører som systemet
+- (Ad-hoc) (Udvikler) Administratorer kan nu oprette, redigere og slette API-nøgler under Udvikler > API-nøgler. En ny nøgle vises kun én gang, og ændringer står i handlingsloggen
+- (Ad-hoc) (API) Et aktivs tilsyn kan nu listes og registreres via `/api/v1/assets/{id}/oversights`. Et tilsyn registreret via API'et virker som i brugerfladen: aktivets næste tilsynsdato flyttes, og tilsynsopgaven logges og får ny frist
 
 ### Changed
 - (Ad-hoc) (Drift) Containeren kører nu som bruger 1000 med read-only filsystem og uden capabilities. Selvhostede installationer skal sikre, at monterede filer kan læses af uid 1000, og at /tmp er skrivbar
@@ -20,6 +29,13 @@ and this project adheres to adher to [Semantic Versioning](http://semver.org/).
 - (https://os2web.atlassian.net/browse/COMPLY-131) PUT på et aktiv via API'et fjerner nu leverandøren, når `supplier` udelades. Tidligere blev den eksisterende leverandør beholdt
 
 ### Fixed
+- (Ad-hoc) (Tilsyn) Et tilsyn med en konklusion på over ca. 2000 tegn kunne ikke gemmes, når aktivet havde en tilsynsopgave. Konklusionen afkortes nu i opgavens log, og hele konklusionen står på tilsynet
+- (Ad-hoc) (API) Listen over aktiver tog flere sekunder at hente med mange aktiver pr. side. Brugere, leverandører, afdelinger, links og egenskaber hentes nu samlet for hele siden, og status for risikovurdering slås op uden at gennemløbe alle relationer for hvert aktiv
+- (Ad-hoc) (API) Et dokument fra `/api/v2/documents` manglede `id` og `includeInYearWheel`, så det ikke kunne findes igen, og en rettelse tog det ud af årshjulet. Begge felter er nu med, `includeInYearWheel` læses fra dokumentets revisionskontrol, og udelades feltet ved PUT, beholdes værdien
+- (Ad-hoc) (API) Oprettelse af et aktiv uden `supplier` og af en leverandør uden `properties` fejlede med 500. Begge felter kan nu udelades, som dokumentationen siger
+- (Ad-hoc) (Dokumenter) Var et andet dokuments revisionskontrol koblet på et dokument, ændrede en redigering af dokumentet den anden kontrols frist, ansvarlige enhed og årshjul. Var koblingen til dokumentets egen kontrol fjernet, blev der oprettet en kontrol mere. Kontrollen findes nu ud fra det dokument, den er oprettet til
+- (Ad-hoc) (API) PUT på et aktiv fejlede med 500, når aktivet ikke havde en tilsynsmodel, og slettede ydelse, tredjelandsoverførsel og accepteret grundlag på underleverandører, der blev sendt med igen. Begge dele er rettet
+- (https://os2web.atlassian.net/browse/COMPLY-481) (Risikovurderinger) Uden leverandør viste ledelsesrapporten "Leverandør: Ukendt" i PDF og en tom række i Word. Rækken vises nu kun, når der er en leverandør
 - (Ad-hoc) (Risikovurderinger) PDF-rapporten for en risikovurdering af en fortegnelse viste altid "Ikke udfyldt" ved "Brugerstyring udarbejdet" og "Loggningsprocedure udarbejdet". Værdierne hentes nu fra fortegnelsens databehandling
 - (Ad-hoc) (Risikovurderinger) Ledelsesrapporten for en risikovurdering af et aktiv viste "Formål: Ikke angivet", selvom formål kun findes på fortegnelser. Rækken vises nu kun for fortegnelser, og Excel-udtrækket lader formål stå tomt for aktiver
 - (Ad-hoc) (Generelt) Brugere med rettighed til egne poster kunne i nogle dialoger og handlinger se, ændre eller slette risikovurderinger, opgaver, konsekvensanalyser, dokumenter og aktiver, som de ikke var ansvarlige for, og en oprettelse kunne ramme en eksisterende post. Ansvaret tjekkes nu på den gemte post, og en oprettelse laver altid en ny
@@ -31,6 +47,11 @@ and this project adheres to adher to [Semantic Versioning](http://semver.org/).
 - (Ad-hoc) (Generelt) Detaljesider med relaterede poster, fx et aktiv med opgaver, blev afbrudt midt i visningen. Siderne vises nu helt igen
 - (Ad-hoc) (Generelt) Navne, titler og formateret tekst gemt af én bruger kunne i visse lister, dropdowns og beskrivelser blive fortolket som HTML hos andre brugere. Navne og titler vises nu altid som tekst, og formateret tekst begrænses til almindelig formatering, links og billeder
 - (Ad-hoc) (Aktiver) Skiftede et system rettighedshaver i OS2kitos, beholdt aktivet den gamle leverandør, når den var oprettet af OS2kitos-synkroniseringen. Leverandøren på OS2kitos-aktiver følger nu rettighedshaveren, og en leverandør omdøbt i OS2compliance genkendes stadig
+- (Ad-hoc) (Rapporter) Rapporterne Kontaktpersoner og NSIS kunne ikke åbnes i Excel, fordi de blev gemt som .xlsx, selvom filerne er i det ældre .xls-format. De gemmes nu som .xls
+- (Ad-hoc) (Aktiver) Synkroniseringen af sletninger fra OS2kitos fejlede, så aktiver hvis IT-system eller anvendelse var slettet i Kitos, forblev aktive. Sletninger findes nu ved at sammenligne med kommunens anvendelser i Kitos, og kun når synkronisering af IT-systemer er slået til
+- (Ad-hoc) CI: En integrationstest kunne efterlade sin databaseforbindelse med en anden kollation, så en senere test fejlede afhængigt af rækkefølgen. Kollationen sættes nu tilbage
+- (Ad-hoc) (Fortegnelse, Risikovurderinger) Fortegnelsen og listen over risikovurderinger var flere sekunder om at loade ved mange risikovurderinger. De loader nu lige så hurtigt som aktivlisten
+- (Ad-hoc) (API) En afvist API-nøgle blev skrevet i klartekst i driftsloggen. Loggen angiver nu kun, om nøglen manglede eller var ukendt, samt sti og afsenderadresse
 
 
 ## [2.9.2] - 2026-11-25
@@ -42,7 +63,6 @@ and this project adheres to adher to [Semantic Versioning](http://semver.org/).
 - (Ad-hoc) (Dokumenter) Superbrugere fik "403 Forbudt", når de gemte ændringer på et dokument, de ikke selv var ansvarlige for, selvom de kunne åbne redigeringen. Superbrugere kan nu gemme ændringer på alle dokumenter
 - (Ad-hoc) (Fortegnelse) Tags kunne stå flere gange i listevisningen og Excel-udtrækket, når en behandlingsaktivitet havde flere ansvarlige, afdelinger eller forvaltninger. Hvert tag vises nu én gang, som på aktivlisten
 - (Ad-hoc) (Risikovurderinger) Når en risikovurdering blev signeret, blev den markeret som signeret, men rapporten fik ingen signatur. Rapporten signeres nu
-- (Ad-hoc) CI: En integrationstest kunne efterlade sin databaseforbindelse med en anden kollation, så en senere test fejlede afhængigt af rækkefølgen. Kollationen sættes nu tilbage
 
 
 ## [2.9.1] - 2026-11-10

@@ -5,10 +5,13 @@ import dk.digitalidentity.dao.RegisterDao;
 import dk.digitalidentity.dao.grid.RegisterGridDao;
 import dk.digitalidentity.model.entity.ConsequenceAssessment;
 import dk.digitalidentity.model.entity.DataProcessing;
+import dk.digitalidentity.model.entity.DataProcessingCategoriesRegistered;
 import dk.digitalidentity.model.entity.Register;
 import dk.digitalidentity.model.entity.Relation;
+import dk.digitalidentity.model.entity.RelationProperty;
 import dk.digitalidentity.model.entity.Tag;
 import dk.digitalidentity.model.entity.User;
+import dk.digitalidentity.model.entity.data_processing.DataProcessingInfoReceiver;
 import dk.digitalidentity.model.entity.enums.RelationType;
 import dk.digitalidentity.model.entity.grid.RegisterGrid;
 import dk.digitalidentity.security.Roles;
@@ -23,9 +26,14 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -40,6 +48,11 @@ public class RegisterService implements TagableService<Register> {
 	private final RegisterGridDao registerGridDao;
     private final ConsequenceAssessmentDao consequenceAssessmentDao;
 	private final RelationService relationService;
+	private final RelatableService relatableService;
+
+	public static final int NAME_MAX_LENGTH = 768;
+
+	private static final List<RelationType> COPIED_RELATION_TYPES = List.of(RelationType.ASSET, RelationType.SUPPLIER, RelationType.DOCUMENT);
 
 	public boolean isResponsibleFor(Register register) {
 		return register.getResponsibleUsers().stream().anyMatch(user -> user.getUuid().equals(SecurityUtil.getPrincipalUuid()))
@@ -125,6 +138,127 @@ public class RegisterService implements TagableService<Register> {
         }
         return registerDao.saveAndFlush(savedRegister);
     }
+
+	/**
+	 * Creates a new register from the source. Assets, suppliers and documents are related to the copy as well, while
+	 * tasks, risk assessments and DPIAs stay with the source. The consequence assessment starts out empty.
+	 */
+	@Transactional
+	public Register copy(final Register source, final String name) {
+		final Register copy = new Register();
+		copy.setName(name);
+		// Without this Relatable falls back to "system"
+		copy.setCreatedBy(SecurityUtil.getLoggedInUserUuid());
+
+		copy.setDescription(source.getDescription());
+		copy.setPurpose(source.getPurpose());
+		copy.setPurposeNotes(source.getPurposeNotes());
+		copy.setCriticality(source.getCriticality());
+		copy.setSecurityPrecautions(source.getSecurityPrecautions());
+		copy.setInformationResponsible(source.getInformationResponsible());
+		copy.setEmergencyPlanLink(source.getEmergencyPlanLink());
+		copy.setInformationObligation(source.getInformationObligation());
+		copy.setInformationObligationDesc(source.getInformationObligationDesc());
+		copy.setConsent(source.getConsent());
+		copy.setStatus(source.getStatus());
+		copy.setGdprChoices(mutableCopy(source.getGdprChoices()));
+		copy.setSupplementalLegalBasis(source.getSupplementalLegalBasis());
+		copy.setOtherLegalReferences(source.getOtherLegalReferences());
+		copy.setOldRegisterRegarding(source.getOldRegisterRegarding());
+		copy.setRegisterRegarding(new LinkedHashSet<>(source.getRegisterRegarding()));
+
+		copy.setResponsibleUsers(mutableCopy(source.getResponsibleUsers()));
+		copy.setCustomResponsibleUsers(mutableCopy(source.getCustomResponsibleUsers()));
+		copy.setResponsibleOus(mutableCopy(source.getResponsibleOus()));
+		copy.setDepartments(mutableCopy(source.getDepartments()));
+
+		copy.setKleMainGroups(mutableCopy(source.getKleMainGroups()));
+		copy.setKleGroups(mutableCopy(source.getKleGroups()));
+		copy.setKleSubjects(mutableCopy(source.getKleSubjects()));
+		copy.setRelevantKLELegalReferences(mutableCopy(source.getRelevantKLELegalReferences()));
+		copy.setTags(mutableCopy(source.getTags()));
+
+		copy.setDataProcessing(copyDataProcessing(source.getDataProcessing()));
+
+		final Register saved = save(copy);
+		copyRelations(source, saved);
+		return saved;
+	}
+
+	private static DataProcessing copyDataProcessing(final DataProcessing source) {
+		if (source == null) {
+			return null;
+		}
+
+		final DataProcessing copy = new DataProcessing();
+		copy.setAccessWhoIdentifiers(mutableCopy(source.getAccessWhoIdentifiers()));
+		copy.setAccessCountIdentifier(source.getAccessCountIdentifier());
+		copy.setPersonCountIdentifier(source.getPersonCountIdentifier());
+		copy.setTypesOfPersonalInformationFreetext(source.getTypesOfPersonalInformationFreetext());
+		copy.setStorageTimeIdentifiers(mutableCopy(source.getStorageTimeIdentifiers()));
+		copy.setDeletionProcedure(source.getDeletionProcedure());
+		copy.setDeletionProcedureLink(source.getDeletionProcedureLink());
+		copy.setElaboration(source.getElaboration());
+		copy.setDeletionAppliesToAll(source.isDeletionAppliesToAll());
+		copy.setManagementProcedure(source.getManagementProcedure());
+		copy.setUserManagementProcedureLink(source.getUserManagementProcedureLink());
+		copy.setLoggingProcedure(source.getLoggingProcedure());
+		copy.setLoggingProcedureLink(source.getLoggingProcedureLink());
+		copy.setRemarks(source.getRemarks());
+		source.getRegisteredCategories().forEach(category -> copy.getRegisteredCategories().add(copyCategory(category, copy)));
+		return copy;
+	}
+
+	private static DataProcessingCategoriesRegistered copyCategory(final DataProcessingCategoriesRegistered source, final DataProcessing target) {
+		final DataProcessingCategoriesRegistered copy = DataProcessingCategoriesRegistered.builder()
+				.dataProcessing(target)
+				.personCategoriesRegisteredIdentifier(source.getPersonCategoriesRegisteredIdentifier())
+				.personCategoriesInformationIdentifiers(mutableCopy(source.getPersonCategoriesInformationIdentifiers()))
+				.informationPassedOn(source.getInformationPassedOn())
+				.informationReceiversOld(mutableCopy(source.getInformationReceiversOld()))
+				.receiverComment(source.getReceiverComment())
+				.note(source.getNote())
+				.build();
+		copy.setInformationReceivers(source.getInformationReceivers().stream()
+				.map(receiver -> DataProcessingInfoReceiver.builder()
+						.receiverLocation(receiver.getReceiverLocation())
+						.choiceValue(receiver.getChoiceValue())
+						.dataProcessingCategoriesRegistered(copy)
+						.build())
+				.collect(Collectors.toCollection(HashSet::new)));
+		return copy;
+	}
+
+	private void copyRelations(final Register source, final Register copy) {
+		final Map<Long, Map<String, String>> propertiesByRelatedId = new LinkedHashMap<>();
+		for (final RelationType type : COPIED_RELATION_TYPES) {
+			for (final Relation relation : relationService.findRelatedToWithType(source, type)) {
+				propertiesByRelatedId.putIfAbsent(relatedId(relation, source), propertiesOf(relation));
+			}
+		}
+
+		// relate() copies the properties and lets the asset assessment of the copy be calculated
+		propertiesByRelatedId.forEach((relatedId, properties) -> relatableService.findById(relatedId)
+				.filter(related -> !related.isDeleted())
+				.ifPresent(related -> relationService.relate(copy, related, properties)));
+	}
+
+	private static Long relatedId(final Relation relation, final Register source) {
+		return Objects.equals(relation.getRelationAId(), source.getId()) ? relation.getRelationBId() : relation.getRelationAId();
+	}
+
+	private static Map<String, String> propertiesOf(final Relation relation) {
+		return relation.getProperties().stream()
+				.collect(Collectors.toMap(RelationProperty::getKey, RelationProperty::getValue, (first, second) -> second));
+	}
+
+	private static <T> List<T> mutableCopy(final List<T> source) {
+		return source == null ? new ArrayList<>() : new ArrayList<>(source);
+	}
+
+	private static <T> Set<T> mutableCopy(final Set<T> source) {
+		return source == null ? new HashSet<>() : new HashSet<>(source);
+	}
 
     @Transactional
     public void delete(final Register register) {

@@ -592,6 +592,7 @@ public class TaskService implements TagableService<Task> {
 
     private LocalDate addInterval(final LocalDate date, final TaskRepetition repetition, final long multiplier) {
         return switch (repetition) {
+			case WEEKLY -> date.plusWeeks(multiplier);
 			case EVERY_2_MONTHS -> date.plusMonths(2L * multiplier);
 			case EVERY_3_MONTHS -> date.plusMonths(3L * multiplier);
 			case EVERY_4_MONTHS -> date.plusMonths(4L * multiplier);
@@ -601,6 +602,7 @@ public class TaskService implements TagableService<Task> {
             case YEARLY -> date.plusYears(multiplier);
             case EVERY_SECOND_YEAR -> date.plusYears(2L * multiplier);
             case EVERY_THIRD_YEAR -> date.plusYears(3L * multiplier);
+            case EVERY_FOURTH_YEAR -> date.plusYears(4L * multiplier);
             case NONE -> throw new IllegalStateException("addInterval called with NONE repetition");
             default -> throw new IllegalStateException("addInterval called with unsupported repetition: " + repetition);
         };
@@ -698,6 +700,10 @@ public class TaskService implements TagableService<Task> {
 
 	public List<Task> getByIds (List<Long> ids) {
 		return taskDao.findAllById(ids);
+	}
+
+	public List<TaskDao.DocumentCheck> findDocumentChecks(final Collection<String> documentIds) {
+		return documentIds.isEmpty() ? List.of() : taskDao.findDocumentChecks(documentIds);
 	}
 
 	public boolean isInUseOnTaskLog(Long existingId) {

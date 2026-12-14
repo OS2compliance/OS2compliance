@@ -40,6 +40,7 @@ import dk.digitalidentity.model.entity.enums.EstimationDTO;
 import dk.digitalidentity.model.entity.enums.ForwardInformationToOtherSuppliers;
 import dk.digitalidentity.model.entity.enums.RelationType;
 import dk.digitalidentity.model.entity.enums.RiskAssessment;
+import dk.digitalidentity.model.entity.enums.StandardAssetCategory;
 import dk.digitalidentity.model.entity.enums.TaskRepetition;
 import dk.digitalidentity.model.entity.enums.TaskType;
 import dk.digitalidentity.model.entity.enums.ThreatAssessmentReportApprovalStatus;
@@ -53,7 +54,6 @@ import dk.digitalidentity.service.tag.TagableService;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
@@ -72,6 +72,9 @@ import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
 import org.xhtmlrenderer.pdf.ITextRenderer;
 
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -93,9 +96,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
-import javax.imageio.ImageIO;
-import javax.imageio.ImageReader;
-import javax.imageio.stream.ImageInputStream;
 
 import static dk.digitalidentity.Constants.ASSOCIATED_ASSET_DPIA_PROPERTY;
 import static dk.digitalidentity.service.FilterService.buildPageable;
@@ -166,9 +166,19 @@ public class AssetService implements TagableService<Asset> {
 		return assetDao.findAll(Pageable.ofSize(pageSize).withPage(page));
 	}
 
+	/** Fetches what the API returns for the whole page up front, instead of one lookup per asset while mapping. */
+	@Transactional(readOnly = true)
 	public Page<Asset> getPagedNonDeleted(final int pageSize, final int page) {
-		Pageable pageable = PageRequest.of(page, pageSize);
-		return assetDao.findNonDeletedAssets(pageable);
+		final Page<Asset> assets = assetDao.findNonDeletedAssets(PageRequest.of(page, pageSize));
+		if (assets.hasContent()) {
+			assetDao.fetchResponsibleUsers(assets.getContent());
+			assetDao.fetchManagers(assets.getContent());
+			assetDao.fetchDepartments(assets.getContent());
+			assetDao.fetchSubSuppliers(assets.getContent());
+			assetDao.fetchProductLinks(assets.getContent());
+			assetDao.fetchProperties(assets.getContent());
+		}
+		return assets;
 	}
 
 	public List<Asset> getAllSortedByName() {
@@ -225,6 +235,10 @@ public class AssetService implements TagableService<Asset> {
 
 	public Optional<Asset> findByProperty(final String key, final String value) {
 		return assetDao.findByPropertyValue(key, value);
+	}
+
+	public List<Asset> findWithProperty(final String key) {
+		return assetDao.findWithPropertyKey(key);
 	}
 
 	public List<Asset> findAllByRelations(final List<Relation> relations) {
@@ -285,6 +299,7 @@ public class AssetService implements TagableService<Asset> {
 			case YEAR -> date.plusYears(1);
 			case EVERY_2_YEARS -> date.plusYears(2);
 			case EVERY_3_YEARS -> date.plusYears(3);
+			case EVERY_4_YEARS -> date.plusYears(4);
 		};
 	}
 
@@ -375,6 +390,7 @@ public class AssetService implements TagableService<Asset> {
 			case YEARLY -> task.setRepetition(TaskRepetition.YEARLY);
 			case EVERY_SECOND_YEAR -> task.setRepetition(TaskRepetition.EVERY_SECOND_YEAR);
 			case EVERY_THIRD_YEAR -> task.setRepetition(TaskRepetition.EVERY_THIRD_YEAR);
+			case EVERY_FOURTH_YEAR -> task.setRepetition(TaskRepetition.EVERY_FOURTH_YEAR);
 			case NONE -> task.setRepetition(TaskRepetition.NONE);
 		}
 	}
@@ -416,8 +432,10 @@ public class AssetService implements TagableService<Asset> {
 		return new PlaceholderInfo(dataProcessing.getTypesOfPersonalInformationFreetext() == null ? "" : dataProcessing.getTypesOfPersonalInformationFreetext(), selectedAccessWhoTitles, selectedAccessCountTitle, howLongTitle, personalDataTypesTitles, categoriesOfRegisteredTitles);
 	}
 
-	public boolean isInUseOnAssets(Long assetTypeId) {
-		return assetDao.countByAssetType_Id(assetTypeId) > 0 || assetDao.existsBySupervisoryModelId(assetTypeId);
+	public boolean isInUseOnAssets(Long choiceValueId) {
+		return assetDao.countByAssetType_Id(choiceValueId) > 0
+				|| assetDao.existsBySupervisoryModelId(choiceValueId)
+				|| assetDao.existsByAssetCategoryId(choiceValueId);
 	}
 
 	@Override
@@ -1003,5 +1021,37 @@ public class AssetService implements TagableService<Asset> {
 				.findAny()
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "AssetType identifier is not valid"));
 		asset.setAssetType(assetType);
+	}
+
+	/**
+	 * The original categories are found by their API name (GREEN, YELLOW, WHITE, RED) also when they have been
+	 * renamed. Any other value is looked up by its name in the choice list. No value clears the category.
+	 */
+	public void setAssetCategory(final String category, final Asset asset) {
+		if (!StringUtils.hasText(category)) {
+			asset.setAssetCategory(null);
+			return;
+		}
+
+		final Optional<String> standardIdentifier = StandardAssetCategory.fromApiName(category)
+				.map(StandardAssetCategory::getIdentifier);
+		final ChoiceValue value = choiceService.getAssetCategoryChoiceList().getValues().stream()
+				.filter(candidate -> standardIdentifier
+						.map(identifier -> identifier.equals(candidate.getIdentifier()))
+						.orElseGet(() -> candidate.getCaption().equalsIgnoreCase(category.trim())))
+				.findFirst()
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "AssetCategory is not valid"));
+		asset.setAssetCategory(value);
+	}
+
+	/**
+	 * A submitted form can carry the id of any choice value, so it has to belong to the category list.
+	 */
+	public ChoiceValue validAssetCategory(final ChoiceValue submitted) {
+		if (submitted == null) {
+			return null;
+		}
+		return choiceService.findValueInList(choiceService.getAssetCategoryChoiceList(), submitted.getId())
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Kategorien findes ikke"));
 	}
 }

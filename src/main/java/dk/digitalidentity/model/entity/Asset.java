@@ -3,7 +3,6 @@ package dk.digitalidentity.model.entity;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import dk.digitalidentity.model.dto.tag.Tagable;
 import dk.digitalidentity.model.entity.enums.ArchiveDuty;
-import dk.digitalidentity.model.entity.enums.AssetCategory;
 import dk.digitalidentity.model.entity.enums.AssetStatus;
 import dk.digitalidentity.model.entity.enums.ColorStatus;
 import dk.digitalidentity.model.entity.enums.ContainsAITechnologyEnum;
@@ -124,9 +123,10 @@ public class Asset extends Relatable implements HasMultipleResponsibleUsers, Has
     @Enumerated(EnumType.STRING)
     private AssetStatus assetStatus;
 
-    @Column
-    @Enumerated(EnumType.STRING)
-    private AssetCategory assetCategory;
+	@ManyToOne
+	@JoinColumn(name = "asset_category")
+	@Audited(targetAuditMode = RelationTargetAuditMode.NOT_AUDITED)
+	private ChoiceValue assetCategory;
 
     @Column
     @Enumerated(EnumType.STRING)
@@ -313,15 +313,15 @@ public class Asset extends Relatable implements HasMultipleResponsibleUsers, Has
 	private DPIACompletionStatus dpiaCompletionStatus;
 
 	@StatisticLabel("Status for risikovurdering")
+	// one lookup per side so each uses its relation index; an OR across both sides made MariaDB scan the relations for every asset
 	@Formula("(SELECT CASE " +
 			"WHEN a.threat_assessment_opt_out THEN 'OPTED_OUT' " +
 			"WHEN EXISTS (" +
-			"SELECT 1 FROM relations r " +
-			"JOIN threat_assessments ta ON (" +
-			"(r.relation_a_type = 'ASSET' AND r.relation_b_type = 'THREAT_ASSESSMENT' AND r.relation_a_id = id AND r.relation_b_id = ta.id) OR " +
-			"(r.relation_b_type = 'ASSET' AND r.relation_a_type = 'THREAT_ASSESSMENT' AND r.relation_b_id = id AND r.relation_a_id = ta.id)" +
-			") " +
-			"WHERE ta.assessment IS NOT NULL" +
+			"SELECT 1 FROM relations r JOIN threat_assessments ta ON ta.id = r.relation_b_id " +
+			"WHERE r.relation_a_type = 'ASSET' AND r.relation_b_type = 'THREAT_ASSESSMENT' AND r.relation_a_id = id AND ta.assessment IS NOT NULL" +
+			") OR EXISTS (" +
+			"SELECT 1 FROM relations r JOIN threat_assessments ta ON ta.id = r.relation_a_id " +
+			"WHERE r.relation_b_type = 'ASSET' AND r.relation_a_type = 'THREAT_ASSESSMENT' AND r.relation_b_id = id AND ta.assessment IS NOT NULL" +
 			") THEN 'COMPLETED' " +
 			"ELSE 'PENDING' " +
 			"END " +

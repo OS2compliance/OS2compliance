@@ -22,6 +22,7 @@ import dk.digitalidentity.model.entity.Property;
 import dk.digitalidentity.model.entity.Supplier;
 import dk.digitalidentity.model.entity.Tag;
 import dk.digitalidentity.model.entity.User;
+import dk.digitalidentity.model.entity.enums.StandardAssetCategory;
 import dk.digitalidentity.model.entity.grid.AssetGrid;
 import dk.digitalidentity.security.Roles;
 import dk.digitalidentity.security.SecurityUtil;
@@ -73,8 +74,8 @@ public interface AssetMapper {
             .assessment(nullSafe(() -> assetGrid.getAssessment().getMessage()))
             .assessmentOrder(assetGrid.getAssessmentOrder())
             .assetStatus(nullSafe(() -> assetGrid.getAssetStatus().getMessage()))
-            .assetCategory(nullSafe(() -> assetGrid.getAssetCategory().getMessage()))
-            .assetCategoryOrder(nullSafe(assetGrid::getAssetCategoryOrder))
+			.assetCategory(assetGrid.getAssetCategory())
+			.assetCategoryOrder(nullSafe(assetGrid::getAssetCategoryOrder))
 
             .kitos(nullSafe(() -> BooleanUtils.toStringTrueFalse(assetGrid.isKitos() || assetGrid.isOldKitos())))
 			.registers(nullSafe(assetGrid::getRegisters))
@@ -177,6 +178,7 @@ public interface AssetMapper {
         @Mapping(source = "suppliers", target = "subSuppliers"),
         @Mapping(source = "assetType", target = "assetType"),
         @Mapping(source = "productLinks", target = "productLinks"),
+		@Mapping(source = "assetCategory", target = "assetCategory", qualifiedByName = "assetCategoryApiName"),
     })
     AssetEO toEO(Asset asset);
 
@@ -200,6 +202,11 @@ public interface AssetMapper {
             .name(choiceValue.getCaption())
             .build();
     }
+
+	@Named("assetCategoryApiName")
+	default String assetCategoryApiName(final ChoiceValue category) {
+		return category == null ? null : StandardAssetCategory.apiNameOf(category);
+	}
 
 	default List<String> map(List<AssetProductLink> links) {
 		if (links == null) return null;
@@ -232,6 +239,9 @@ public interface AssetMapper {
     List<Supplier> fromEO(final List<SupplierWriteEO> suppliers);
 
     default Supplier fromWriteEO(final SupplierWriteEO supplierWriteEO) {
+        if (supplierWriteEO == null) {
+            return null;
+        }
         final Supplier supplier = new Supplier();
         supplier.setId(supplierWriteEO.getId());
         return supplier;
@@ -268,6 +278,7 @@ public interface AssetMapper {
         @Mapping(target = "dpiaOptOutReason", ignore = true),
         @Mapping(target = "oversightResponsibleUser", ignore = true),
         @Mapping(target = "assetType", ignore = true),
+		@Mapping(target = "assetCategory", ignore = true),
 		// Not taken from the payload; the asset starts out "uafklaret" like the other create paths.
 		@Mapping(target = "aiStatus", constant = "UNDECIDED"),
 		@Mapping(target = "active", ignore = true),

@@ -61,6 +61,7 @@ import dk.digitalidentity.service.kle.KLESubjectService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.tuple.Pair;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
@@ -158,6 +159,41 @@ public class RegisterController {
         final Register saved = registerService.save(register);
         return "redirect:/registers/" + saved.getId();
     }
+
+	@RequireCreateAll
+	@Transactional
+	@GetMapping("{id}/copy")
+	public String copyForm(final Model model, @PathVariable final Long id) {
+		final Register source = findReadableRegister(id);
+		model.addAttribute("register", source);
+		model.addAttribute("suggestedName", StringUtils.truncate("Kopi af " + source.getName(), RegisterService.NAME_MAX_LENGTH));
+		model.addAttribute("nameMaxLength", RegisterService.NAME_MAX_LENGTH);
+		return "registers/copyForm";
+	}
+
+	@RequireCreateAll
+	@Transactional
+	@PostMapping("{id}/copy")
+	public String copy(@PathVariable final Long id, @RequestParam final String name) {
+		final Register source = findReadableRegister(id);
+		final String trimmedName = StringUtils.trimToEmpty(name);
+		if (trimmedName.isEmpty() || trimmedName.length() > RegisterService.NAME_MAX_LENGTH) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ugyldigt navn");
+		}
+
+		final Register copy = registerService.copy(source, trimmedName);
+		return "redirect:/registers/" + copy.getId();
+	}
+
+	// Same access rule as the view page
+	private Register findReadableRegister(final Long id) {
+		final Register register = registerService.findNotDeleted(id)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+		if (!SecurityUtil.isOperationAllowed(Roles.READ_ALL) && !registerService.isResponsibleFor(register)) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
+		return register;
+	}
 
 	@RequireUpdateOwnerOnly
 	@Transactional

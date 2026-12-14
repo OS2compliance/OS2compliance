@@ -10,6 +10,7 @@ import dk.digitalidentity.model.entity.DBSOversight;
 import dk.digitalidentity.model.entity.DBSSupplier;
 import dk.digitalidentity.model.entity.Property;
 import dk.digitalidentity.model.entity.Relation;
+import dk.digitalidentity.model.entity.Tag;
 import dk.digitalidentity.model.entity.Task;
 import dk.digitalidentity.model.entity.TaskLog;
 import dk.digitalidentity.model.entity.User;
@@ -21,6 +22,7 @@ import dk.digitalidentity.service.NotifyService;
 import dk.digitalidentity.service.RelationService;
 import dk.digitalidentity.service.SettingsService;
 import dk.digitalidentity.service.TaskService;
+import dk.digitalidentity.service.tag.TagService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -73,6 +75,8 @@ class DBSServiceTest {
 	private AssetOversightService assetOversightService;
 	@Mock
 	private OS2complianceConfiguration configuration;
+	@Mock
+	private TagService tagService;
 
 	@InjectMocks
 	private DBSService dbsService;
@@ -414,6 +418,41 @@ class DBSServiceTest {
 		verify(notifyService, never()).notifyOversightByEmail(any(), any());
 		assertThat(oversight.isTaskCreated()).isTrue();
 		verify(dbsOversightDao).save(oversight);
+	}
+
+	// ========== Tags pr. kategori ==========
+
+	@Test
+	void oversightResponsible_tagsReusedTask_withExistingTagForOversightCategory() {
+		// Given
+		oversight.getComplianceTypes().add("NIS 2");
+		Tag nis2Tag = Tag.builder().id(1L).value("NIS 2-tilsyn").build();
+		when(tagService.findByValue("NIS 2-tilsyn")).thenReturn(Optional.of(nis2Tag));
+
+		// When
+		dbsService.oversightResponsible();
+
+		// Then
+		assertThat(openTask.getTags()).containsExactly(nis2Tag);
+		verify(tagService, never()).create(any());
+	}
+
+	@Test
+	void oversightResponsible_tagsNewTask_withCreatedTagForOversightCategory() {
+		// Given - ingen åben opgave, og tagget findes ikke endnu
+		oversight.getComplianceTypes().add("GDPR");
+		when(relationService.findRelatedToWithType(any(DBSAsset.class), eq(RelationType.TASK))).thenReturn(List.of());
+		when(tagService.findByValue("GDPR-tilsyn")).thenReturn(Optional.empty());
+		Tag gdprTag = Tag.builder().id(2L).value("GDPR-tilsyn").build();
+		when(tagService.create(any(Tag.class))).thenReturn(gdprTag);
+
+		// When
+		dbsService.oversightResponsible();
+
+		// Then
+		ArgumentCaptor<Task> captor = ArgumentCaptor.forClass(Task.class);
+		verify(taskService).saveTask(captor.capture());
+		assertThat(captor.getValue().getTags()).containsExactly(gdprTag);
 	}
 
 	private static Relation relation(long aId, RelationType aType, long bId, RelationType bType) {

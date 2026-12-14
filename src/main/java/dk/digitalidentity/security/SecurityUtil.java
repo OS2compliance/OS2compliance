@@ -1,5 +1,6 @@
 package dk.digitalidentity.security;
 
+import dk.digitalidentity.model.entity.User;
 import dk.digitalidentity.model.entity.enums.RelationType;
 import dk.digitalidentity.samlmodule.model.SamlGrantedAuthority;
 import dk.digitalidentity.samlmodule.model.TokenUser;
@@ -16,6 +17,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 import static dk.digitalidentity.Constants.SYSTEM_USERID;
@@ -43,8 +45,8 @@ public class SecurityUtil {
         }
     }
 
-    // True for API calls (authenticated as the SYSTEM_USERID principal) and background jobs
-    // (no HTTP request, so no SecurityContext at all). False only for a real human SAML session.
+    // True for API calls not made on behalf of a user (authenticated as the SYSTEM_USERID principal) and background jobs
+    // (no HTTP request, so no SecurityContext at all). False for a real human, logged in or named by an API client in On-Behalf-Of.
     public static boolean isSystemOrigin() {
         if (!isLoggedIn()) {
             return true;
@@ -63,6 +65,22 @@ public class SecurityUtil {
         tokenUser.getAttributes().put(RolePostProcessor.ATTRIBUTE_USERID, SYSTEM_USERID);
         tokenUser.getAttributes().put(RolePostProcessor.ATTRIBUTE_NAME, username);
         final UsernamePasswordAuthenticationToken token = new UsernamePasswordAuthenticationToken(SYSTEM_USERID, "N/A", tokenUser.getAuthorities());
+        token.setDetails(tokenUser);
+        SecurityContextHolder.getContext().setAuthentication(token);
+    }
+
+    public static void loginApiUserOnBehalfOf(final User user, final String clientName) {
+        final TokenUser tokenUser = TokenUser.builder()
+            .cvr("N/A")
+            .authorities(List.of(new SamlGrantedAuthority(Roles.AUTHENTICATED)))
+            .username(user.getUuid())
+            .attributes(new HashMap<>())
+            .build();
+
+        tokenUser.getAttributes().put(RolePostProcessor.ATTRIBUTE_USERID, user.getUserId());
+        // The audit log shows this name, so it must also tell that the change came through the API client.
+        tokenUser.getAttributes().put(RolePostProcessor.ATTRIBUTE_NAME, user.getName() + " (via " + Objects.requireNonNullElse(clientName, "API") + ")");
+        final UsernamePasswordAuthenticationToken token = new UsernamePasswordAuthenticationToken(user.getUuid(), "N/A", tokenUser.getAuthorities());
         token.setDetails(tokenUser);
         SecurityContextHolder.getContext().setAuthentication(token);
     }

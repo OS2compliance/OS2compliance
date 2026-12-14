@@ -195,9 +195,9 @@
                                                             th:field="*{assetCategory}" name="assetCategory" id="assetCategory"
                                                             tabindex="-1" disabled>
                                                         <option value=""></option>
-                                                        <option
-                                                            th:each="category : ${T(dk.digitalidentity.model.entity.enums.AssetCategory).values()}"
-                                                            th:value="${category}" th:text="${category.message}"></option>
+                                                        <option th:each="category : ${allAssetCategories}"
+                                                                th:value="${category.id}" th:text="${category.caption}"
+                                                                th:selected="${asset.assetCategory != null and asset.assetCategory.id == category.id}"></option>
                                                     </select>
                                                 </div>
                                             </div>

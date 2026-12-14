@@ -9,8 +9,6 @@ public interface KitosConstants {
     String IT_SYSTEM_OFFSET_SETTING_KEY = "kitos_itsystems_offset";
     String IT_CONTRACT_OFFSET_SETTING_KEY = "kitos_itcontracts_offset";
     String IT_SYSTEM_USAGE_OFFSET_SETTING_KEY = "kitos_itsystem_usage_offset";
-    String USAGE_DELETION_OFFSET_USAGE_SETTING_KEY = "kitos_deletion_usage_offset";
-    String IT_SYSTEM_DELETION_OFFSET_USAGE_SETTING_KEY = "kitos_deletion_it_system_offset";
 
     String KITOS_UUID_PROPERTY_KEY = "kitos_uuid";
     String KITOS_USAGE_UUID_PROPERTY_KEY = "kitos_usage_uuid";

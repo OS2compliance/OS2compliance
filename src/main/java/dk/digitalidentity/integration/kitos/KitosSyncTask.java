@@ -8,7 +8,6 @@ import dk.kitos.api.model.ItSystemResponseDTO;
 import dk.kitos.api.model.ItSystemUsageResponseDTO;
 import dk.kitos.api.model.OrganizationUserResponseDTO;
 import dk.kitos.api.model.RoleOptionResponseDTO;
-import dk.kitos.api.model.TrackingEventResponseDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -62,12 +61,11 @@ public class KitosSyncTask {
 			final List<ItContractResponseDTO> changedContracts = kitosClientService.fetchChangedItContracts(municipalUuid, reimport);
 
 			if (!changedItSystemUsages.isEmpty() || !changedContracts.isEmpty()) {
-				Setting isAssetSyncEnabledSetting = settingsService.findBySettingKey(KitosConstants.KITOS_ENABLE_SYNC_ITSYSTEMS);
 				final List<RoleOptionResponseDTO> roles = kitosClientService.listRoles(municipalUuid);
 				final List<OrganizationUserResponseDTO> users = kitosClientService.listUsers(municipalUuid);
 				kitosService.syncRoles(roles);
 				kitosService.syncUsers(users);
-				if (isAssetSyncEnabledSetting != null && Boolean.parseBoolean(isAssetSyncEnabledSetting.getSettingValue())) {
+				if (itSystemSyncEnabled()) {
 					log.info("Starting IT-System sync");
 					final List<ItSystemResponseDTO> assocItSystems = changedItSystemUsages.stream()
 							.map(usage -> usage.getSystemContext().getUuid())
@@ -91,22 +89,25 @@ public class KitosSyncTask {
     @Scheduled(cron = "${os2compliance.integrations.kitos.deletion.cron}")
 //	@Scheduled(initialDelay = 1000, fixedRate = 100000000)
     public void syncDeletions() {
-        if (taskDisabled()) {
+        if (taskDisabled() || !itSystemSyncEnabled()) {
             return;
         }
         log.info("Starting Kitos deletion synchronisation");
-        
+
         try {
-		final List<TrackingEventResponseDTO> deletedSystemUsageTracking = kitosClientService.fetchDeletedSystemUsages(true);
-		final List<TrackingEventResponseDTO> deletedItSystems = kitosClientService.fetchDeletedItSystems(true);
-		kitosService.syncDeletedItSystems(deletedItSystems);
-		kitosService.syncDeletedItSystemUsages(deletedSystemUsageTracking);
-	}
-	catch (Exception ex) {
-		log.error("Error during Kitos deletion synchronisation", ex);
-	}
+			final UUID municipalUuid = kitosClientService.lookupMunicipalUuid(configuration.getMunicipal().getCvr());
+			kitosService.syncDeletions(kitosClientService.fetchItSystemByUsage(municipalUuid));
+		}
+		catch (Exception ex) {
+			log.error("Error during Kitos deletion synchronisation", ex);
+		}
 
         log.info("Finished Kitos deletion synchronisation");
+    }
+
+    private boolean itSystemSyncEnabled() {
+        final Setting setting = settingsService.findBySettingKey(KitosConstants.KITOS_ENABLE_SYNC_ITSYSTEMS);
+        return setting != null && Boolean.parseBoolean(setting.getSettingValue());
     }
 
     private boolean taskDisabled() {

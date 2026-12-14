@@ -156,7 +156,8 @@ public class AssetsController {
 
 	@RequireReadOwnerOnly
 	@GetMapping
-	public String assetsList() {
+	public String assetsList(final Model model) {
+		model.addAttribute("assetCategories", choiceService.getAssetCategories());
 		return "assets/index";
 	}
 
@@ -405,6 +406,7 @@ public class AssetsController {
 		model.addAttribute("customSystemResponsibleInput", settingsService.findBySettingKey(KITOS_RESPONSIBLE_ROLE_SETTING_INPUT_FIELD_NAME));
 		model.addAttribute("customSystemOperationResponsibleInput", settingsService.findBySettingKey(KITOS_OPERATION_RESPONSIBLE_ROLE_SETTING_INPUT_FIELD_NAME));
         model.addAttribute("allAssetTypes", choiceService.getAssetTypeChoiceList().getValues());
+		model.addAttribute("allAssetCategories", choiceService.getAssetCategories());
 
 		model.addAttribute("responsibleFieldChangeable", (SecurityUtil.isOperationAllowed(Roles.UPDATE_ALL) || assetService.isResponsibleFor(asset))); // Those responsible for an asset can change who is responsible
 		return "assets/view";
@@ -657,7 +659,7 @@ public class AssetsController {
 		existingAsset.setReEstablishmentPlanLink(asset.getReEstablishmentPlanLink());
 		existingAsset.setContractLink(asset.getContractLink());
 		existingAsset.setAssetStatus(asset.getAssetStatus());
-		existingAsset.setAssetCategory(asset.getAssetCategory());
+		existingAsset.setAssetCategory(assetService.validAssetCategory(asset.getAssetCategory()));
 		existingAsset.setDepartments(asset.getDepartments());
 		// Editable for kitos assets as well, the value is pushed back to OS2kitos by AssetUpdatedEvent.
 		existingAsset.setArchive(asset.getArchive());
@@ -870,30 +872,16 @@ public class AssetsController {
 				}
 				oversight.get().setNewInspectionDate(asset.getNextInspectionDate());
 			} else {
-				//Create
-				AssetOversight newOversight = new AssetOversight();
-				newOversight.setAsset(asset);
+				final AssetOversight newOversight = new AssetOversight();
 				newOversight.setConclusion(dto.conclusion);
-				if (Objects.isNull(dto.creationDate)) {
-					newOversight.setCreationDate(LocalDate.now());
-				} else {
-					newOversight.setCreationDate(dto.creationDate);
-				}
+				newOversight.setCreationDate(dto.creationDate);
 				newOversight.setResponsibleUser(dto.responsibleUser);
 				newOversight.setStatus(dto.status);
 				newOversight.setSupervisionModel(supervisionModel);
 				newOversight.setDbsLink(dto.dbsLink);
 				newOversight.setInternalDocumentationLink(dto.internalDocumentationLink);
-
-				if (dto.newInspectionDate == null) {
-					asset.setNextInspectionDate(assetService.getNextInspectionByInterval(asset, newOversight.getCreationDate()));
-				} else {
-					asset.setNextInspectionDate(dto.newInspectionDate);
-				}
-				newOversight.setNewInspectionDate(asset.getNextInspectionDate());
-				final AssetOversight attachedOversight = assetOversightService.create(newOversight);
-				assetOversightService.createTaskLogForAssociatedTask(attachedOversight);
-				asset.getAssetOversights().add(attachedOversight);
+				newOversight.setNewInspectionDate(dto.newInspectionDate);
+				assetOversightService.registerOversight(asset, newOversight);
 			}
 
 			if (redirectId == 0) {

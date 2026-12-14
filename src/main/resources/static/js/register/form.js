@@ -1,10 +1,10 @@
-
-
 let createRegisterService = new CreateRegisterService();
 let editRegisterService = new EditRegisterService();
+let copyRegisterService = new CopyRegisterService();
 document.addEventListener("DOMContentLoaded", function() {
     createRegisterService.init();
     editRegisterService.init();
+    copyRegisterService.init();
 });
 
 function CreateRegisterService() {
@@ -51,5 +51,28 @@ function EditRegisterService() {
     this.onLoaded = function() {
         choiceService.initUserSelect('editFormUserSelect', false);
         choiceService.initOUSelect('editFormOuSelect', false);
+    }
+}
+
+function CopyRegisterService() {
+    this.init = function() {}
+
+    this.show = function(registerId) {
+        fetch(`${copyUrl}${registerId}/copy`)
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`Kunne ikke åbne dialogen (${response.status})`);
+                }
+                return response.text();
+            })
+            .then(data => {
+                const dialog = document.getElementById('copyRegisterDialog');
+                dialog.innerHTML = data;
+                initFormValidationForForm('copyRegisterForm');
+                dialog.addEventListener('shown.bs.modal', () => document.getElementById('copyRegisterName').focus(), {once: true});
+                const copyRegisterModal = new bootstrap.Modal(dialog);
+                copyRegisterModal.show();
+            })
+            .catch(error => {toastService.error(error); console.error(error);});
     }
 }

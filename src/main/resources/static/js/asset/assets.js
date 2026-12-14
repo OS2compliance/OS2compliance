@@ -2,7 +2,7 @@ import ColumnOptions from "../grid-js-extension/column-options.js";
 import formatTags from "../tags/tag-grid-formatter.js";
 import { formatThreatTypes, formatThreatCatalogs, formatRiskAssessment } from "../risk-assessment-formatter.js";
 import { initSaveAsExcelButton } from "/js/excel-export/excel-export-init.js";
-import { formatColorStatus } from "./asset-color-status-formatter.js";
+import { formatCategory, formatColorStatus } from "./asset-color-status-formatter.js";
 
 let token = document.getElementsByName("_csrf")[0].getAttribute("content");
 
@@ -324,7 +324,7 @@ function initGrid() {
                     searchKey: 'assetCategory',
                     fieldId: 'assetCategorySearchSelector'
                 },
-                formatter: (cell, row) => formatColorStatus(cell)
+                formatter: (cell, row) => formatCategory(cell)
             },
             {
                 id: 'description',
