@@ -31,8 +31,10 @@ public class MailImageService {
 	public static final int MAX_BYTES = 50 * 1024;
 	public static final int MAX_WIDTH = 600;
 	public static final int MAX_HEIGHT = 200;
+	public static final String TOO_MANY_BYTES_MESSAGE = "Billedet er for stort. Højst " + (MAX_BYTES / 1024) + " KB er tilladt, fordi billedet følger med i hver enkelt mail.";
 
 	private static final String IMAGE_URL_PREFIX = "/file/img?key=";
+	public static final Map<String, Object> EDITOR_SETTINGS = Map.of("maxBytes", MAX_BYTES, "maxWidth", MAX_WIDTH, "maxHeight", MAX_HEIGHT, "tooManyBytesMessage", TOO_MANY_BYTES_MESSAGE);
 	private static final String KEY_FOLDER = "mail-images/";
 	private static final Map<String, String> MIME_TYPES = Map.of("png", "image/png", "jpeg", "image/jpeg", "gif", "image/gif");
 	private static final Map<String, String> EXTENSIONS = Map.of("image/png", "png", "image/jpeg", "jpg", "image/gif", "gif");
@@ -69,7 +71,7 @@ public class MailImageService {
 			throw new MailImageException("Der blev ikke modtaget nogen fil.");
 		}
 		if (data.length > MAX_BYTES) {
-			throw new MailImageException("Billedet er for stort. Højst " + (MAX_BYTES / 1024) + " KB er tilladt, fordi billedet følger med i hver enkelt mail.");
+			throw new MailImageException(TOO_MANY_BYTES_MESSAGE);
 		}
 
 		// The format comes from the file content, not from the file name or the content type sent by the browser

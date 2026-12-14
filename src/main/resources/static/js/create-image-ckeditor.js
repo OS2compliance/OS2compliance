@@ -196,6 +196,9 @@ export function CreateImageCkEditor (uploadUrl, element, callback, options = {})
     ClassicEditor.create(element, config).then( editor => {
         if (options.emailSafe) {
             limitImagesToOriginalSize(editor);
+            if (options.maxUploadBytes) {
+                rejectTooLargeUploads(editor, options.maxUploadBytes, options.maxUploadBytesMessage);
+            }
         }
         callback(editor);
     }).catch( error => {
@@ -224,4 +227,17 @@ function limitImagesToOriginalSize (editor) {
         }
         return changed;
     });
+}
+
+// The server's multipart limit rejects a large file before the upload endpoint can answer with a readable message
+function rejectTooLargeUploads (editor, maxBytes, message) {
+    const fileRepository = editor.plugins.get('FileRepository');
+    const createUploadAdapter = fileRepository.createUploadAdapter;
+    fileRepository.createUploadAdapter = loader => {
+        const adapter = createUploadAdapter(loader);
+        return {
+            upload: () => loader.file.then(file => file.size > maxBytes ? Promise.reject(message) : adapter.upload()),
+            abort: () => adapter.abort()
+        };
+    };
 }

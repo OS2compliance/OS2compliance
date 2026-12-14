@@ -41,7 +41,7 @@ function pageLoaded() {
             editor.model.document.on('change:data', () => {
                 imageWarning.classList.toggle('d-none', !editor.getData().includes('<img'));
             });
-        }, { emailSafe: true });
+        }, { emailSafe: true, maxUploadBytes: mailImage.maxBytes, maxUploadBytesMessage: mailImage.tooManyBytesMessage });
     }
 
     document.getElementById('templateDropdown').addEventListener('change', function() {
