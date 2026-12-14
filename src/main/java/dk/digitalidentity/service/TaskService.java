@@ -314,7 +314,7 @@ public class TaskService implements TagableService<Task> {
 	private void replaceLinks(final Task task, final List<TaskInput.LinkInput> links) {
 		final Set<String> documentGeneratedUrls = task.getLinks().stream()
 				.filter(TaskLink::isDocumentGenerated)
-				.map(TaskLink::getUrl)
+				.map(l -> withScheme(l.getUrl()))
 				.collect(Collectors.toSet());
 		task.getLinks().clear();
 		if (links != null) {
