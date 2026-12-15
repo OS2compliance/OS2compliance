@@ -34,6 +34,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -114,13 +115,8 @@ public class AssetApiFieldOwnershipTest extends BaseIntegrationTest {
 		final Asset asset = newAsset();
 		asset.setActive(true);
 		asset.getResponsibleUsers().add(formerOwner);
-		for (final String key : List.of(KitosConstants.KITOS_UUID_PROPERTY_KEY, KitosConstants.KITOS_USAGE_UUID_PROPERTY_KEY)) {
-			final Property property = new Property();
-			property.setKey(key);
-			property.setValue(UUID.randomUUID().toString());
-			property.setEntity(asset);
-			asset.getProperties().add(property);
-		}
+		addProperty(asset, KitosConstants.KITOS_UUID_PROPERTY_KEY);
+		addProperty(asset, KitosConstants.KITOS_USAGE_UUID_PROPERTY_KEY);
 		final long id = assetService.create(asset).getId();
 
 		// Sent back as read, but without the properties that tell it comes from OS2kitos
@@ -144,6 +140,34 @@ public class AssetApiFieldOwnershipTest extends BaseIntegrationTest {
 				.andExpect(jsonPath("$.lockedFields").value(contains("name", "systemOwners", "active")));
 	}
 
+	@Test
+	public void responsibilityIsTransferredOnlyByTheApiKeyMaintainingTheSystemOwners() throws Exception {
+		final User from = userDao.save(User.builder().active(true).uuid(UUID.randomUUID().toString()).userId("fra").name("Fra").build());
+		final User to = userDao.save(User.builder().active(true).uuid(UUID.randomUUID().toString()).userId("til").name("Til").build());
+		final Asset asset = newAsset();
+		asset.getResponsibleUsers().add(from);
+		final long id = assetService.create(asset).getId();
+		final Asset unlinked = newAsset();
+		unlinked.getResponsibleUsers().add(from);
+		addProperty(unlinked, KitosConstants.X_KITOS_USAGE_UUID_PROPERTY_KEY);
+		final long unlinkedId = assetService.create(unlinked).getId();
+		final ObjectNode claimed = read(id, first);
+		claimed.putArray("maintainedFields").add("systemOwners");
+		update(id, first, claimed).andExpect(status().isNoContent());
+		flush();
+
+		final String transfer = "{ \"transferFrom\": \"%s\", \"transferTo\": \"%s\", \"relatableIds\": [ %d, %d ] }".formatted(from.getUuid(), to.getUuid(), id, unlinkedId);
+		// OS2kitos no longer synchronizes the unlinked asset, so the transfer is the only way to change its system owners
+		mockMvc.perform(post("/api/v1/responsibilities/transfer").header("ApiKey", second).contentType(MediaType.APPLICATION_JSON).content(transfer))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.skipped[0].reason").value(containsString("Kildesystem")))
+				.andExpect(jsonPath("$.transferred[*].id").value(contains((int) unlinkedId)));
+		flush();
+		mockMvc.perform(post("/api/v1/responsibilities/transfer").header("ApiKey", first).contentType(MediaType.APPLICATION_JSON).content(transfer))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.transferred[0].id").value(id));
+	}
+
 	private ObjectNode read(final long id, final String apiKey) throws Exception {
 		return (ObjectNode) objectMapper.readTree(mockMvc.perform(get(URL, id).header("ApiKey", apiKey))
 				.andExpect(status().isOk())
@@ -163,6 +187,14 @@ public class AssetApiFieldOwnershipTest extends BaseIntegrationTest {
 		final List<String> texts = new ArrayList<>();
 		array.forEach(node -> texts.add(node.asText()));
 		return texts;
+	}
+
+	private static void addProperty(final Asset asset, final String key) {
+		final Property property = new Property();
+		property.setKey(key);
+		property.setValue(UUID.randomUUID().toString());
+		property.setEntity(asset);
+		asset.getProperties().add(property);
 	}
 
 	private Asset newAsset() {

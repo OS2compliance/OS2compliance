@@ -117,13 +117,19 @@ public class AdminRestController {
 		}
 	}
 
+	public record SkippedDTO(long id, String role, String message) {
+	}
+
 	@RequireUpdateAll
 	@PostMapping("transfer/responsibilities")
-	public ResponseEntity<?> transferResponsibilities(@RequestBody final TransferResponsibilityDTO dto) {
+	public List<SkippedDTO> transferResponsibilities(@RequestBody final TransferResponsibilityDTO dto) {
 		final User targetUser = userService.findByUuid(dto.transferTo()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 		// Only what the user has chosen is transferred, and what the user is not responsible for is skipped
-		responsibilityTransferService.transfer(dto.transferFrom(), targetUser, dto.relatableIds(), dto.oversightAssetIds());
-		return new ResponseEntity<>(HttpStatus.OK);
+		return responsibilityTransferService.transfer(dto.transferFrom(), targetUser, dto.relatableIds(), dto.oversightAssetIds()).skipped().stream()
+				.map(skipped -> new SkippedDTO(skipped.id(),
+						skipped.role() == ResponsibilityTransferService.Role.OVERSIGHT_RESPONSIBLE ? "oversight" : "responsible",
+						skipped.maintainedBy() != null ? "Systemejer vedligeholdes i " + skipped.maintainedBy() + " – rettes dér" : "Kunne ikke overføres"))
+				.toList();
 	}
 
     /*

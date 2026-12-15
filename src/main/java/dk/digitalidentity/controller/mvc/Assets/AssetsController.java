@@ -45,6 +45,7 @@ import dk.digitalidentity.model.entity.enums.ColorStatus;
 import dk.digitalidentity.model.entity.enums.ContainsAITechnologyEnum;
 import dk.digitalidentity.model.entity.enums.Criticality;
 import dk.digitalidentity.model.entity.enums.DPIAScreeningConclusion;
+import dk.digitalidentity.model.entity.enums.OwnableAssetField;
 import dk.digitalidentity.model.entity.enums.RelationType;
 import dk.digitalidentity.model.entity.enums.RiskAssessment;
 import dk.digitalidentity.model.entity.enums.TaskType;
@@ -57,6 +58,7 @@ import dk.digitalidentity.security.annotations.crud.RequireReadOwnerOnly;
 import dk.digitalidentity.security.annotations.crud.RequireUpdateOwnerOnly;
 import dk.digitalidentity.security.annotations.sections.RequireAsset;
 import dk.digitalidentity.service.AiAssessmentService;
+import dk.digitalidentity.service.AssetFieldOwnershipService;
 import dk.digitalidentity.service.AssetOversightService;
 import dk.digitalidentity.service.AssetService;
 import dk.digitalidentity.service.AssetSupplierMappingService;
@@ -137,6 +139,7 @@ public class AssetsController {
     private final ThreatAssessmentService threatAssessmentService;
     private final AssetOversightService assetOversightService;
     private final AssetService assetService;
+    private final AssetFieldOwnershipService assetFieldOwnershipService;
 	private final SettingsService settingsService;
     private final TaskService taskService;
     private final DPIATemplateSectionService dpiaTemplateSectionService;
@@ -202,8 +205,14 @@ public class AssetsController {
             Asset existingAsset = assetService.findById(asset.getId())
                 .orElseThrow();
 			ensureEditingIsAllowed(existingAsset);
-            existingAsset.setName(asset.getName());
-            existingAsset.setAssetType(asset.getAssetType());
+			// Those maintained by another system are locked in the form, so they are not submitted
+			final Set<OwnableAssetField> locked = assetFieldOwnershipService.locked(existingAsset).keySet();
+			if (!locked.contains(OwnableAssetField.NAME)) {
+				existingAsset.setName(asset.getName());
+			}
+			if (!locked.contains(OwnableAssetField.ASSET_TYPE)) {
+				existingAsset.setAssetType(asset.getAssetType());
+			}
 
             assetService.save(existingAsset);
 
@@ -652,45 +661,12 @@ public class AssetsController {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
 
-		existingAsset.setAssetType(asset.getAssetType());
-		existingAsset.setCriticality(asset.getCriticality());
-		existingAsset.setSociallyCritical(asset.isSociallyCritical());
-		existingAsset.setEmergencyPlanLink(asset.getEmergencyPlanLink());
-		existingAsset.setReEstablishmentPlanLink(asset.getReEstablishmentPlanLink());
-		existingAsset.setContractLink(asset.getContractLink());
-		existingAsset.setAssetStatus(asset.getAssetStatus());
-		existingAsset.setAssetCategory(assetService.validAssetCategory(asset.getAssetCategory()));
-		existingAsset.setDepartments(asset.getDepartments());
-		// Editable for kitos assets as well, the value is pushed back to OS2kitos by AssetUpdatedEvent.
-		existingAsset.setArchive(asset.getArchive());
-
-		if (existingAsset.getProperties().stream().noneMatch(p -> p.getKey().equals(KitosConstants.KITOS_USAGE_UUID_PROPERTY_KEY))) {
-			assetService.setActive(existingAsset, asset.isActive());
-		}
-
-		// These fields cannot be changed when the asset comes from OS2kitos, and the form locks them, so they are
-		// not submitted at all. The check must match the "isKitos" flag the view is rendered with.
-		if (!assetService.isKitosLinked(existingAsset)) {
-			existingAsset.setSupplier(asset.getSupplier());
-			existingAsset.getProductLinks().clear();
-			for (AssetProductLink link : asset.getProductLinks()) {
-				if (link.getUrl() != null && !link.getUrl().isBlank()) {
-					link.setAsset(existingAsset);
-					existingAsset.getProductLinks().add(link);
-				}
+		// Those maintained by another system are locked in the form, so they are not submitted
+		final Set<OwnableAssetField> locked = assetFieldOwnershipService.locked(existingAsset).keySet();
+		for (final OwnableAssetField field : OwnableAssetField.values()) {
+			if (!locked.contains(field)) {
+				copyFromForm(field, asset, existingAsset);
 			}
-			existingAsset.setOperationResponsibleUsers(asset.getOperationResponsibleUsers());
-			existingAsset.setResponsibleUsers(asset.getResponsibleUsers());
-			existingAsset.getManagers().clear();
-			existingAsset.getManagers().addAll(asset.getManagers());
-			existingAsset.setDescription(asset.getDescription());
-			// ai_status is not nullable, so an empty selection keeps the current value.
-			if (asset.getAiStatus() != null) {
-				existingAsset.setAiStatus(asset.getAiStatus());
-			}
-			existingAsset.setContractDate(asset.getContractDate());
-			existingAsset.setContractTermination(asset.getContractTermination());
-			existingAsset.setTerminationNotice(asset.getTerminationNotice());
 		}
         eventPublisher.publishEvent(AssetUpdatedEvent.builder()
                 .asset(assetMapper.toEO(existingAsset))
@@ -699,6 +675,52 @@ public class AssetsController {
 
 		return "redirect:/assets/" + existingAsset.getId();
     }
+
+	private void copyFromForm(final OwnableAssetField field, final Asset form, final Asset asset) {
+		switch (field) {
+			case NAME -> {
+				// Changed from the asset list
+			}
+			case ASSET_TYPE -> asset.setAssetType(form.getAssetType());
+			case DESCRIPTION -> asset.setDescription(form.getDescription());
+			case RESPONSIBLE_USERS -> asset.setResponsibleUsers(form.getResponsibleUsers());
+			case MANAGERS -> {
+				asset.getManagers().clear();
+				asset.getManagers().addAll(form.getManagers());
+			}
+			case OPERATION_RESPONSIBLE_USERS -> asset.setOperationResponsibleUsers(form.getOperationResponsibleUsers());
+			case DEPARTMENTS -> asset.setDepartments(form.getDepartments());
+			case SUPPLIER -> asset.setSupplier(form.getSupplier());
+			case ACTIVE -> assetService.setActive(asset, form.isActive());
+			case CRITICALITY -> asset.setCriticality(form.getCriticality());
+			case ASSET_STATUS -> asset.setAssetStatus(form.getAssetStatus());
+			case ASSET_CATEGORY -> asset.setAssetCategory(assetService.validAssetCategory(form.getAssetCategory()));
+			case SOCIALLY_CRITICAL -> asset.setSociallyCritical(form.isSociallyCritical());
+			case AI_STATUS -> {
+				// ai_status is not nullable, so an empty selection keeps the current value
+				if (form.getAiStatus() != null) {
+					asset.setAiStatus(form.getAiStatus());
+				}
+			}
+			case EMERGENCY_PLAN_LINK -> asset.setEmergencyPlanLink(form.getEmergencyPlanLink());
+			case RE_ESTABLISHMENT_PLAN_LINK -> asset.setReEstablishmentPlanLink(form.getReEstablishmentPlanLink());
+			case CONTRACT_LINK -> asset.setContractLink(form.getContractLink());
+			case CONTRACT_DATE -> asset.setContractDate(form.getContractDate());
+			case CONTRACT_TERMINATION -> asset.setContractTermination(form.getContractTermination());
+			case TERMINATION_NOTICE -> asset.setTerminationNotice(form.getTerminationNotice());
+			// Editable for kitos assets as well, the value is pushed back to OS2kitos by AssetUpdatedEvent
+			case ARCHIVE -> asset.setArchive(form.getArchive());
+			case PRODUCT_LINKS -> {
+				asset.getProductLinks().clear();
+				for (final AssetProductLink link : form.getProductLinks()) {
+					if (link.getUrl() != null && !link.getUrl().isBlank()) {
+						link.setAsset(asset);
+						asset.getProductLinks().add(link);
+					}
+				}
+			}
+		}
+	}
 
 	@RequireUpdateOwnerOnly
     @GetMapping("subsupplier")

@@ -36,11 +36,22 @@ function transferResponsibility() {
         if (!response.ok) {
             throw new Error(`${response.status} ${response.statusText}`);
         }
-        toastService.info("Ansvaret er overført");
+        return response.json();
+    }).then((skipped) => {
+        const nameOf = (item) => checkedBoxes.find(checkbox => checkbox.dataset.role === item.role && Number(checkbox.dataset.id) === item.id)?.labels[0]?.textContent ?? item.id;
         document.querySelector('#transferResponsibilityModal .btn-close').click();
-        setTimeout(() => {
-            location.reload();
-        }, 1000);
+        if (!skipped.length) {
+            toastService.info("Ansvaret er overført");
+            setTimeout(() => {
+                location.reload();
+            }, 1000);
+            return;
+        }
+        Swal.fire({
+            icon: 'warning',
+            title: 'Ikke alt blev overført',
+            html: `<ul class="text-start">${skipped.map(item => `<li>${escapeHtml(nameOf(item))}: ${escapeHtml(item.message)}</li>`).join('')}</ul>`
+        }).then(() => location.reload());
     }).catch(error => {toastService.error(error)});
 }
 

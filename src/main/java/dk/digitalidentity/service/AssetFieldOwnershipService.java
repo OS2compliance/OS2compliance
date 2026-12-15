@@ -6,6 +6,7 @@ import dk.digitalidentity.integration.kitos.KitosConstants;
 import dk.digitalidentity.model.entity.Asset;
 import dk.digitalidentity.model.entity.AssetFieldOwner;
 import dk.digitalidentity.model.entity.enums.OwnableAssetField;
+import dk.digitalidentity.security.SecurityUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -76,6 +77,12 @@ public class AssetFieldOwnershipService {
 			owners.put(asset.getId(), assetOwners);
 		}
 		return owners;
+	}
+
+	/** The fields the current user cannot change, where an API client may change those it maintains itself. */
+	public Map<OwnableAssetField, FieldOwner> locked(final Asset asset) {
+		final Map<OwnableAssetField, FieldOwner> owners = owners(asset);
+		return SecurityUtil.getApiClient().map(client -> lockedFor(asset, owners, client.id())).orElse(owners);
 	}
 
 	/** The fields an API client can neither change nor maintain, because another system maintains them. */

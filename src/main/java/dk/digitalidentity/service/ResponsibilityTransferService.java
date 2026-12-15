@@ -9,8 +9,10 @@ import dk.digitalidentity.model.entity.Supplier;
 import dk.digitalidentity.model.entity.Task;
 import dk.digitalidentity.model.entity.ThreatAssessment;
 import dk.digitalidentity.model.entity.User;
+import dk.digitalidentity.model.entity.enums.OwnableAssetField;
 import dk.digitalidentity.model.entity.enums.RelationType;
 import dk.digitalidentity.model.entity.view.ResponsibleUserView;
+import dk.digitalidentity.service.AssetFieldOwnershipService.Client;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -39,7 +41,11 @@ public class ResponsibilityTransferService {
 		RESPONSIBLE, OVERSIGHT_RESPONSIBLE
 	}
 
-	public record Skipped(Long id, Role role, String reason) {
+	/** maintainedBy: the API key that maintains the system owners of the asset, if that is why it was skipped. */
+	public record Skipped(Long id, Role role, String reason, String maintainedBy) {
+		Skipped(final Long id, final Role role, final String reason) {
+			this(id, role, reason, null);
+		}
 	}
 
 	public record TransferResult(List<Relatable> transferred, List<Asset> oversightTransferred, List<Skipped> skipped) {
@@ -48,6 +54,7 @@ public class ResponsibilityTransferService {
 	private final ResponsibleUserViewService responsibleUserViewService;
 	private final RelatableService relatableService;
 	private final AssetService assetService;
+	private final AssetFieldOwnershipService assetFieldOwnershipService;
 	private final DocumentService documentService;
 	private final RegisterService registerService;
 	private final StandardSectionService standardSectionService;
@@ -103,6 +110,8 @@ public class ResponsibilityTransferService {
 			} else if (relatable instanceof Asset asset && !hasUser(asset.getResponsibleUsers(), fromUuid)) {
 				// Without this, replaceResponsible would add the target without removing anyone
 				skipped.add(new Skipped(id, Role.RESPONSIBLE, "The user is only the oversight responsible of this asset, which is transferred separately"));
+			} else if (systemOwnersMaintainedByApiClient(relatable) instanceof Client client) {
+				skipped.add(new Skipped(id, Role.RESPONSIBLE, "The system owners of this asset are maintained by " + client.name(), client.name()));
 			} else {
 				transferResponsibility(relatable, fromUuid, target);
 				transferred.add(relatable);
@@ -120,6 +129,11 @@ public class ResponsibilityTransferService {
 			}
 		}
 		return new TransferResult(transferred, oversightTransferred, skipped);
+	}
+
+	// Assets from OS2kitos are transferred as before, as this is the only way to change those no longer synchronized
+	private Client systemOwnersMaintainedByApiClient(final Relatable relatable) {
+		return relatable instanceof Asset asset && assetFieldOwnershipService.locked(asset).get(OwnableAssetField.RESPONSIBLE_USERS) instanceof Client client ? client : null;
 	}
 
 	private static boolean hasUser(final Collection<User> users, final String uuid) {
