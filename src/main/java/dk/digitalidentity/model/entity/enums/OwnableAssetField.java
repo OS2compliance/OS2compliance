@@ -1,0 +1,27 @@
+package dk.digitalidentity.model.entity.enums;
+
+/** The fields on an asset's general tab that a source system can maintain, so they cannot be changed here. */
+public enum OwnableAssetField {
+	NAME,
+	ASSET_TYPE,
+	DESCRIPTION,
+	RESPONSIBLE_USERS,
+	MANAGERS,
+	OPERATION_RESPONSIBLE_USERS,
+	DEPARTMENTS,
+	SUPPLIER,
+	ACTIVE,
+	CRITICALITY,
+	ASSET_STATUS,
+	ASSET_CATEGORY,
+	SOCIALLY_CRITICAL,
+	AI_STATUS,
+	EMERGENCY_PLAN_LINK,
+	RE_ESTABLISHMENT_PLAN_LINK,
+	CONTRACT_LINK,
+	CONTRACT_DATE,
+	CONTRACT_TERMINATION,
+	TERMINATION_NOTICE,
+	ARCHIVE,
+	PRODUCT_LINKS
+}
