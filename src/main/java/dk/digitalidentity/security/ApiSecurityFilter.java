@@ -51,9 +51,9 @@ public class ApiSecurityFilter implements Filter {
                     return;
                 }
                 if (user.isPresent()) {
-                    SecurityUtil.loginApiUserOnBehalfOf(user.get(), client.get().getName());
+                    SecurityUtil.loginApiUserOnBehalfOf(user.get(), client.get());
                 } else {
-                    SecurityUtil.loginSystemUser(List.of(new SamlGrantedAuthority(Roles.AUTHENTICATED)), client.get().getName());
+                    SecurityUtil.loginSystemUser(List.of(new SamlGrantedAuthority(Roles.AUTHENTICATED)), client.get());
                 }
                 filterChain.doFilter(servletRequest, servletResponse);
                 return;

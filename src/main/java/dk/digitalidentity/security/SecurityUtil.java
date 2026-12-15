@@ -1,5 +1,6 @@
 package dk.digitalidentity.security;
 
+import dk.digitalidentity.model.entity.ApiClient;
 import dk.digitalidentity.model.entity.User;
 import dk.digitalidentity.model.entity.enums.RelationType;
 import dk.digitalidentity.samlmodule.model.SamlGrantedAuthority;
@@ -14,16 +15,31 @@ import org.springframework.security.saml2.provider.service.authentication.Saml2A
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 
 import static dk.digitalidentity.Constants.SYSTEM_USERID;
 
 @Component
 public class SecurityUtil {
+    private static final String ATTRIBUTE_API_CLIENT = "apiClient";
+
+    public record ApiClientIdentity(long id, String name) implements Serializable {
+    }
+
+    /** The API key behind the request, also when it acts on behalf of a user. */
+    public static Optional<ApiClientIdentity> getApiClient() {
+        if (!isLoggedIn()) {
+            return Optional.empty();
+        }
+        final TokenUser tokenUser = (TokenUser) SecurityContextHolder.getContext().getAuthentication().getDetails();
+        return Optional.ofNullable(tokenUser.getAttributes()).map(attributes -> (ApiClientIdentity) attributes.get(ATTRIBUTE_API_CLIENT));
+    }
 
     public static boolean isLoggedIn() {
         if (SecurityContextHolder.getContext().getAuthentication() == null) {
@@ -54,7 +70,7 @@ public class SecurityUtil {
         return SYSTEM_USERID.equals(getLoggedInUserUuid());
     }
 
-    public static void loginSystemUser(final List<SamlGrantedAuthority> authorities, final String username) {
+    public static void loginSystemUser(final List<SamlGrantedAuthority> authorities, final ApiClient client) {
         final TokenUser tokenUser = TokenUser.builder()
             .cvr("N/A")
             .authorities(authorities)
@@ -63,13 +79,14 @@ public class SecurityUtil {
             .build();
 
         tokenUser.getAttributes().put(RolePostProcessor.ATTRIBUTE_USERID, SYSTEM_USERID);
-        tokenUser.getAttributes().put(RolePostProcessor.ATTRIBUTE_NAME, username);
+        tokenUser.getAttributes().put(RolePostProcessor.ATTRIBUTE_NAME, client.getName());
+        tokenUser.getAttributes().put(ATTRIBUTE_API_CLIENT, new ApiClientIdentity(client.getId(), client.getName()));
         final UsernamePasswordAuthenticationToken token = new UsernamePasswordAuthenticationToken(SYSTEM_USERID, "N/A", tokenUser.getAuthorities());
         token.setDetails(tokenUser);
         SecurityContextHolder.getContext().setAuthentication(token);
     }
 
-    public static void loginApiUserOnBehalfOf(final User user, final String clientName) {
+    public static void loginApiUserOnBehalfOf(final User user, final ApiClient client) {
         final TokenUser tokenUser = TokenUser.builder()
             .cvr("N/A")
             .authorities(List.of(new SamlGrantedAuthority(Roles.AUTHENTICATED)))
@@ -79,7 +96,8 @@ public class SecurityUtil {
 
         tokenUser.getAttributes().put(RolePostProcessor.ATTRIBUTE_USERID, user.getUserId());
         // The audit log shows this name, so it must also tell that the change came through the API client.
-        tokenUser.getAttributes().put(RolePostProcessor.ATTRIBUTE_NAME, user.getName() + " (via " + Objects.requireNonNullElse(clientName, "API") + ")");
+        tokenUser.getAttributes().put(RolePostProcessor.ATTRIBUTE_NAME, user.getName() + " (via " + Objects.requireNonNullElse(client.getName(), "API") + ")");
+        tokenUser.getAttributes().put(ATTRIBUTE_API_CLIENT, new ApiClientIdentity(client.getId(), client.getName()));
         final UsernamePasswordAuthenticationToken token = new UsernamePasswordAuthenticationToken(user.getUuid(), "N/A", tokenUser.getAuthorities());
         token.setDetails(tokenUser);
         SecurityContextHolder.getContext().setAuthentication(token);
