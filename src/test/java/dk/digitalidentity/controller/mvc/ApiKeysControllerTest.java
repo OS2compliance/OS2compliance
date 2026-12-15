@@ -93,7 +93,7 @@ public class ApiKeysControllerTest extends BaseIntegrationTest {
 
 		assertThat(apiClientDao.findByApiKey(oldKey)).isEmpty();
 		assertThat(apiClientDao.findByApiKey(newKey).orElseThrow().getId()).isEqualTo(client.getId());
-		assertThat(assetFieldOwnershipService.owners(saved)).containsOnlyKeys(OwnableAssetField.DESCRIPTION);
+		assertThat(assetFieldOwnershipService.lockedForCurrentUser(saved)).containsOnlyKeys(OwnableAssetField.DESCRIPTION);
 	}
 
 	@Test

@@ -21,7 +21,9 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -43,9 +45,6 @@ public class ResponsibilityTransferService {
 
 	/** maintainedBy: the API key that maintains the system owners of the asset, if that is why it was skipped. */
 	public record Skipped(Long id, Role role, String reason, String maintainedBy) {
-		Skipped(final Long id, final Role role, final String reason) {
-			this(id, role, reason, null);
-		}
 	}
 
 	public record TransferResult(List<Relatable> transferred, List<Asset> oversightTransferred, List<Skipped> skipped) {
@@ -99,18 +98,19 @@ public class ResponsibilityTransferService {
 		final List<Relatable> transferred = new ArrayList<>();
 		final List<Asset> oversightTransferred = new ArrayList<>();
 		final List<Skipped> skipped = new ArrayList<>();
+		final Map<Long, Client> maintainers = apiClientsMaintainingSystemOwners(relatableService.findAllById(new ArrayList<>(relatableIds)));
 		for (final Long id : relatableIds) {
 			final Relatable relatable = owned.contains(id)
 					? relatableService.findById(id).filter(found -> !found.isDeleted()).orElse(null)
 					: null;
 			if (relatable == null) {
-				skipped.add(new Skipped(id, Role.RESPONSIBLE, "The user is not responsible for it, or it does not exist"));
+				skipped.add(new Skipped(id, Role.RESPONSIBLE, "The user is not responsible for it, or it does not exist", null));
 			} else if (!TRANSFERABLE.contains(relatable.getRelationType())) {
-				skipped.add(new Skipped(id, Role.RESPONSIBLE, "The responsibility for this kind of resource cannot be transferred"));
+				skipped.add(new Skipped(id, Role.RESPONSIBLE, "The responsibility for this kind of resource cannot be transferred", null));
 			} else if (relatable instanceof Asset asset && !hasUser(asset.getResponsibleUsers(), fromUuid)) {
 				// Without this, replaceResponsible would add the target without removing anyone
-				skipped.add(new Skipped(id, Role.RESPONSIBLE, "The user is only the oversight responsible of this asset, which is transferred separately"));
-			} else if (systemOwnersMaintainedByApiClient(relatable) instanceof Client client) {
+				skipped.add(new Skipped(id, Role.RESPONSIBLE, "The user is only the oversight responsible of this asset, which is transferred separately", null));
+			} else if (maintainers.get(id) instanceof Client client) {
 				skipped.add(new Skipped(id, Role.RESPONSIBLE, "The system owners of this asset are maintained by " + client.name(), client.name()));
 			} else {
 				transferResponsibility(relatable, fromUuid, target);
@@ -121,7 +121,7 @@ public class ResponsibilityTransferService {
 		for (final Long id : oversightAssetIds) {
 			final Asset asset = assetService.findById(id).filter(found -> !found.isDeleted()).orElse(null);
 			if (asset == null || !isOversightResponsible(asset, fromUuid)) {
-				skipped.add(new Skipped(id, Role.OVERSIGHT_RESPONSIBLE, "The user is not the oversight responsible of it, or it does not exist"));
+				skipped.add(new Skipped(id, Role.OVERSIGHT_RESPONSIBLE, "The user is not the oversight responsible of it, or it does not exist", null));
 			} else {
 				asset.setOversightResponsibleUser(target);
 				assetService.save(asset);
@@ -131,9 +131,16 @@ public class ResponsibilityTransferService {
 		return new TransferResult(transferred, oversightTransferred, skipped);
 	}
 
-	// The API key maintaining the system owners blocks the transfer; OS2kitos does not, as an unlinked asset could not be changed otherwise
-	public Client systemOwnersMaintainedByApiClient(final Relatable relatable) {
-		return relatable instanceof Asset asset && assetFieldOwnershipService.locked(asset).get(OwnableAssetField.RESPONSIBLE_USERS) instanceof Client client ? client : null;
+	/** By asset id. The API key maintaining the system owners blocks the transfer; OS2kitos does not, as an unlinked asset could not be changed otherwise. */
+	public Map<Long, Client> apiClientsMaintainingSystemOwners(final Collection<? extends Relatable> relatables) {
+		final List<Asset> assets = relatables.stream().filter(Asset.class::isInstance).map(Asset.class::cast).toList();
+		final Map<Long, Client> maintainers = new HashMap<>();
+		assetFieldOwnershipService.lockedForCurrentUser(assets).forEach((assetId, locked) -> {
+			if (locked.get(OwnableAssetField.RESPONSIBLE_USERS) instanceof Client client) {
+				maintainers.put(assetId, client);
+			}
+		});
+		return maintainers;
 	}
 
 	private static boolean hasUser(final Collection<User> users, final String uuid) {

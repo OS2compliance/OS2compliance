@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -50,7 +51,7 @@ public class AssetFieldOwnershipServiceTest extends BaseIntegrationTest {
 		em.flush();
 		em.clear();
 
-		final Map<OwnableAssetField, FieldOwner> owners = assetFieldOwnershipService.owners(assetDao.findById(asset.getId()).orElseThrow());
+		final Map<OwnableAssetField, FieldOwner> owners = assetFieldOwnershipService.owners(List.of(assetDao.findById(asset.getId()).orElseThrow())).get(asset.getId());
 
 		assertInstanceOf(Kitos.class, owners.get(OwnableAssetField.DESCRIPTION));
 		assertEquals(client.getId(), assertInstanceOf(Client.class, owners.get(OwnableAssetField.EMERGENCY_PLAN_LINK)).apiClientId());
@@ -63,8 +64,10 @@ public class AssetFieldOwnershipServiceTest extends BaseIntegrationTest {
 		final Asset usage = assetDao.save(kitosAsset(KitosConstants.KITOS_UUID_PROPERTY_KEY, KitosConstants.KITOS_USAGE_UUID_PROPERTY_KEY));
 		final Asset system = assetDao.save(kitosAsset(KitosConstants.KITOS_UUID_PROPERTY_KEY));
 
-		assertInstanceOf(Kitos.class, assetFieldOwnershipService.owners(usage).get(OwnableAssetField.ACTIVE));
-		assertFalse(assetFieldOwnershipService.owners(system).containsKey(OwnableAssetField.ACTIVE));
+		final Map<Long, Map<OwnableAssetField, FieldOwner>> owners = assetFieldOwnershipService.owners(List.of(usage, system));
+
+		assertInstanceOf(Kitos.class, owners.get(usage.getId()).get(OwnableAssetField.ACTIVE));
+		assertFalse(owners.get(system.getId()).containsKey(OwnableAssetField.ACTIVE));
 	}
 
 	private Asset kitosAsset(final String... kitosPropertyKeys) {

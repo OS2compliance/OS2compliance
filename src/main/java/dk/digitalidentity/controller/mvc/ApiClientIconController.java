@@ -26,7 +26,8 @@ public class ApiClientIconController {
 	public ResponseEntity<byte[]> icon(@PathVariable final long id) {
 		return apiClientService.icon(id)
 				.map(icon -> ResponseEntity.ok()
-						.contentType(ApiClientService.iconType(icon).orElseThrow())
+						.contentType(ApiClientService.iconType(icon)
+								.orElseThrow(() -> new IllegalStateException("The icon of API client " + id + " is neither PNG nor JPEG")))
 						// The URL changes with the icon
 						.cacheControl(CacheControl.maxAge(365, TimeUnit.DAYS).cachePrivate())
 						.body(icon))

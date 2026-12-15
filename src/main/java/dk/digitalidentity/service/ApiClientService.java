@@ -62,10 +62,9 @@ public class ApiClientService {
 
     /** Replaces the key on the same client, so the fields it maintains stay locked. */
     @Transactional
-    public String renew(final ApiClient client) {
+    public void renew(final ApiClient client) {
         client.setApiKey(UUID.randomUUID().toString());
         apiClientDao.save(client);
-        return client.getApiKey();
     }
 
     @Transactional
@@ -93,14 +92,7 @@ public class ApiClientService {
         return Optional.empty();
     }
 
-    public static boolean isValidIcon(final byte[] icon) {
-        return icon.length <= MAX_ICON_BYTES && iconType(icon).isPresent();
-    }
-
     private static void setIcon(final ApiClient client, final byte[] icon) {
-        if (!isValidIcon(icon)) {
-            throw new IllegalArgumentException("The icon must be a PNG or JPEG of at most " + MAX_ICON_BYTES + " bytes");
-        }
         client.setIcon(icon);
         client.setIconVersion(client.getIconVersion() == null ? 1 : client.getIconVersion() + 1);
     }

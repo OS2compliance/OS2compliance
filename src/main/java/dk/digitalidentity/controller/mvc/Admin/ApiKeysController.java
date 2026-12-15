@@ -29,10 +29,10 @@ import java.io.IOException;
 public class ApiKeysController {
 	// The name is written to created_by and updated_by, some of which hold 100 characters
 	private static final int MAX_NAME_LENGTH = 100;
-	private static final String LIST = "redirect:/developer/apikeys";
+	private static final String REDIRECT_TO_LIST = "redirect:/developer/apikeys";
 	private final ApiClientService apiClientService;
 
-	public record ApiClientDTO(long id, String name, String keyEnding, boolean readOnly, boolean blocked, String icon) {
+	public record ApiClientDTO(long id, String name, String keyEnding, boolean readOnly, boolean blocked, String iconPath) {
 	}
 
 	@GetMapping
@@ -48,11 +48,11 @@ public class ApiKeysController {
 			@RequestParam(defaultValue = "false") final boolean readOnly,
 			@RequestParam(required = false) final MultipartFile icon,
 			final RedirectAttributes redirectAttributes) throws IOException {
-		if (isInvalid(icon)) {
-			return invalidIcon(redirectAttributes);
+		if (isInvalidIcon(icon)) {
+			return redirectRejectingIcon(redirectAttributes);
 		}
-		final ApiClient client = apiClientService.create(validName(name), readOnly, bytes(icon));
-		return showKey(client, redirectAttributes);
+		final ApiClient client = apiClientService.create(validName(name), readOnly, iconBytes(icon));
+		return redirectShowingKey(client, redirectAttributes);
 	}
 
 	@PostMapping("{id}")
@@ -62,11 +62,11 @@ public class ApiKeysController {
 			@RequestParam(defaultValue = "false") final boolean blocked,
 			@RequestParam(required = false) final MultipartFile icon,
 			final RedirectAttributes redirectAttributes) throws IOException {
-		if (isInvalid(icon)) {
-			return invalidIcon(redirectAttributes);
+		if (isInvalidIcon(icon)) {
+			return redirectRejectingIcon(redirectAttributes);
 		}
-		apiClientService.update(client(id), validName(name), readOnly, blocked, bytes(icon));
-		return LIST;
+		apiClientService.update(client(id), validName(name), readOnly, blocked, iconBytes(icon));
+		return REDIRECT_TO_LIST;
 	}
 
 	@PostMapping("{id}/renew")
@@ -74,37 +74,38 @@ public class ApiKeysController {
 		final ApiClient client = client(id);
 		apiClientService.renew(client);
 		redirectAttributes.addFlashAttribute("renewed", true);
-		return showKey(client, redirectAttributes);
+		return redirectShowingKey(client, redirectAttributes);
 	}
 
 	@PostMapping("{id}/delete")
 	public String delete(@PathVariable final long id) {
 		apiClientService.delete(client(id));
-		return LIST;
+		return REDIRECT_TO_LIST;
 	}
 
 	private ApiClient client(final long id) {
 		return apiClientService.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 	}
 
-	private static String showKey(final ApiClient client, final RedirectAttributes redirectAttributes) {
+	private static String redirectShowingKey(final ApiClient client, final RedirectAttributes redirectAttributes) {
 		redirectAttributes.addFlashAttribute("newApiKey", client.getApiKey());
 		redirectAttributes.addFlashAttribute("newApiKeyName", client.getName());
-		return LIST;
+		return REDIRECT_TO_LIST;
 	}
 
-	private static String invalidIcon(final RedirectAttributes redirectAttributes) {
+	private static String redirectRejectingIcon(final RedirectAttributes redirectAttributes) {
 		redirectAttributes.addFlashAttribute("invalidIcon", true);
-		return LIST;
+		return REDIRECT_TO_LIST;
 	}
 
-	private static boolean isInvalid(final MultipartFile icon) throws IOException {
+	// The size is checked first, so a large file is not read
+	private static boolean isInvalidIcon(final MultipartFile icon) throws IOException {
 		return icon != null && !icon.isEmpty()
-				&& (icon.getSize() > ApiClientService.MAX_ICON_BYTES || !ApiClientService.isValidIcon(icon.getBytes()));
+				&& (icon.getSize() > ApiClientService.MAX_ICON_BYTES || ApiClientService.iconType(icon.getBytes()).isEmpty());
 	}
 
 	// null when no icon was chosen
-	private static byte[] bytes(final MultipartFile icon) throws IOException {
+	private static byte[] iconBytes(final MultipartFile icon) throws IOException {
 		return icon == null || icon.isEmpty() ? null : icon.getBytes();
 	}
 

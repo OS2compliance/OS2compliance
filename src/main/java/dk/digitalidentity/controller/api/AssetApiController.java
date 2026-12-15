@@ -124,7 +124,7 @@ public class AssetApiController {
 	@ResponseStatus(HttpStatus.CREATED)
 	public AssetEO create(@Valid @RequestBody final AssetCreateEO assetCreateEO) {
 		final List<User> responsibleUsers = userService.findAllByUuids(nullSafe(() -> assetCreateEO.getSystemOwners().stream().map(s -> s.getUuid()).collect(Collectors.toSet())));
-		final ApiClientIdentity apiClient = apiClient();
+		final ApiClientIdentity apiClient = currentApiClient();
 		final Asset asset = assetMapper.fromEO(assetCreateEO);
 		asset.setActive(!Boolean.FALSE.equals(assetCreateEO.getActive()));
 		asset.setResponsibleUsers(responsibleUsers);
@@ -160,10 +160,8 @@ public class AssetApiController {
 			asset.setDepartments(new ArrayList<>());
 		}
 		final Asset created = assetService.create(asset);
-		final Set<OwnableAssetField> maintained = fields(assetCreateEO.getMaintainedFields());
-		if (maintained != null) {
-			assetFieldOwnershipService.maintain(created, apiClient.id(), maintained);
-		}
+		toOwnableFields(assetCreateEO.getMaintainedFields())
+				.ifPresent(maintained -> assetFieldOwnershipService.maintain(created, apiClient.id(), maintained));
 		return toEO(created);
 	}
 
@@ -187,8 +185,8 @@ public class AssetApiController {
         }
         final Set<Property> properties = assetMapper.fromEO(assetUpdateEO.getProperties());
         requireKitosPropertiesAsRead(properties, asset.getProperties());
-        final ApiClientIdentity apiClient = apiClient();
-        final Map<OwnableAssetField, FieldOwner> locked = assetFieldOwnershipService.lockedFor(asset, assetFieldOwnershipService.owners(asset), apiClient.id());
+        final ApiClientIdentity apiClient = currentApiClient();
+        final Map<OwnableAssetField, FieldOwner> locked = assetFieldOwnershipService.lockedForCurrentUser(asset);
         final Map<OwnableAssetField, FieldOwner> unclaimable = assetFieldOwnershipService.unclaimable(asset, locked);
         final Map<OwnableAssetField, Object> before = OwnableAssetField.valuesOf(asset);
         final ChoiceList assetTypeChoiceList = choiceService.findChoiceList("asset-type")
@@ -205,7 +203,7 @@ public class AssetApiController {
 						.orElseThrow(() ->new ResponseStatusException(HttpStatus.BAD_REQUEST, "SupervisoryModel identifier is not valid"));
 
         asset.setName(assetUpdateEO.getName());
-        asset.setResponsibleUsers(systemOwners(assetUpdateEO.getSystemOwners(), asset.getResponsibleUsers()));
+        asset.setResponsibleUsers(requestedUsers(uuids(assetUpdateEO.getSystemOwners()), asset.getResponsibleUsers()));
         asset.setDescription(assetUpdateEO.getDescription());
         asset.setAssetType(assetType);
         asset.setDataProcessingAgreementStatus(nullSafe(() -> DataProcessingAgreementStatus.valueOf(assetUpdateEO.getDataProcessingAgreementStatus().name())));
@@ -225,7 +223,7 @@ public class AssetApiController {
         asset.setContractTermination(assetUpdateEO.getContractTermination());
         asset.setTerminationNotice(assetUpdateEO.getTerminationNotice());
         asset.setArchive(ArchiveDuty.fromApiEnum(assetUpdateEO.getArchive()));
-		// Added after clients were written against this endpoint, so leaving them out must not clear them
+		// Older clients do not send these, so leaving them out keeps what is stored
 		if (assetUpdateEO.getOperationResponsibleUsers() != null) {
 			asset.setOperationResponsibleUsers(operationResponsibleUsers(assetUpdateEO.getOperationResponsibleUsers(), asset.getOperationResponsibleUsers()));
 		}
@@ -261,7 +259,7 @@ public class AssetApiController {
         subSuppliers.stream().filter(s -> !linked.contains(s.getId())).forEach(s -> missing.putIfAbsent(s.getId(), s));
         addSubSuppliers(new ArrayList<>(missing.values()), asset);
 		asset.replaceProductLinks(assetUpdateEO.getProductLinks() != null ? assetUpdateEO.getProductLinks() : List.of());
-		// Those of OS2kitos are kept, as they were sent back as read or left out
+		// The stored properties of OS2kitos are kept, as they may only be sent back unchanged or left out
 		asset.getProperties().removeIf(property -> !KitosConstants.isKitosProperty(property.getKey()));
 		properties.removeIf(property -> KitosConstants.isKitosProperty(property.getKey()));
 		properties.forEach(property -> property.setEntity(asset));
@@ -271,20 +269,18 @@ public class AssetApiController {
 		if (assetUpdateEO.getActive() != null) {
 			after.put(OwnableAssetField.ACTIVE, assetUpdateEO.getActive());
 		}
-		final Set<OwnableAssetField> maintained = fields(assetUpdateEO.getMaintainedFields());
+		final Optional<Set<OwnableAssetField>> maintained = toOwnableFields(assetUpdateEO.getMaintainedFields());
 		final Map<OwnableAssetField, FieldOwner> violations = new EnumMap<>(OwnableAssetField.class);
 		unclaimable.forEach((field, owner) -> {
 			final boolean changed = locked.containsKey(field) && !Objects.equals(before.get(field), after.get(field));
-			if (changed || (maintained != null && maintained.contains(field))) {
+			if (changed || maintained.map(fields -> fields.contains(field)).orElse(false)) {
 				violations.put(field, owner);
 			}
 		});
 		if (!violations.isEmpty()) {
 			throw new LockedFieldsException(violations);
 		}
-		if (maintained != null) {
-			assetFieldOwnershipService.maintain(asset, apiClient.id(), maintained);
-		}
+		maintained.ifPresent(fields -> assetFieldOwnershipService.maintain(asset, apiClient.id(), fields));
 		// Last, as deactivating sends a mail that a later rejection of the request would not take back
 		if (assetUpdateEO.getActive() != null) {
 			assetService.setActive(asset, assetUpdateEO.getActive());
@@ -313,7 +309,7 @@ public class AssetApiController {
     }
 
     private void addFieldOwners(final List<Asset> assets, final List<AssetEO> assetsEO) {
-        final long apiClientId = apiClient().id();
+        final long apiClientId = currentApiClient().id();
         final Map<Long, Map<OwnableAssetField, FieldOwner>> owners = assetFieldOwnershipService.owners(assets);
         for (int i = 0; i < assets.size(); i++) {
             final Asset asset = assets.get(i);
@@ -322,7 +318,7 @@ public class AssetApiController {
                 .filter(owner -> owner.getValue() instanceof Client client && client.apiClientId() == apiClientId)
                 .map(owner -> AssetFieldEO.of(owner.getKey()))
                 .toList());
-            assetsEO.get(i).setLockedFields(assetFieldOwnershipService.lockedFor(asset, assetOwners, apiClientId).keySet().stream()
+            assetsEO.get(i).setLockedFields(AssetFieldOwnershipService.lockedForApiClient(assetOwners, apiClientId).keySet().stream()
                 .map(AssetFieldEO::of)
                 .toList());
         }
@@ -338,25 +334,25 @@ public class AssetApiController {
         }
     }
 
-    private static ApiClientIdentity apiClient() {
+    private static ApiClientIdentity currentApiClient() {
         return SecurityUtil.getApiClient().orElseThrow(() -> new IllegalStateException("The API is only called with an API key"));
     }
 
-    private static Set<OwnableAssetField> fields(final List<AssetFieldEO> fields) {
+    // Empty when the client leaves the list out, which keeps the fields it maintains
+    private static Optional<Set<OwnableAssetField>> toOwnableFields(final List<AssetFieldEO> fields) {
         if (fields == null) {
-            return null;
+            return Optional.empty();
         }
         final Set<OwnableAssetField> ownable = EnumSet.noneOf(OwnableAssetField.class);
         fields.forEach(field -> ownable.add(field.getField()));
-        return ownable;
+        return Optional.of(ownable);
     }
 
     // A user linked before being deactivated is kept, so sending back what was read does not drop them
-    private List<User> systemOwners(final List<UserWriteEO> requested, final List<User> current) {
-        final Set<String> uuids = requested == null ? Set.of() : requested.stream().map(UserWriteEO::getUuid).collect(Collectors.toSet());
-        final List<User> owners = current.stream().filter(user -> uuids.contains(user.getUuid())).collect(Collectors.toCollection(ArrayList::new));
-        userService.findAllByUuids(uuids).stream().filter(user -> !owners.contains(user)).forEach(owners::add);
-        return owners;
+    private List<User> requestedUsers(final Set<String> uuids, final List<User> current) {
+        final List<User> users = current.stream().filter(user -> uuids.contains(user.getUuid())).collect(Collectors.toCollection(ArrayList::new));
+        userService.findAllByUuids(uuids).stream().filter(user -> !users.contains(user)).forEach(users::add);
+        return users;
     }
 
     private void addSubSuppliers(final List<SupplierWriteEO> assetUpdateEO, final Asset asset) {
@@ -370,17 +366,17 @@ public class AssetApiController {
             .forEach(s -> asset.getSuppliers().add(s));
     }
 
-    // A user linked before being deactivated is kept, so sending back what was read does not drop them
     private List<User> operationResponsibleUsers(final List<UserWriteEO> requested, final List<User> current) {
-        if (requested == null) {
-            return new ArrayList<>();
+        final Set<String> uuids = uuids(requested);
+        final List<User> users = requestedUsers(uuids, current);
+        if (users.size() != uuids.size()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Operation responsible user not found");
         }
-        return requested.stream().map(UserWriteEO::getUuid)
-            .map(uuid -> current.stream().filter(user -> user.getUuid().equals(uuid)).findAny()
-                .or(() -> userService.findByUuid(uuid))
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Operation responsible user not found")))
-            .distinct()
-            .collect(Collectors.toCollection(ArrayList::new));
+        return users;
+    }
+
+    private static Set<String> uuids(final List<UserWriteEO> users) {
+        return users == null ? Set.of() : users.stream().map(UserWriteEO::getUuid).collect(Collectors.toSet());
     }
 
     private void addManagers(final List<UserWriteEO> assetCreateEO, final Asset asset) {

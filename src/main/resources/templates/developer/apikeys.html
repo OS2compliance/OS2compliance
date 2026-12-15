@@ -64,8 +64,8 @@
                             <tbody>
                             <tr th:each="client : ${apiClients}">
                                 <td>
-                                    <img th:if="${client.icon}" th:src="@{${client.icon}}" height="24" th:alt="${client.name}">
-                                    <i th:unless="${client.icon}" class="pli-data-sharing fs-5" title="Intet ikon"></i>
+                                    <img th:if="${client.iconPath}" class="sourceSystemIcon" th:src="@{${client.iconPath}}" th:alt="${client.name}">
+                                    <i th:unless="${client.iconPath}" class="pli-data-sharing fs-5" title="Intet ikon"></i>
                                 </td>
                                 <td>
                                     <span th:text="${client.name}"></span>

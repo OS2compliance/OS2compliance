@@ -4,6 +4,7 @@ import dk.digitalidentity.event.EmailEvent;
 import dk.digitalidentity.mapping.RelatableMapper;
 import dk.digitalidentity.model.dto.EmailTemplateDTO;
 import dk.digitalidentity.model.dto.RelatableDTO;
+import dk.digitalidentity.model.dto.SourceSystemDTO;
 import dk.digitalidentity.model.entity.EmailTemplate;
 import dk.digitalidentity.model.entity.Relatable;
 import dk.digitalidentity.model.entity.User;
@@ -30,6 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -88,8 +90,8 @@ public class AdminRestController {
         return new ResponseEntity<>(HttpStatus.OK);
     }
 
-	/** maintainedBy: the API key that maintains the system owners of the asset, so it cannot be transferred. */
-	public record ResponsibilityDTO(Long id, String name, String type, String typeMessage, String maintainedBy, String maintainedByIcon) {
+	/** maintainedBy: the API key that maintains the system owners of the asset, so it cannot be transferred; null if none. */
+	public record ResponsibilityDTO(Long id, String name, String type, String typeMessage, SourceSystemDTO maintainedBy) {
 	}
 
     @RequireUpdateAll
@@ -105,11 +107,12 @@ public class AdminRestController {
                         .anyMatch(user -> user != null && user.getUuid().equals(uuid)))
                 .collect(Collectors.toList());
 
+        final Map<Long, Client> maintainers = responsibilityTransferService.apiClientsMaintainingSystemOwners(relatables);
         return ResponseEntity.ok(relatables.stream()
                 .map(relatable -> {
-                    final Client client = responsibilityTransferService.systemOwnersMaintainedByApiClient(relatable);
+                    final Client client = maintainers.get(relatable.getId());
                     return new ResponsibilityDTO(relatable.getId(), relatable.getName(), relatable.getRelationType().name(),
-                            relatable.getRelationType().getMessage(), client == null ? null : client.name(), client == null ? null : client.icon());
+                            relatable.getRelationType().getMessage(), client == null ? null : SourceSystemDTO.of(client));
                 })
                 .toList());
     }
@@ -128,7 +131,8 @@ public class AdminRestController {
 		}
 	}
 
-	public record SkippedDTO(long id, String role, String message) {
+	/** maintainedBy: the API key that maintains the system owners, if that is why it was skipped. */
+	public record SkippedDTO(long id, String role, String maintainedBy) {
 	}
 
 	@RequireUpdateAll
@@ -139,7 +143,7 @@ public class AdminRestController {
 		return responsibilityTransferService.transfer(dto.transferFrom(), targetUser, dto.relatableIds(), dto.oversightAssetIds()).skipped().stream()
 				.map(skipped -> new SkippedDTO(skipped.id(),
 						skipped.role() == ResponsibilityTransferService.Role.OVERSIGHT_RESPONSIBLE ? "oversight" : "responsible",
-						skipped.maintainedBy() != null ? "Systemejer vedligeholdes i " + skipped.maintainedBy() + " – rettes dér" : "Kunne ikke overføres"))
+						skipped.maintainedBy()))
 				.toList();
 	}
 

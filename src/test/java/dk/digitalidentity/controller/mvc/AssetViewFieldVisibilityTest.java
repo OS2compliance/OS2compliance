@@ -86,7 +86,7 @@ public class AssetViewFieldVisibilityTest extends BaseIntegrationTest {
 
 		mockMvc.perform(get("/assets/{id}", asset.getId()))
 				.andExpect(status().isOk())
-				.andExpect(content().string(containsString("var lockedFields = [\"description\"];")))
+				.andExpect(content().string(containsString("const lockedFields = [\"description\"];")))
 				.andExpect(content().string(matchesPattern("(?s).*<label for=\"description\"[^>]*>(?:(?!</label>).)*title=\"Vedligeholdes i Kildesystem – rettes dér\".*?</label>.*")));
 	}
 

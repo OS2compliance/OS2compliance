@@ -212,8 +212,7 @@ public class AssetsController {
             Asset existingAsset = assetService.findById(asset.getId())
                 .orElseThrow();
 			ensureEditingIsAllowed(existingAsset);
-			// Those maintained by another system are locked in the form, so they are not submitted
-			final Set<OwnableAssetField> locked = assetFieldOwnershipService.locked(existingAsset).keySet();
+			final Set<OwnableAssetField> locked = lockedInForm(existingAsset);
 			if (!locked.contains(OwnableAssetField.NAME)) {
 				existingAsset.setName(asset.getName());
 			}
@@ -238,7 +237,12 @@ public class AssetsController {
 	}
 
 	/** kitos: shown with the OS2kitos logo, in grayscale once the link to OS2kitos is removed. */
-	public record FieldMark(String owner, boolean kitos, boolean grayscale, boolean locked, String icon) {
+	public record FieldMark(String owner, boolean kitos, boolean grayscale, boolean locked, String iconPath) {
+	}
+
+	// Those maintained by another system are locked in the form, so they are not submitted
+	private Set<OwnableAssetField> lockedInForm(final Asset asset) {
+		return assetFieldOwnershipService.lockedForCurrentUser(asset).keySet();
 	}
 
 	private void addFieldMarks(final Model model, final Asset asset) {
@@ -249,15 +253,15 @@ public class AssetsController {
 
 	private Map<String, FieldMark> fieldMarks(final Asset asset) {
 		final Map<String, FieldMark> marks = new HashMap<>();
-		// As before, OS2kitos marks these though they can be changed
+		// OS2kitos writes these, so they are marked though they can be changed
 		if (assetService.isKitosLinked(asset)) {
 			final FieldMark kitos = new FieldMark("OS2kitos", true, assetService.isOldKitos(asset), false, null);
 			marks.put(OwnableAssetField.ACTIVE.key(), kitos);
 			marks.put(OwnableAssetField.ARCHIVE.key(), kitos);
 		}
-		assetFieldOwnershipService.locked(asset).forEach((field, owner) -> marks.put(field.key(),
+		assetFieldOwnershipService.lockedForCurrentUser(asset).forEach((field, owner) -> marks.put(field.key(),
 				new FieldMark(owner.name(), owner instanceof Kitos, owner instanceof Kitos kitos && kitos.unlinked(), true,
-						owner instanceof Client client ? client.icon() : null)));
+						owner instanceof Client client ? client.iconPath() : null)));
 		return marks;
 	}
 
@@ -387,8 +391,6 @@ public class AssetsController {
 			dBSAssetDao.findById(dbsAssetId).ifPresent(dbsAsset -> model.addAttribute("dbsAssetLink", "https://www.dbstilsyn.dk/itsystem/" + dbsAsset.getDbsId() + "/view"));
 		}
         model.addAttribute("isKitos", assetService.isKitosLinked(asset));
-        model.addAttribute("isOldKitos", assetService.isOldKitos(asset));
-        model.addAttribute("isKitosUsage", asset.getProperties().stream().anyMatch(p -> p.getKey().equals(KitosConstants.KITOS_USAGE_UUID_PROPERTY_KEY)));
 		addFieldMarks(model, asset);
         model.addAttribute("oversight", oversights.isEmpty() ? null : oversights.get(0));
         model.addAttribute("oversights", oversights);
@@ -693,8 +695,7 @@ public class AssetsController {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
 
-		// Those maintained by another system are locked in the form, so they are not submitted
-		final Set<OwnableAssetField> locked = assetFieldOwnershipService.locked(existingAsset).keySet();
+		final Set<OwnableAssetField> locked = lockedInForm(existingAsset);
 		for (final OwnableAssetField field : OwnableAssetField.values()) {
 			if (!locked.contains(field)) {
 				copyFromForm(field, asset, existingAsset);
@@ -711,7 +712,7 @@ public class AssetsController {
 	private void copyFromForm(final OwnableAssetField field, final Asset form, final Asset asset) {
 		switch (field) {
 			case NAME -> {
-				// Changed from the asset list
+				// The form has no name, it is changed in the dialog of the asset list
 			}
 			case ASSET_TYPE -> asset.setAssetType(form.getAssetType());
 			case DESCRIPTION -> asset.setDescription(form.getDescription());
@@ -751,6 +752,7 @@ public class AssetsController {
 					}
 				}
 			}
+			default -> throw new IllegalStateException("The asset form does not handle " + field);
 		}
 	}
 

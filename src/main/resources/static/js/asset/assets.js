@@ -3,6 +3,7 @@ import formatTags from "../tags/tag-grid-formatter.js";
 import { formatThreatTypes, formatThreatCatalogs, formatRiskAssessment } from "../risk-assessment-formatter.js";
 import { initSaveAsExcelButton } from "/js/excel-export/excel-export-init.js";
 import { formatCategory, formatColorStatus } from "./asset-color-status-formatter.js";
+import { createSourceSystemMark, maintainedTitle } from "../component/source-system-mark.js";
 
 let token = document.getElementsByName("_csrf")[0].getAttribute("content");
 
@@ -156,16 +157,7 @@ function initGrid() {
                     }
                     source.sourceSystems.forEach(sourceSystem => {
                         container.appendChild(document.createTextNode(' '));
-                        const mark = document.createElement(sourceSystem.icon ? 'img' : 'i');
-                        if (sourceSystem.icon) {
-                            mark.src = sourceSystem.icon;
-                            mark.height = 20;
-                            mark.alt = sourceSystem.name;
-                        } else {
-                            mark.className = 'pli-data-sharing';
-                        }
-                        mark.title = `Vedligeholdes i ${sourceSystem.name} – rettes dér`;
-                        container.appendChild(mark);
+                        container.appendChild(createSourceSystemMark(sourceSystem.name, sourceSystem.iconPath, maintainedTitle(sourceSystem.name)));
                     });
 
                     return gridjs.html(container.innerHTML);
@@ -551,7 +543,7 @@ function initGrid() {
 
                 return [
                     asset.id,
-                    // Read by the name column
+                    // The marks shown next to the name
                     { kitos: asset.kitos === 'true', oldKitos: asset.oldKitos, sourceSystems: asset.sourceSystems },
                     asset.name,
                     asset.supplier,

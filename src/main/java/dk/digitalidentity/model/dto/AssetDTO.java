@@ -137,7 +137,4 @@ public class AssetDTO {
 	private Integer tiaStatusOrder;
 	@ExcelColumn(headerName = "Systemet skal arkiveres", order = 43)
 	private String archive;
-
-	public record SourceSystemDTO(String name, String icon) {
-	}
 }

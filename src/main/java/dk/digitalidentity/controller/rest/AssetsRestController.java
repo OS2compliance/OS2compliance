@@ -7,7 +7,7 @@ import dk.digitalidentity.exception.DpiaTemplateException;
 import dk.digitalidentity.integration.kitos.KitosConstants;
 import dk.digitalidentity.mapping.AssetMapper;
 import dk.digitalidentity.model.dto.AssetDTO;
-import dk.digitalidentity.model.dto.AssetDTO.SourceSystemDTO;
+import dk.digitalidentity.model.dto.SourceSystemDTO;
 import dk.digitalidentity.model.dto.PageDTO;
 import dk.digitalidentity.model.dto.excel.EntityListItemDTO;
 import dk.digitalidentity.model.dto.excel.EntityListRequest;
@@ -466,7 +466,7 @@ public class AssetsRestController {
 	private List<AssetDTO> withSourceSystems(final List<AssetDTO> assets) {
 		final Map<Long, Set<Client>> clients = assetFieldOwnershipService.clients(assets.stream().map(AssetDTO::getId).toList());
 		assets.forEach(asset -> asset.setSourceSystems(clients.getOrDefault(asset.getId(), Set.of()).stream()
-				.map(client -> new SourceSystemDTO(client.name(), client.icon()))
+				.map(SourceSystemDTO::of)
 				.sorted(Comparator.comparing(SourceSystemDTO::name))
 				.toList()));
 		return assets;
