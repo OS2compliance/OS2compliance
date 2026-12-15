@@ -89,7 +89,7 @@ public class AdminRestController {
     }
 
 	/** maintainedBy: the API key that maintains the system owners of the asset, so it cannot be transferred. */
-	public record ResponsibilityDTO(Long id, String name, String type, String typeMessage, String maintainedBy) {
+	public record ResponsibilityDTO(Long id, String name, String type, String typeMessage, String maintainedBy, String maintainedByIcon) {
 	}
 
     @RequireUpdateAll
@@ -109,7 +109,7 @@ public class AdminRestController {
                 .map(relatable -> {
                     final Client client = responsibilityTransferService.systemOwnersMaintainedByApiClient(relatable);
                     return new ResponsibilityDTO(relatable.getId(), relatable.getName(), relatable.getRelationType().name(),
-                            relatable.getRelationType().getMessage(), client == null ? null : client.name());
+                            relatable.getRelationType().getMessage(), client == null ? null : client.name(), client == null ? null : client.icon());
                 })
                 .toList());
     }

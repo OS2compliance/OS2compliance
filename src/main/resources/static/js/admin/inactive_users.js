@@ -161,10 +161,17 @@ function createEntityGroup(groupId, title, groupItems, role) {
         label.htmlFor = checkboxId;
         label.textContent = item.name;
         if (item.maintainedBy) {
-            const icon = document.createElement('i');
-            icon.className = 'pli-data-sharing ms-1';
-            icon.title = `Systemejer vedligeholdes i ${item.maintainedBy} – rettes dér`;
-            label.appendChild(icon);
+            const mark = document.createElement(item.maintainedByIcon ? 'img' : 'i');
+            if (item.maintainedByIcon) {
+                mark.src = item.maintainedByIcon;
+                mark.height = 20;
+                mark.alt = item.maintainedBy;
+            } else {
+                mark.className = 'pli-data-sharing';
+            }
+            mark.classList.add('ms-1');
+            mark.title = `Systemejer vedligeholdes i ${item.maintainedBy} – rettes dér`;
+            label.appendChild(mark);
         }
 
         formCheck.append(checkbox, label);
