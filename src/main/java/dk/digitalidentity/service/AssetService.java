@@ -173,6 +173,7 @@ public class AssetService implements TagableService<Asset> {
 		if (assets.hasContent()) {
 			assetDao.fetchResponsibleUsers(assets.getContent());
 			assetDao.fetchManagers(assets.getContent());
+			assetDao.fetchOperationResponsibleUsers(assets.getContent());
 			assetDao.fetchDepartments(assets.getContent());
 			assetDao.fetchSubSuppliers(assets.getContent());
 			assetDao.fetchProductLinks(assets.getContent());
@@ -1009,6 +1010,8 @@ public class AssetService implements TagableService<Asset> {
 		final List<OrganisationUnit> departments = departmentsEO.stream()
 				.map(d -> organisationService.findByUuid(d.getUuid())
 						.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Department not found")))
+				// After the lookup, as the uuid column ignores case
+				.distinct()
 				.toList();
 		asset.setDepartments(departments);
 	}

@@ -79,4 +79,12 @@ public class AssetUpdateEO {
     private Set<PropertyEO> properties;
 	@Schema(description = "Product links", example = ASSET_PRODUCT_LINKS_EXAMPLE)
 	private List<String> productLinks;
+	@Schema(description = "Operation responsible users. Left out, they are kept, an empty list removes them. A user not already linked must be active")
+	private List<UserWriteEO> operationResponsibleUsers;
+	@Schema(description = "Whether the asset is active. Left out, it is kept")
+	private Boolean active;
+	@Schema(description = "Usage of AI in the asset. Left out, it is kept")
+	private AssetEO.AiStatus aiStatus;
+	@Schema(description = "Departments. Left out, they are kept, an empty list removes them")
+	private List<OrganisationUnitEO> departments;
 }

@@ -17,6 +17,7 @@ import dk.digitalidentity.model.entity.Supplier;
 import dk.digitalidentity.model.entity.User;
 import dk.digitalidentity.model.entity.enums.ArchiveDuty;
 import dk.digitalidentity.model.entity.enums.AssetStatus;
+import dk.digitalidentity.model.entity.enums.ContainsAITechnologyEnum;
 import dk.digitalidentity.model.entity.enums.Criticality;
 import dk.digitalidentity.model.entity.enums.DataProcessingAgreementStatus;
 import dk.digitalidentity.model.entity.enums.NextInspection;
@@ -107,9 +108,9 @@ public class AssetApiController {
 	public AssetEO create(@Valid @RequestBody final AssetCreateEO assetCreateEO) {
 		final List<User> responsibleUsers = userService.findAllByUuids(nullSafe(() -> assetCreateEO.getSystemOwners().stream().map(s -> s.getUuid()).collect(Collectors.toSet())));
 		final Asset asset = assetMapper.fromEO(assetCreateEO);
-		asset.setActive(true);
+		asset.setActive(!Boolean.FALSE.equals(assetCreateEO.getActive()));
 		asset.setResponsibleUsers(responsibleUsers);
-		asset.setOperationResponsibleUsers(responsibleUsers);
+		asset.setOperationResponsibleUsers(operationResponsibleUsers(assetCreateEO.getOperationResponsibleUsers(), List.of()));
 		// The mapper leaves these null (rather than empty) whenever the corresponding
 		// field is omitted from the request, instead of the entity's normal empty-collection defaults.
 		asset.setManagers(new ArrayList<>());
@@ -192,6 +193,16 @@ public class AssetApiController {
         asset.setContractTermination(assetUpdateEO.getContractTermination());
         asset.setTerminationNotice(assetUpdateEO.getTerminationNotice());
         asset.setArchive(ArchiveDuty.fromApiEnum(assetUpdateEO.getArchive()));
+		// Added after clients were written against this endpoint, so leaving them out must not clear them
+		if (assetUpdateEO.getOperationResponsibleUsers() != null) {
+			asset.setOperationResponsibleUsers(operationResponsibleUsers(assetUpdateEO.getOperationResponsibleUsers(), asset.getOperationResponsibleUsers()));
+		}
+		if (assetUpdateEO.getAiStatus() != null) {
+			asset.setAiStatus(ContainsAITechnologyEnum.valueOf(assetUpdateEO.getAiStatus().name()));
+		}
+		if (assetUpdateEO.getDepartments() != null) {
+			assetService.setDepartments(assetUpdateEO.getDepartments(), asset);
+		}
 		if (assetUpdateEO.getSupplier() != null) {
 			setSupplier(assetUpdateEO.getSupplier(), asset);
 		} else {
@@ -222,6 +233,10 @@ public class AssetApiController {
 		final Set<Property> properties = assetMapper.fromEO(assetUpdateEO.getProperties());
 		properties.forEach(property -> property.setEntity(asset));
 		asset.getProperties().addAll(properties);
+		// Last, as deactivating sends a mail that a later rejection of the request would not take back
+		if (assetUpdateEO.getActive() != null) {
+			assetService.setActive(asset, assetUpdateEO.getActive());
+		}
     }
 
     @Operation(summary = "Delete an asset", description = "Deletes an asset")
@@ -248,6 +263,19 @@ public class AssetApiController {
                 .supplier(s)
                 .build())
             .forEach(s -> asset.getSuppliers().add(s));
+    }
+
+    // A user linked before being deactivated is kept, so sending back what was read does not drop them
+    private List<User> operationResponsibleUsers(final List<UserWriteEO> requested, final List<User> current) {
+        if (requested == null) {
+            return new ArrayList<>();
+        }
+        return requested.stream().map(UserWriteEO::getUuid)
+            .map(uuid -> current.stream().filter(user -> user.getUuid().equals(uuid)).findAny()
+                .or(() -> userService.findByUuid(uuid))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Operation responsible user not found")))
+            .distinct()
+            .collect(Collectors.toCollection(ArrayList::new));
     }
 
     private void addManagers(final List<UserWriteEO> assetCreateEO, final Asset asset) {

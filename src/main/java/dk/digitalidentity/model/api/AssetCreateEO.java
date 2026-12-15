@@ -27,9 +27,13 @@ public class AssetCreateEO {
     private String name;
     @Schema(description = "System owners")
     private List<UserWriteEO> systemOwners;
+	@Schema(description = "Operation responsible users, who must be active. Left out, the asset has none")
+	private List<UserWriteEO> operationResponsibleUsers;
+	@Schema(description = "Whether the asset is active. Left out, it is created as active")
+	private Boolean active;
     @Schema(description = "Asset description", example = ASSET_DESCRIPTION_EXAMPLE)
     private String description;
-	@Schema(description = "Usage of AI in the asset")
+	@Schema(description = "Usage of AI in the asset. Left out, it is UNDECIDED")
 	private AssetEO.AiStatus aiStatus;
     @Schema(description = "Type of the asset")
     private AssetTypeUpdateEO assetType;
