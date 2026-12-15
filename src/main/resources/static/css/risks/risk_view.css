@@ -2,9 +2,6 @@ select, textarea {
     border: none;
     outline: none;
 }
-.risk-assessment-nav-tabs .nav-link.active {
-    cursor: default;
-}
 .riskViewTh {
     color: black;
     font-weight: normal;

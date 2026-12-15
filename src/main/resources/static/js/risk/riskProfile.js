@@ -1,9 +1,9 @@
-function setColors(scope, profileScaleColorMap) {
-    var fields = scope.querySelectorAll('.riskScoreField');
+function setColors() {
+    var fields = document.querySelectorAll('.riskScoreField');
     fields.forEach(function(field, index) {
         var consequence = field.dataset.consequence;
         var probability = field.dataset.probability;
-        var color = profileScaleColorMap[consequence + "," + probability];
+        var color = scaleColorMap[consequence + "," + probability];
         updateColorFor(field, color);
     });
 
@@ -14,9 +14,9 @@ function updateColorFor(elem, color) {
     elem.style.color = foregroundColorForHex(color);
 }
 
-function setBeforeNumbers(scope, profileRiskProfiles) {
-    profileRiskProfiles.forEach(function(riskProfile, index) {
-        var matchingField = scope.querySelector('#before' + riskProfile.consequence + '\\,' + riskProfile.probability);
+function setBeforeNumbers() {
+    riskProfiles.forEach(function(riskProfile, index) {
+        var matchingField = document.getElementById('before' + riskProfile.consequence + ',' + riskProfile.probability);
         if (matchingField.textContent.trim() === "") {
             matchingField.textContent = (riskProfile.index + 1);
         } else {
@@ -25,8 +25,8 @@ function setBeforeNumbers(scope, profileRiskProfiles) {
     });
 }
 
-function setAfterNumbers(scope, profileRiskProfiles) {
-    profileRiskProfiles.forEach(function(riskProfile, index) {
+function setAfterNumbers() {
+    riskProfiles.forEach(function(riskProfile, index) {
         var residualValues = false;
         var consequence = riskProfile.consequence;
         var probability = riskProfile.probability;
@@ -36,7 +36,7 @@ function setAfterNumbers(scope, profileRiskProfiles) {
             residualValues = true;
         }
 
-        var matchingField = scope.querySelector('#after' + consequence + '\\,' + probability);
+        var matchingField = document.getElementById('after' + consequence + ',' + probability);
         if (matchingField.textContent.trim() === "") {
             matchingField.textContent = (riskProfile.index+1) + (residualValues ? '*' : '');
         } else {
@@ -45,12 +45,9 @@ function setAfterNumbers(scope, profileRiskProfiles) {
     });
 }
 
-function profilePageLoaded(scope, profileScaleColorMap, profileRiskProfiles) {
-    var effectiveScope = scope || document;
-    var effectiveScaleColorMap = profileScaleColorMap || scaleColorMap;
-    var effectiveRiskProfiles = profileRiskProfiles || riskProfiles;
-    setColors(effectiveScope, effectiveScaleColorMap);
-    setBeforeNumbers(effectiveScope, effectiveRiskProfiles);
-    setAfterNumbers(effectiveScope, effectiveRiskProfiles);
+function profilePageLoaded() {
+    setColors();
+    setBeforeNumbers();
+    setAfterNumbers();
 
 }

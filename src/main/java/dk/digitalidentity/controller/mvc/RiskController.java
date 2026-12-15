@@ -312,23 +312,9 @@ public class RiskController {
     @GetMapping("{id}")
     public String risk(final Model model, @PathVariable final long id) {
 		final ThreatAssessment threatAssessment = findWithAccess(id, Roles.READ_ALL, Roles.READ_OWNER_ONLY);
-		buildRiskViewModel(model, threatAssessment);
-        return "risks/view";
-	}
-
-	@RequireReadOwnerOnly
-	@GetMapping("{id}/tabContent")
-	public String riskTabContent(final Model model, @PathVariable final long id) {
-		final ThreatAssessment threatAssessment = findWithAccess(id, Roles.READ_ALL, Roles.READ_OWNER_ONLY);
-		buildRiskViewModel(model, threatAssessment);
-		return "risks/fragments/riskViewTabContent :: riskViewTabContent";
-	}
-
-	private void buildRiskViewModel(final Model model, final ThreatAssessment threatAssessment) {
         model.addAttribute("risk", threatAssessment);
-
-		final List<ThreatAssessment> tabSiblings = threatAssessmentService.findTabSiblings(threatAssessment);
-		model.addAttribute("threatAssessmentTabs", threatAssessmentService.buildTabDTOs(tabSiblings, threatAssessment.getId()));
+		model.addAttribute("relatedThreatAssessmentGroups", threatAssessmentService.findRelatedThreatAssessmentGroups(threatAssessment));
+		model.addAttribute("riskActions", threatAssessmentService.buildActions(threatAssessment));
 
 		Map<String, List<SimpleThreatDTO>> threatsDto = new LinkedHashMap<>();
 		for (var entryset : threatAssessmentService.buildThreatList(threatAssessment).entrySet()) {
@@ -393,7 +379,9 @@ public class RiskController {
             model.addAttribute("incidentCount", incidentCount);
             model.addAttribute("incidentAssetIds", assetIds.stream().map(String::valueOf).collect(Collectors.joining(",")));
         }
-	}
+
+        return "risks/view";
+    }
 
     record RelatedRegisterDTO(long registerId, String registerName, Integer rf, Integer ri, Integer rt, Integer of, Integer oi, Integer ot, Integer sf, Integer si, Integer st) {}
     private List<RelatedRegisterDTO> findRelatedRegisters(final ThreatAssessment threatAssessment) {

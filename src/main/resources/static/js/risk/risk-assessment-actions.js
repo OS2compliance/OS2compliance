@@ -1,4 +1,5 @@
 import {initRegisterSelect, initAssetSelectRisk, initSupplierSelectRisk} from "./createThreatAssessmentService.js";
+import { choiceService } from "../choice-service.js";
 
 export function deleteRiskAssessment(riskId, name, onDeleted) {
     Swal.fire({
@@ -19,7 +20,7 @@ export function deleteRiskAssessment(riskId, name, onDeleted) {
     })
 }
 
-export function EditRiskService({returnToView = false} = {}) {
+export function EditRiskService(returnToView = false) {
     this.getScopedElementById = function (id) {
         return this.modalContainer.querySelector(`#${id}`);
     }

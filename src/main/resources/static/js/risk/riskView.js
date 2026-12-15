@@ -690,8 +690,6 @@ function linkItemLabel(itemEl, precautionId, name) {
     itemEl.replaceChild(label, textNode);
 }
 
-window.pageLoaded = pageLoaded;
-
 function pageLoaded() {
     initFormValidationForForm("createCustomThreatModal");
 
