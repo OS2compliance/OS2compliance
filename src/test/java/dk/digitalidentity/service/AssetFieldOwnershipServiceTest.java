@@ -46,6 +46,7 @@ public class AssetFieldOwnershipServiceTest extends BaseIntegrationTest {
 		final ApiClient client = apiClientDao.save(ApiClient.builder().build());
 		assetFieldOwnerDao.save(AssetFieldOwner.builder().assetId(asset.getId()).field(OwnableAssetField.DESCRIPTION).apiClient(client).build());
 		assetFieldOwnerDao.save(AssetFieldOwner.builder().assetId(asset.getId()).field(OwnableAssetField.EMERGENCY_PLAN_LINK).apiClient(client).build());
+		assetFieldOwnerDao.save(AssetFieldOwner.builder().assetId(asset.getId()).field(OwnableAssetField.NAME).apiClient(client).build());
 		em.flush();
 		em.clear();
 
@@ -53,6 +54,8 @@ public class AssetFieldOwnershipServiceTest extends BaseIntegrationTest {
 
 		assertInstanceOf(Kitos.class, owners.get(OwnableAssetField.DESCRIPTION));
 		assertEquals(client.getId(), assertInstanceOf(Client.class, owners.get(OwnableAssetField.EMERGENCY_PLAN_LINK)).apiClientId());
+		// OS2kitos writes the name, so no one else can maintain it, though it stays editable here
+		assertFalse(owners.containsKey(OwnableAssetField.NAME));
 	}
 
 	@Test

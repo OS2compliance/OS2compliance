@@ -179,6 +179,8 @@ public interface AssetMapper {
         @Mapping(source = "assetType", target = "assetType"),
         @Mapping(source = "productLinks", target = "productLinks"),
 		@Mapping(source = "assetCategory", target = "assetCategory", qualifiedByName = "assetCategoryApiName"),
+		@Mapping(target = "maintainedFields", ignore = true),
+		@Mapping(target = "lockedFields", ignore = true),
     })
     AssetEO toEO(Asset asset);
 

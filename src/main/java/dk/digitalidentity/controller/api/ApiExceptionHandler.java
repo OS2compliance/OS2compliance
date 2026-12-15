@@ -2,11 +2,13 @@ package dk.digitalidentity.controller.api;
 
 import dk.digitalidentity.exception.ChoiceValueException;
 import dk.digitalidentity.exception.DpiaTemplateException;
+import dk.digitalidentity.exception.LockedFieldsException;
 import dk.digitalidentity.exception.StandardStructureException;
 import dk.digitalidentity.exception.TaskCompletionException;
 import dk.digitalidentity.exception.TaskUpdateException;
 import dk.digitalidentity.exception.ThreatInUseException;
 import dk.digitalidentity.exception.ThreatNotFoundException;
+import dk.digitalidentity.model.api.AssetFieldEO;
 import dk.digitalidentity.model.api.ErrorEO;
 import dk.digitalidentity.model.entity.enums.ThreatDatabaseType;
 import jakarta.servlet.http.HttpServletRequest;
@@ -18,6 +20,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.OffsetDateTime;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 import static dk.digitalidentity.Constants.LOCAL_TZ_ID;
@@ -112,6 +115,16 @@ public class ApiExceptionHandler {
 			case IN_USE -> "The value is in use and cannot be deleted";
 		};
 		return ResponseEntity.status(status).body(errorEO(status.value(), message, request));
+	}
+
+	@ExceptionHandler(LockedFieldsException.class)
+	public ResponseEntity<ErrorEO> handleLockedFieldsException(final LockedFieldsException e, final HttpServletRequest request) {
+		final String fields = e.getLockedFields().entrySet().stream()
+				.map(locked -> AssetFieldEO.of(locked.getKey()).getApiName() + " (" + Objects.requireNonNullElse(locked.getValue().name(), "another API key") + ")")
+				.collect(Collectors.joining(", "));
+		final ErrorEO error = errorEO(HttpStatus.UNPROCESSABLE_ENTITY.value(), "Maintained by another system: " + fields, request);
+		error.setLockedFields(e.getLockedFields().keySet().stream().map(AssetFieldEO::of).toList());
+		return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(error);
 	}
 
 	@ExceptionHandler(ThreatInUseException.class)

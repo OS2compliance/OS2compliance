@@ -87,4 +87,6 @@ public class AssetUpdateEO {
 	private AssetEO.AiStatus aiStatus;
 	@Schema(description = "Departments. Left out, they are kept, an empty list removes them")
 	private List<OrganisationUnitEO> departments;
+	@Schema(description = "The fields your system maintains on the asset. They are locked in OS2compliance and marked with the name of your API key. Left out, they are kept, and a field not listed is released")
+	private List<@NotNull AssetFieldEO> maintainedFields;
 }

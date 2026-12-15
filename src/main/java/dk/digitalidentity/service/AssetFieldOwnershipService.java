@@ -1,22 +1,31 @@
 package dk.digitalidentity.service;
 
+import dk.digitalidentity.dao.ApiClientDao;
 import dk.digitalidentity.dao.AssetFieldOwnerDao;
 import dk.digitalidentity.integration.kitos.KitosConstants;
 import dk.digitalidentity.model.entity.Asset;
+import dk.digitalidentity.model.entity.AssetFieldOwner;
 import dk.digitalidentity.model.entity.enums.OwnableAssetField;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.Collection;
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import static dk.digitalidentity.model.entity.enums.OwnableAssetField.AI_STATUS;
+import static dk.digitalidentity.model.entity.enums.OwnableAssetField.ARCHIVE;
 import static dk.digitalidentity.model.entity.enums.OwnableAssetField.CONTRACT_DATE;
 import static dk.digitalidentity.model.entity.enums.OwnableAssetField.CONTRACT_TERMINATION;
+import static dk.digitalidentity.model.entity.enums.OwnableAssetField.CRITICALITY;
 import static dk.digitalidentity.model.entity.enums.OwnableAssetField.DESCRIPTION;
 import static dk.digitalidentity.model.entity.enums.OwnableAssetField.MANAGERS;
+import static dk.digitalidentity.model.entity.enums.OwnableAssetField.NAME;
 import static dk.digitalidentity.model.entity.enums.OwnableAssetField.OPERATION_RESPONSIBLE_USERS;
 import static dk.digitalidentity.model.entity.enums.OwnableAssetField.PRODUCT_LINKS;
 import static dk.digitalidentity.model.entity.enums.OwnableAssetField.RESPONSIBLE_USERS;
@@ -31,30 +40,106 @@ public class AssetFieldOwnershipService {
 			RESPONSIBLE_USERS, MANAGERS, DESCRIPTION, AI_STATUS, CONTRACT_DATE, CONTRACT_TERMINATION, TERMINATION_NOTICE);
 
 	private final AssetFieldOwnerDao assetFieldOwnerDao;
+	private final ApiClientDao apiClientDao;
 	private final AssetService assetService;
 
 	public sealed interface FieldOwner permits Kitos, Client {
+		String name();
 	}
 
 	/** unlinked: the link to OS2kitos has been removed, but its fields stay locked. */
 	public record Kitos(boolean unlinked) implements FieldOwner {
+		@Override
+		public String name() {
+			return "OS2kitos";
+		}
 	}
 
 	public record Client(long apiClientId, String name) implements FieldOwner {
 	}
 
-	/** OS2kitos keeps its fields when an API client maintains the same field. */
+	/** The fields locked in OS2compliance, by who maintains them. */
 	public Map<OwnableAssetField, FieldOwner> owners(final Asset asset) {
+		return owners(List.of(asset)).get(asset.getId());
+	}
+
+	public Map<Long, Map<OwnableAssetField, FieldOwner>> owners(final Collection<Asset> assets) {
+		final Map<Long, List<AssetFieldOwner>> claims = assetFieldOwnerDao.findByAssetIdIn(assets.stream().map(Asset::getId).toList()).stream()
+				.collect(Collectors.groupingBy(AssetFieldOwner::getAssetId));
+		final Map<Long, Map<OwnableAssetField, FieldOwner>> owners = new HashMap<>();
+		for (final Asset asset : assets) {
+			final Map<OwnableAssetField, FieldOwner> assetOwners = kitosOwners(asset);
+			final Set<OwnableAssetField> writtenByKitos = writtenByKitos(asset);
+			claims.getOrDefault(asset.getId(), List.of()).stream()
+					.filter(claim -> !writtenByKitos.contains(claim.getField()))
+					.forEach(claim -> assetOwners.putIfAbsent(claim.getField(), new Client(claim.getApiClient().getId(), claim.getApiClient().getName())));
+			owners.put(asset.getId(), assetOwners);
+		}
+		return owners;
+	}
+
+	/** The fields an API client can neither change nor maintain, because another system maintains them. */
+	public Map<OwnableAssetField, FieldOwner> lockedFor(final Asset asset, final Map<OwnableAssetField, FieldOwner> owners, final long apiClientId) {
+		final Map<OwnableAssetField, FieldOwner> locked = new EnumMap<>(OwnableAssetField.class);
+		owners.forEach((field, owner) -> {
+			if (!(owner instanceof Client client && client.apiClientId() == apiClientId)) {
+				locked.put(field, owner);
+			}
+		});
+		return locked;
+	}
+
+	/** The locked fields, and those OS2kitos writes though they can be changed. */
+	public Map<OwnableAssetField, FieldOwner> unclaimable(final Asset asset, final Map<OwnableAssetField, FieldOwner> locked) {
+		final Map<OwnableAssetField, FieldOwner> unclaimable = new EnumMap<>(OwnableAssetField.class);
+		unclaimable.putAll(locked);
+		final Kitos kitos = new Kitos(assetService.isOldKitos(asset));
+		writtenByKitos(asset).forEach(field -> unclaimable.putIfAbsent(field, kitos));
+		return unclaimable;
+	}
+
+	private Map<OwnableAssetField, FieldOwner> kitosOwners(final Asset asset) {
 		final Map<OwnableAssetField, FieldOwner> owners = new EnumMap<>(OwnableAssetField.class);
 		final Kitos kitos = new Kitos(assetService.isOldKitos(asset));
 		if (assetService.isKitosLinked(asset)) {
 			KITOS_OWNED.forEach(field -> owners.put(field, kitos));
 		}
-		if (asset.getProperties().stream().anyMatch(p -> p.getKey().equals(KitosConstants.KITOS_USAGE_UUID_PROPERTY_KEY))) {
+		if (hasProperty(asset, KitosConstants.KITOS_USAGE_UUID_PROPERTY_KEY)) {
 			owners.put(OwnableAssetField.ACTIVE, kitos);
 		}
-		assetFieldOwnerDao.findByAssetId(asset.getId())
-				.forEach(owner -> owners.putIfAbsent(owner.getField(), new Client(owner.getApiClient().getId(), owner.getApiClient().getName())));
 		return owners;
+	}
+
+	// The synchronization writes them, though the asset form leaves them editable as before
+	private static Set<OwnableAssetField> writtenByKitos(final Asset asset) {
+		final Set<OwnableAssetField> written = EnumSet.noneOf(OwnableAssetField.class);
+		if (hasProperty(asset, KitosConstants.KITOS_UUID_PROPERTY_KEY)) {
+			written.add(NAME);
+		}
+		if (hasProperty(asset, KitosConstants.KITOS_USAGE_UUID_PROPERTY_KEY)) {
+			written.add(CRITICALITY);
+			written.add(ARCHIVE);
+		}
+		return written;
+	}
+
+	private static boolean hasProperty(final Asset asset, final String key) {
+		return asset.getProperties().stream().anyMatch(property -> property.getKey().equals(key));
+	}
+
+	/** Makes the API client maintain exactly the given fields, releasing the rest. */
+	public void maintain(final Asset asset, final long apiClientId, final Set<OwnableAssetField> fields) {
+		final List<AssetFieldOwner> current = assetFieldOwnerDao.findByAssetIdIn(List.of(asset.getId())).stream()
+				.filter(claim -> claim.getApiClient().getId() == apiClientId)
+				.toList();
+		assetFieldOwnerDao.deleteAll(current.stream().filter(claim -> !fields.contains(claim.getField())).toList());
+		final Set<OwnableAssetField> kept = current.stream().map(AssetFieldOwner::getField).collect(Collectors.toSet());
+		fields.stream()
+				.filter(field -> !kept.contains(field))
+				.forEach(field -> assetFieldOwnerDao.save(AssetFieldOwner.builder()
+						.assetId(asset.getId())
+						.field(field)
+						.apiClient(apiClientDao.getReferenceById(apiClientId))
+						.build()));
 	}
 }

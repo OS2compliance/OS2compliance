@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import dk.digitalidentity.model.entity.ChoiceValue;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -31,6 +32,8 @@ public class AssetCreateEO {
 	private List<UserWriteEO> operationResponsibleUsers;
 	@Schema(description = "Whether the asset is active. Left out, it is created as active")
 	private Boolean active;
+	@Schema(description = "The fields your system maintains on the asset. They are locked in OS2compliance and marked with the name of your API key")
+	private List<@NotNull AssetFieldEO> maintainedFields;
     @Schema(description = "Asset description", example = ASSET_DESCRIPTION_EXAMPLE)
     private String description;
 	@Schema(description = "Usage of AI in the asset. Left out, it is UNDECIDED")
