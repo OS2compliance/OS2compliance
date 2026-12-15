@@ -59,6 +59,16 @@ public class AssetFieldOwnershipService {
 	public record Client(long apiClientId, String name) implements FieldOwner {
 	}
 
+	/** The API clients maintaining fields of each asset. */
+	public Map<Long, Set<Client>> clients(final Collection<Long> assetIds) {
+		if (assetIds.isEmpty()) {
+			return Map.of();
+		}
+		return assetFieldOwnerDao.findByAssetIdIn(assetIds).stream()
+				.collect(Collectors.groupingBy(AssetFieldOwner::getAssetId,
+						Collectors.mapping(claim -> new Client(claim.getApiClient().getId(), claim.getApiClient().getName()), Collectors.toSet())));
+	}
+
 	/** The fields locked in OS2compliance, by who maintains them. */
 	public Map<OwnableAssetField, FieldOwner> owners(final Asset asset) {
 		return owners(List.of(asset)).get(asset.getId());

@@ -59,6 +59,7 @@ import dk.digitalidentity.security.annotations.crud.RequireUpdateOwnerOnly;
 import dk.digitalidentity.security.annotations.sections.RequireAsset;
 import dk.digitalidentity.service.AiAssessmentService;
 import dk.digitalidentity.service.AssetFieldOwnershipService;
+import dk.digitalidentity.service.AssetFieldOwnershipService.Kitos;
 import dk.digitalidentity.service.AssetOversightService;
 import dk.digitalidentity.service.AssetService;
 import dk.digitalidentity.service.AssetSupplierMappingService;
@@ -113,8 +114,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -182,6 +185,8 @@ public class AssetsController {
 			model.addAttribute("formId", "createForm");
 			model.addAttribute("formTitle", "Nyt aktiv");
             model.addAttribute("editMode", false);
+			model.addAttribute("fieldMarks", Map.of());
+			model.addAttribute("lockedFields", List.of());
 		} else {
 			final Asset asset = assetService.get(id)
 					.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
@@ -190,6 +195,7 @@ public class AssetsController {
 			model.addAttribute("formId", "editForm");
 			model.addAttribute("formTitle", "Rediger aktiv");
             model.addAttribute("editMode", true);
+			addFieldMarks(model, asset);
 		}
         model.addAttribute("allAssetTypes", choiceService.getAssetTypeChoiceList().getValues());
 		return "assets/form";
@@ -228,6 +234,29 @@ public class AssetsController {
             final Asset newAsset = assetService.create(asset);
             return "redirect:/assets/" + newAsset.getId();
         }
+	}
+
+	/** kitos: shown with the OS2kitos logo, in grayscale once the link to OS2kitos is removed. */
+	public record FieldMark(String owner, boolean kitos, boolean grayscale, boolean locked) {
+	}
+
+	private void addFieldMarks(final Model model, final Asset asset) {
+		final Map<String, FieldMark> marks = fieldMarks(asset);
+		model.addAttribute("fieldMarks", marks);
+		model.addAttribute("lockedFields", marks.entrySet().stream().filter(entry -> entry.getValue().locked()).map(Map.Entry::getKey).toList());
+	}
+
+	private Map<String, FieldMark> fieldMarks(final Asset asset) {
+		final Map<String, FieldMark> marks = new HashMap<>();
+		// As before, OS2kitos marks these though they can be changed
+		if (assetService.isKitosLinked(asset)) {
+			final FieldMark kitos = new FieldMark("OS2kitos", true, assetService.isOldKitos(asset), false);
+			marks.put(OwnableAssetField.ACTIVE.key(), kitos);
+			marks.put(OwnableAssetField.ARCHIVE.key(), kitos);
+		}
+		assetFieldOwnershipService.locked(asset).forEach((field, owner) -> marks.put(field.key(),
+				new FieldMark(owner.name(), owner instanceof Kitos, owner instanceof Kitos kitos && kitos.unlinked(), true)));
+		return marks;
 	}
 
 	private void ensureEditingIsAllowed(final Asset asset) {
@@ -358,6 +387,7 @@ public class AssetsController {
         model.addAttribute("isKitos", assetService.isKitosLinked(asset));
         model.addAttribute("isOldKitos", assetService.isOldKitos(asset));
         model.addAttribute("isKitosUsage", asset.getProperties().stream().anyMatch(p -> p.getKey().equals(KitosConstants.KITOS_USAGE_UUID_PROPERTY_KEY)));
+		addFieldMarks(model, asset);
         model.addAttribute("oversight", oversights.isEmpty() ? null : oversights.get(0));
         model.addAttribute("oversights", oversights);
 		model.addAttribute("measuresForm", measuresForm);

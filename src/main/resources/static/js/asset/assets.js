@@ -142,17 +142,25 @@ function initGrid() {
                     link.textContent = cell;
                     container.appendChild(link);
 
-                    if (row.cells[1]['data'] == 'true') {
+                    const source = row.cells[1]['data'];
+                    if (source.kitos) {
                         container.appendChild(document.createTextNode(' '));
                         const img = document.createElement('img');
                         img.src = '/img/kitos_icon.svg';
                         img.alt = 'OS2kitos Logo';
                         img.width = 40;
-                        if (row.cells[12]['data'] == true) {
+                        if (source.oldKitos) {
                             img.classList.add('grayscale');
                         }
                         container.appendChild(img);
                     }
+                    source.sourceSystems.forEach(sourceSystem => {
+                        container.appendChild(document.createTextNode(' '));
+                        const icon = document.createElement('i');
+                        icon.className = 'pli-data-sharing';
+                        icon.title = `Vedligeholdes i ${sourceSystem} – rettes dér`;
+                        container.appendChild(icon);
+                    });
 
                     return gridjs.html(container.innerHTML);
                 }
@@ -537,7 +545,8 @@ function initGrid() {
 
                 return [
                     asset.id,
-                    asset.kitos,
+                    // Read by the name column
+                    { kitos: asset.kitos === 'true', oldKitos: asset.oldKitos, sourceSystems: asset.sourceSystems },
                     asset.name,
                     asset.supplier,
                     asset.active,
@@ -574,8 +583,7 @@ function initGrid() {
                     asset.dpiaStatus,
                     asset.tiaStatus,
                     asset.archive,
-                    asset.allowedActions,
-                    asset.oldKitos
+                    asset.allowedActions
                 ];
             }),
             total: data => data.totalCount

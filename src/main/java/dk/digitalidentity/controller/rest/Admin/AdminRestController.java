@@ -9,6 +9,7 @@ import dk.digitalidentity.model.entity.Relatable;
 import dk.digitalidentity.model.entity.User;
 import dk.digitalidentity.security.annotations.crud.RequireUpdateAll;
 import dk.digitalidentity.security.annotations.sections.RequireAdmin;
+import dk.digitalidentity.service.AssetFieldOwnershipService.Client;
 import dk.digitalidentity.service.EmailTemplateService;
 import dk.digitalidentity.service.RelatableService;
 import dk.digitalidentity.service.ResponsibilityTransferService;
@@ -87,9 +88,13 @@ public class AdminRestController {
         return new ResponseEntity<>(HttpStatus.OK);
     }
 
+	/** maintainedBy: the API key that maintains the system owners of the asset, so it cannot be transferred. */
+	public record ResponsibilityDTO(Long id, String name, String type, String typeMessage, String maintainedBy) {
+	}
+
     @RequireUpdateAll
     @GetMapping("responsibilities/{uuid}")
-    public ResponseEntity<List<RelatableDTO>> getResponsibilities(@PathVariable final String uuid) {
+    public ResponseEntity<List<ResponsibilityDTO>> getResponsibilities(@PathVariable final String uuid) {
         final User sourceUser = userService.findByUuidIncludingInactive(uuid).orElse(null);
         if (sourceUser == null) {
             return ResponseEntity.ok(List.of());
@@ -100,7 +105,13 @@ public class AdminRestController {
                         .anyMatch(user -> user != null && user.getUuid().equals(uuid)))
                 .collect(Collectors.toList());
 
-        return ResponseEntity.ok(relatableMapper.toDTO(relatables));
+        return ResponseEntity.ok(relatables.stream()
+                .map(relatable -> {
+                    final Client client = responsibilityTransferService.systemOwnersMaintainedByApiClient(relatable);
+                    return new ResponsibilityDTO(relatable.getId(), relatable.getName(), relatable.getRelationType().name(),
+                            relatable.getRelationType().getMessage(), client == null ? null : client.name());
+                })
+                .toList());
     }
 
 	@RequireUpdateAll

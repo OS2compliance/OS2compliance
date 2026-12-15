@@ -131,8 +131,8 @@ public class ResponsibilityTransferService {
 		return new TransferResult(transferred, oversightTransferred, skipped);
 	}
 
-	// Assets from OS2kitos are transferred as before, as this is the only way to change those no longer synchronized
-	private Client systemOwnersMaintainedByApiClient(final Relatable relatable) {
+	// The API key maintaining the system owners blocks the transfer; OS2kitos does not, as an unlinked asset could not be changed otherwise
+	public Client systemOwnersMaintainedByApiClient(final Relatable relatable) {
 		return relatable instanceof Asset asset && assetFieldOwnershipService.locked(asset).get(OwnableAssetField.RESPONSIBLE_USERS) instanceof Client client ? client : null;
 	}
 

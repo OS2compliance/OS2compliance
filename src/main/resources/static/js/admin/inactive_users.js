@@ -153,12 +153,19 @@ function createEntityGroup(groupId, title, groupItems, role) {
         checkbox.id = checkboxId;
         checkbox.dataset.id = item.id;
         checkbox.dataset.role = role;
-        checkbox.checked = true;
+        checkbox.checked = !item.maintainedBy;
+        checkbox.disabled = !!item.maintainedBy;
 
         const label = document.createElement('label');
         label.className = 'form-check-label';
         label.htmlFor = checkboxId;
         label.textContent = item.name;
+        if (item.maintainedBy) {
+            const icon = document.createElement('i');
+            icon.className = 'pli-data-sharing ms-1';
+            icon.title = `Systemejer vedligeholdes i ${item.maintainedBy} – rettes dér`;
+            label.appendChild(icon);
+        }
 
         formCheck.append(checkbox, label);
         groupBody.appendChild(formCheck);
@@ -169,12 +176,12 @@ function createEntityGroup(groupId, title, groupItems, role) {
 }
 
 function setAllEntitiesChecked(checked) {
-    document.querySelectorAll('#entityTable .entity-checkbox').forEach(checkbox => checkbox.checked = checked);
+    document.querySelectorAll('#entityTable .entity-checkbox:not(:disabled)').forEach(checkbox => checkbox.checked = checked);
     updateSelectedEntityCount();
 }
 
 function updateSelectedEntityCount() {
-    const total = document.querySelectorAll('#entityTable .entity-checkbox').length;
+    const total = document.querySelectorAll('#entityTable .entity-checkbox:not(:disabled)').length;
     const checked = document.querySelectorAll('#entityTable .entity-checkbox:checked').length;
 
     const countLabel = document.getElementById('selectedEntityCount');
@@ -319,7 +326,7 @@ function pageLoaded() {
 function buttonHandler() {
     document.addEventListener('click', (event) => {
         if (event.target.closest('.toggleAllEntities')) {
-            const total = document.querySelectorAll('#entityTable .entity-checkbox').length;
+            const total = document.querySelectorAll('#entityTable .entity-checkbox:not(:disabled)').length;
             const checked = document.querySelectorAll('#entityTable .entity-checkbox:checked').length;
             setAllEntitiesChecked(!(checked === total && total > 0));
         }

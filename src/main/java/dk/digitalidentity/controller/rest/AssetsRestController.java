@@ -33,6 +33,8 @@ import dk.digitalidentity.security.annotations.crud.RequireDeleteOwnerOnly;
 import dk.digitalidentity.security.annotations.crud.RequireReadOwnerOnly;
 import dk.digitalidentity.security.annotations.crud.RequireUpdateOwnerOnly;
 import dk.digitalidentity.security.annotations.sections.RequireAsset;
+import dk.digitalidentity.service.AssetFieldOwnershipService;
+import dk.digitalidentity.service.AssetFieldOwnershipService.Client;
 import dk.digitalidentity.service.AssetOversightService;
 import dk.digitalidentity.service.AssetService;
 import dk.digitalidentity.service.DPIAService;
@@ -92,6 +94,7 @@ import static dk.digitalidentity.service.FilterService.validateSearchFilters;
 @RequiredArgsConstructor
 public class AssetsRestController {
     private final AssetService assetService;
+    private final AssetFieldOwnershipService assetFieldOwnershipService;
     private final AssetGridDao assetGridDao;
     private final AssetMapper mapper;
     private final UserService userService;
@@ -123,7 +126,7 @@ public class AssetsRestController {
 				.collect(Collectors.toMap(Tag::getId, t -> t, (a, b) -> b));
 
 
-		return new PageDTO<>(assets.getTotalElements(), mapper.toDTO(assets.getContent(), tagsById));
+		return new PageDTO<>(assets.getTotalElements(), withSourceSystems(mapper.toDTO(assets.getContent(), tagsById)));
     }
 
 	@RequireReadOwnerOnly
@@ -153,7 +156,7 @@ public class AssetsRestController {
 		Map<Long, Tag> tagsById = assetService.findTagsByEntityIds(entityIds).stream()
 				.collect(Collectors.toMap(Tag::getId, t -> t, (a, b) -> b));
 
-        return new PageDTO<>(assets.getTotalElements(), mapper.toDTO(assets.getContent(), tagsById));
+        return new PageDTO<>(assets.getTotalElements(), withSourceSystems(mapper.toDTO(assets.getContent(), tagsById)));
     }
 
 	@RequireUpdateOwnerOnly
@@ -458,6 +461,12 @@ public class AssetsRestController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
     }
+
+	private List<AssetDTO> withSourceSystems(final List<AssetDTO> assets) {
+		final Map<Long, Set<Client>> clients = assetFieldOwnershipService.clients(assets.stream().map(AssetDTO::getId).toList());
+		assets.forEach(asset -> asset.setSourceSystems(clients.getOrDefault(asset.getId(), Set.of()).stream().map(Client::name).sorted().toList()));
+		return assets;
+	}
 
     private void canSetFieldGuard(final String fieldName) {
         if (!(fieldName.equals("threatAssessmentOptOut") ||
