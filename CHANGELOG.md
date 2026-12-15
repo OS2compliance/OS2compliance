@@ -18,7 +18,10 @@ and this project adheres to adher to [Semantic Versioning](http://semver.org/).
 - (https://os2web.atlassian.net/browse/COMPLY-440) (Tilsyn) Tilsynsmodel-valglisten har fået værdien "NIS 2-tilsyn". Filteret "Tilsynsform" i tilsynsoverblikket rammer nu også "Yderligere tilsynsmodeller", og den nye kolonne "Seneste tilsyns form" kan til- og fravælges og filtreres på. Tilsynsopgaver fra DBS får et tag pr. kategori, "GDPR-tilsyn" eller "NIS 2-tilsyn", så de kan søges frem
 - (Ad-hoc) (API) En API-nøgle kan nu gøres skrivebeskyttet med kolonnen `read_only` i `api_clients`. En skrivebeskyttet nøgle får 403 på alt andet end GET, HEAD og OPTIONS. Eksisterende nøgler kan fortsat skrive
 - (Ad-hoc) (API) En API-nøgle kan angive brugeren, den handler for, i headeren `On-Behalf-Of`. Kaldet køres så som den aktive bruger med det brugernavn, så ændringer står i brugerens navn med nøglens navn i parentes i stedet for systemets; en ændring på vegne af en ukendt eller deaktiveret bruger giver 403, mens læsning kører som systemet
-- (Ad-hoc) (Udvikler) Administratorer kan nu oprette, redigere og slette API-nøgler under Udvikler > API-nøgler. En ny nøgle vises kun én gang, og ændringer står i handlingsloggen
+- (Ad-hoc) (Administration) Administratorer kan nu oprette, redigere og slette API-nøgler under Administration > Integrationer. En ny nøgle vises kun én gang, og ændringer står i handlingsloggen
+- (https://os2web.atlassian.net/browse/COMPLY-464) (API/Aktiver) Et system kan nu via API'et angive, hvilke felter på et aktivs fane Generelt det vedligeholder. Felterne låses ved redigering, i dialogen fra aktivlisten og ved overdragelse af ansvar og mærkes med systemets ikon, eller et standardsymbol hvis det intet har, også ved navnet i aktivlisten. Holdes musen over mærket, står der "Vedligeholdes i <system> – rettes dér". Et andet systems forsøg på at rette dem afvises med 422, der nævner de låste felter. Et felt har kun én ejer, og på aktiver fra OS2kitos ejer OS2kitos sine felter som før. API-dokumentationen beskriver, hvordan et system markerer sine felter
+- (https://os2web.atlassian.net/browse/COMPLY-464) (API) Aktiv/inaktiv, AI-anvendelse, driftsansvarlig og ansvarlige forvaltninger kan nu læses og sættes via aktiv-API'et. Udelades de ved PUT, bevares de
+- (https://os2web.atlassian.net/browse/COMPLY-464) (Administration) Under Integrationer kan en administrator nu give et system et ikon, spærre dets API-nøgle og forny den. En spærret eller fornyet nøgle beholder sine låste felter, mens en slettet nøgle låser dem op
 - (Ad-hoc) (API) Et aktivs tilsyn kan nu listes og registreres via `/api/v1/assets/{id}/oversights`. Et tilsyn registreret via API'et virker som i brugerfladen: aktivets næste tilsynsdato flyttes, og tilsynsopgaven logges og får ny frist
 
 ### Changed
@@ -27,6 +30,11 @@ and this project adheres to adher to [Semantic Versioning](http://semver.org/).
 - (https://os2web.atlassian.net/browse/COMPLY-377) (Generelt) Læseadgang har ikke dashboardet og lander derfor på Standarder, og mister Hændelser
 - (https://os2web.atlassian.net/browse/COMPLY-377) (Leverandører/Dokumenter) Bruger kan redigere og slette alle leverandører, men kan kun åbne de dokumenter, brugeren er ansvarlig for
 - (https://os2web.atlassian.net/browse/COMPLY-131) PUT på et aktiv via API'et fjerner nu leverandøren, når `supplier` udelades. Tidligere blev den eksisterende leverandør beholdt
+- (https://os2web.atlassian.net/browse/COMPLY-464) (API) Felterne `createdBy` og `updatedBy` i API'ets svar viser nu API-nøglens navn i stedet for "system", når kaldet er foretaget uden `On-Behalf-Of`. Det gælder alle ressourcer
+- (https://os2web.atlassian.net/browse/COMPLY-464) (API) Driftsansvarlig sættes ikke længere til systemejeren, når et aktiv oprettes via API'et, men angives med `operationResponsibleUsers`
+- (https://os2web.atlassian.net/browse/COMPLY-464) (API) En PUT, der ændrer et felt, OS2kitos vedligeholder på et aktiv, afvises nu med 422. Egenskaber med præfikset `kitos_` og `old_kitos_usage_uuid` kan kun sendes tilbage, som de blev læst, og giver ellers 400, også ved oprettelse. Udelades de ved PUT, bevares de
+- (https://os2web.atlassian.net/browse/COMPLY-464) (API) Deaktiverede systemejere på et aktiv bevares nu, når de sendes tilbage ved PUT. Tidligere blev de fjernet
+- (https://os2web.atlassian.net/browse/COMPLY-464) (Administration/API) Overdragelse af ansvar springer nu aktiver over, hvis systemejer vedligeholdes af en API-nøgle. Via API'et gælder det kun en anden nøgle end den, der overdrager. Dialogen viser, hvad der blev sprunget over, og hvilket system der vedligeholder systemejer. Aktiver fra OS2kitos overdrages som før
 
 ### Fixed
 - (Ad-hoc) (Tilsyn) Et tilsyn med en konklusion på over ca. 2000 tegn kunne ikke gemmes, når aktivet havde en tilsynsopgave. Konklusionen afkortes nu i opgavens log, og hele konklusionen står på tilsynet
@@ -51,6 +59,7 @@ and this project adheres to adher to [Semantic Versioning](http://semver.org/).
 - (Ad-hoc) (Aktiver) Synkroniseringen af sletninger fra OS2kitos fejlede, så aktiver hvis IT-system eller anvendelse var slettet i Kitos, forblev aktive. Sletninger findes nu ved at sammenligne med kommunens anvendelser i Kitos, og kun når synkronisering af IT-systemer er slået til
 - (Ad-hoc) CI: En integrationstest kunne efterlade sin databaseforbindelse med en anden kollation, så en senere test fejlede afhængigt af rækkefølgen. Kollationen sættes nu tilbage
 - (Ad-hoc) (Fortegnelse, Risikovurderinger) Fortegnelsen og listen over risikovurderinger var flere sekunder om at loade ved mange risikovurderinger. De loader nu lige så hurtigt som aktivlisten
+- (Ad-hoc) (Aktiver) Aktiver, hvis kobling til OS2kitos er fjernet, fik ikke et gråt OS2kitos-logo i aktivlisten, som de får på selve aktivet. Det får de nu
 - (Ad-hoc) (API) En afvist API-nøgle blev skrevet i klartekst i driftsloggen. Loggen angiver nu kun, om nøglen manglede eller var ukendt, samt sti og afsenderadresse
 
 

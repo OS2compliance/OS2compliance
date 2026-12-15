@@ -32,7 +32,7 @@ public class AssetCreateEO {
 	private List<UserWriteEO> operationResponsibleUsers;
 	@Schema(description = "Whether the asset is active. Left out, it is created as active")
 	private Boolean active;
-	@Schema(description = "The fields your system maintains on the asset. They are locked in OS2compliance and marked with the name of your API key")
+	@Schema(description = "The fields your system maintains on the asset. They are locked in OS2compliance and marked with the name and icon of your API key")
 	private List<@NotNull AssetFieldEO> maintainedFields;
     @Schema(description = "Asset description", example = ASSET_DESCRIPTION_EXAMPLE)
     private String description;

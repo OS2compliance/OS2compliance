@@ -114,7 +114,7 @@ public class AssetApiController {
         return assetsEO;
     }
 
-	@Operation(summary = "Create a new asset", description = "Properties prefixed kitos_ belong to OS2kitos and cannot be set through the API.")
+	@Operation(summary = "Create a new asset", description = "Properties prefixed kitos_ and old_kitos_usage_uuid belong to OS2kitos and cannot be set through the API.")
 	@ApiResponses(value = {
 			@ApiResponse(responseCode = "201", description = "The created asset"),
 			@ApiResponse(responseCode = "401", description = "Unauthorized", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorEO.class)))
@@ -169,7 +169,7 @@ public class AssetApiController {
 
     @Operation(summary = "Update an asset", description = "Updates an asset, the client should make a GET request first to ensure they have the newest version, update the fields they need and then call this method with the complete entity. <br><u>NOTICE! properties are used by multiple parties so make sure to never remove unknown properties, and prefix your properties so they are unique</u>"
         + "<br>The fields in lockedFields are maintained by another system, OS2kitos included. Send them as read: a call that changes or maintains one of them is rejected with 422."
-        + " On an asset from OS2kitos, name, criticality and archive can be changed but not maintained, as OS2kitos may write them. Properties prefixed kitos_ belong to OS2kitos: they are kept when left out and can only be sent back as read.")
+        + " On an asset from OS2kitos, name, criticality and archive can be changed but not maintained, as OS2kitos may write them. Properties prefixed kitos_ and old_kitos_usage_uuid belong to OS2kitos: they are kept when left out and can only be sent back as read.")
     @ApiResponses(value = {
         @ApiResponse(responseCode = "204", description = "No content", content = @Content(mediaType = "application/json", schema = @Schema())),
         @ApiResponse(responseCode = "404", description = "Asset not found", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorEO.class))),
@@ -334,7 +334,7 @@ public class AssetApiController {
             .filter(property -> KitosConstants.isKitosProperty(property.getKey()))
             .anyMatch(property -> stored.stream().noneMatch(kept -> kept.getKey().equals(property.getKey()) && Objects.equals(kept.getValue(), property.getValue())));
         if (changed) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Properties prefixed kitos_ belong to OS2kitos and can only be sent back as read");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Properties prefixed kitos_ and old_kitos_usage_uuid belong to OS2kitos and can only be sent back as read");
         }
     }
 
