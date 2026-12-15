@@ -65,6 +65,18 @@ public class RegisterViewFieldVisibilityTest extends BaseIntegrationTest {
 	}
 
 	@Test
+	public void editDialogHidesHiddenFields() throws Exception {
+		final Register register = persistRegister();
+		fieldVisibilityService.setHiddenKeys(FieldModule.REGISTER, List.of("responsibleOus"));
+
+		mockMvc.perform(get("/registers/form").param("id", register.getId().toString()))
+				.andExpect(status().isOk())
+				.andExpect(content().string(matchesPattern("(?s).*<div class=\"form-group row mt-3 d-none\">\\s*<label for=\"\\w+OuSelect\".*")))
+				// the title is untouched
+				.andExpect(content().string(matchesPattern("(?s).*<div class=\"form-group row mt-3\">\\s*<label class=\"col-sm-3 col-form-label\">Titel</label>.*")));
+	}
+
+	@Test
 	public void hiddenFieldIsNeitherAColumnNorAnExcelColumn() throws Exception {
 		fieldVisibilityService.setHiddenKeys(FieldModule.REGISTER, List.of("responsibleOus"));
 

@@ -57,6 +57,20 @@ public class TaskViewFieldVisibilityTest extends BaseIntegrationTest {
 	}
 
 	@Test
+	public void editDialogHidesHiddenFieldsWithTheirValue() throws Exception {
+		final Task task = persistTask();
+		fieldVisibilityService.setHiddenKeys(FieldModule.TASK, List.of("description", "department"));
+
+		mockMvc.perform(get("/tasks/form").param("id", task.getId().toString()))
+				.andExpect(status().isOk())
+				.andExpect(content().string(matchesPattern("(?s).*<div class=\"row mt-3 d-none\">\\s*<label for=\"description\".*?>Gemt beskrivelse</textarea>.*")))
+				.andExpect(content().string(matchesPattern("(?s).*<div class=\"row mt-3 d-none\">\\s*<label for=\"taskEditFormTaskDepartmentSelect\".*")))
+				// shown and locked fields are untouched
+				.andExpect(content().string(matchesPattern("(?s).*<div class=\"row mt-3\">\\s*<label for=\"taskEditFormTaskOuSelect\".*")))
+				.andExpect(content().string(matchesPattern("(?s).*<div class=\"row mt-3\">\\s*<label for=\"taskEditFormTaskDeadline\".*")));
+	}
+
+	@Test
 	public void hiddenFieldIsNeitherAColumnNorAnExcelColumn() throws Exception {
 		fieldVisibilityService.setHiddenKeys(FieldModule.TASK, List.of("responsibleOu"));
 
