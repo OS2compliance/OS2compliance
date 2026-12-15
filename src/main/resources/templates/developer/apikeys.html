@@ -12,12 +12,13 @@
                         <nav aria-label="breadcrumb">
                             <ol class="breadcrumb mb-0">
                                 <li class="breadcrumb-item"><a th:href="@{/dashboard}">Hjem</a></li>
-                                <li class="breadcrumb-item active" aria-current="page">API-nøgler</li>
+                                <li class="breadcrumb-item active" aria-current="page">Integrationer</li>
                             </ol>
                         </nav>
-                        <h1 class="page-title mb-0 mt-2">API-nøgler</h1>
+                        <h1 class="page-title mb-0 mt-2">Integrationer</h1>
                         <p class="lead">
-                            Nøgler til OS2compliance' API. Nøglen sendes i headeren <code>ApiKey</code>.
+                            Systemer med en nøgle til OS2compliance' API. Felter, et system vedligeholder på et aktiv, er låst og mærket med systemets navn og ikon.
+                            Nøglen sendes i headeren <code>ApiKey</code>.
                             Angives et brugernavn i headeren <code>On-Behalf-Of</code>, står ændringer i brugerens navn.
                             Endpoints er beskrevet i <a th:href="@{/swagger-ui.html}" target="_blank" rel="noopener">API-dokumentationen</a>.
                         </p>
@@ -34,7 +35,7 @@
             <div class="content__wrap">
                 <div th:if="${newApiKey}" class="alert alert-success mb-3" role="alert">
                     <p class="mb-2">
-                        API-nøglen til <strong th:text="${newApiKeyName}"></strong> er oprettet.
+                        API-nøglen til <strong th:text="${newApiKeyName}"></strong> er <th:block th:text="${renewed} ? 'fornyet, og den gamle virker ikke længere' : 'oprettet'"></th:block>.
                         Kopiér den nu. Den kan ikke vises igen.
                     </p>
                     <div class="input-group">
@@ -43,12 +44,17 @@
                     </div>
                 </div>
 
+                <div th:if="${invalidIcon}" class="alert alert-danger mb-3" role="alert">
+                    Intet blev gemt. Ikonet skal være en PNG- eller JPEG-fil på højst 256 KB.
+                </div>
+
                 <div class="card mb-3">
                     <div class="card-body">
                         <p th:if="${#lists.isEmpty(apiClients)}" class="text-muted mb-0">Der er ingen API-nøgler.</p>
                         <table th:unless="${#lists.isEmpty(apiClients)}" class="table table-striped align-middle mb-0">
                             <thead>
                             <tr>
+                                <th>Ikon</th>
                                 <th>Navn</th>
                                 <th>Nøgle</th>
                                 <th>Skrivebeskyttet</th>
@@ -57,16 +63,31 @@
                             </thead>
                             <tbody>
                             <tr th:each="client : ${apiClients}">
-                                <td th:text="${client.name}"></td>
+                                <td>
+                                    <img th:if="${client.icon}" th:src="@{${client.icon}}" height="24" th:alt="${client.name}">
+                                    <i th:unless="${client.icon}" class="pli-data-sharing fs-5" title="Intet ikon"></i>
+                                </td>
+                                <td>
+                                    <span th:text="${client.name}"></span>
+                                    <span th:if="${client.blocked}" class="badge bg-danger ms-1">Spærret</span>
+                                </td>
                                 <td class="font-monospace" th:text="${client.keyEnding != null ? '…' + client.keyEnding : '…'}"></td>
                                 <td th:text="${client.readOnly ? 'Ja' : 'Nej'}"></td>
                                 <td class="text-end text-nowrap">
                                     <button type="button" class="btn btn-icon btn-sm editApiKeyButton" title="Rediger"
                                             th:data-action="@{/developer/apikeys/{id}(id=${client.id})}"
                                             th:data-name="${client.name}"
-                                            th:data-read-only="${client.readOnly}">
+                                            th:data-read-only="${client.readOnly}"
+                                            th:data-blocked="${client.blocked}">
                                         <i class="pli-pencil fs-5"></i>
                                     </button>
+                                    <form class="d-inline renewApiKeyForm" method="post"
+                                          th:action="@{/developer/apikeys/{id}/renew(id=${client.id})}"
+                                          th:data-name="${client.name}">
+                                        <button type="submit" class="btn btn-icon btn-sm" title="Forny nøgle">
+                                            <i class="pli-repeat-2 fs-5"></i>
+                                        </button>
+                                    </form>
                                     <form class="d-inline deleteApiKeyForm" method="post"
                                           th:action="@{/developer/apikeys/{id}/delete(id=${client.id})}"
                                           th:data-name="${client.name}">
@@ -91,7 +112,7 @@
 <th:block th:each="modal : ${ {'create', 'edit'} }">
     <div class="modal fade" th:id="${modal} + 'ApiKeyModal'" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog">
-            <form class="modal-content" method="post" th:action="@{/developer/apikeys}">
+            <form class="modal-content" method="post" enctype="multipart/form-data" th:action="@{/developer/apikeys}">
                 <div class="modal-header">
                     <h5 class="modal-title" th:text="${modal == 'create' ? 'Ny API-nøgle' : 'Rediger API-nøgle'}"></h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Luk"></button>
@@ -99,8 +120,13 @@
                 <div class="modal-body">
                     <div class="mb-3">
                         <label th:for="${modal} + 'Name'" class="form-label">Navn</label>
-                        <input th:id="${modal} + 'Name'" name="name" type="text" class="form-control" maxlength="255" required>
-                        <div class="form-text">Vises i historikken, når nøglen ændrer noget.</div>
+                        <input th:id="${modal} + 'Name'" name="name" type="text" class="form-control" maxlength="100" required>
+                        <div class="form-text">Vises i historikken, når nøglen ændrer noget, og ved de felter, systemet vedligeholder.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label th:for="${modal} + 'Icon'" class="form-label">Ikon</label>
+                        <input th:id="${modal} + 'Icon'" name="icon" type="file" class="form-control" accept="image/png,image/jpeg">
+                        <div class="form-text">PNG eller JPEG på højst 256 KB. Vises ved de felter, systemet vedligeholder.<th:block th:if="${modal == 'edit'}"> Vælg intet for at beholde det nuværende.</th:block></div>
                     </div>
                     <div>
                         <div class="form-check form-switch">
@@ -108,6 +134,13 @@
                             <label th:for="${modal} + 'ReadOnly'" class="form-check-label">Skrivebeskyttet</label>
                         </div>
                         <div class="form-text">Nøglen kan kun læse. Alt andet end GET afvises.</div>
+                    </div>
+                    <div th:if="${modal == 'edit'}" class="mt-3">
+                        <div class="form-check form-switch">
+                            <input id="editBlocked" name="blocked" value="true" type="checkbox" role="switch" class="form-check-input">
+                            <label for="editBlocked" class="form-check-label">Spærret</label>
+                        </div>
+                        <div class="form-text">Nøglen afvises. Felterne, systemet vedligeholder, forbliver låst.</div>
                     </div>
                 </div>
                 <div class="modal-footer">

@@ -36,6 +36,11 @@ public class ApiSecurityFilter implements Filter {
         if (authHeader != null) {
             final Optional<ApiClient> client = apiClientService.getClientByApiKey(authHeader);
             if (client.isPresent()) {
+                if (client.get().isBlocked()) {
+                    log.warn("Blocked api client {} attempted {} {}", client.get().getName(), request.getMethod(), request.getRequestURI());
+                    response.sendError(403, "ApiKey is blocked");
+                    return;
+                }
                 if (client.get().isReadOnly() && !READ_METHODS.contains(request.getMethod())) {
                     log.warn("Read-only api client {} attempted {} {}", client.get().getName(), request.getMethod(), request.getRequestURI());
                     response.sendError(403, "ApiKey is read-only");

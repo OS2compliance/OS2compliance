@@ -59,6 +59,7 @@ import dk.digitalidentity.security.annotations.crud.RequireUpdateOwnerOnly;
 import dk.digitalidentity.security.annotations.sections.RequireAsset;
 import dk.digitalidentity.service.AiAssessmentService;
 import dk.digitalidentity.service.AssetFieldOwnershipService;
+import dk.digitalidentity.service.AssetFieldOwnershipService.Client;
 import dk.digitalidentity.service.AssetFieldOwnershipService.Kitos;
 import dk.digitalidentity.service.AssetOversightService;
 import dk.digitalidentity.service.AssetService;
@@ -237,7 +238,7 @@ public class AssetsController {
 	}
 
 	/** kitos: shown with the OS2kitos logo, in grayscale once the link to OS2kitos is removed. */
-	public record FieldMark(String owner, boolean kitos, boolean grayscale, boolean locked) {
+	public record FieldMark(String owner, boolean kitos, boolean grayscale, boolean locked, String icon) {
 	}
 
 	private void addFieldMarks(final Model model, final Asset asset) {
@@ -250,12 +251,13 @@ public class AssetsController {
 		final Map<String, FieldMark> marks = new HashMap<>();
 		// As before, OS2kitos marks these though they can be changed
 		if (assetService.isKitosLinked(asset)) {
-			final FieldMark kitos = new FieldMark("OS2kitos", true, assetService.isOldKitos(asset), false);
+			final FieldMark kitos = new FieldMark("OS2kitos", true, assetService.isOldKitos(asset), false, null);
 			marks.put(OwnableAssetField.ACTIVE.key(), kitos);
 			marks.put(OwnableAssetField.ARCHIVE.key(), kitos);
 		}
 		assetFieldOwnershipService.locked(asset).forEach((field, owner) -> marks.put(field.key(),
-				new FieldMark(owner.name(), owner instanceof Kitos, owner instanceof Kitos kitos && kitos.unlinked(), true)));
+				new FieldMark(owner.name(), owner instanceof Kitos, owner instanceof Kitos kitos && kitos.unlinked(), true,
+						owner instanceof Client client ? client.icon() : null)));
 		return marks;
 	}
 

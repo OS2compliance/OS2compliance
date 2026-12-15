@@ -3,6 +3,7 @@ package dk.digitalidentity.service;
 import dk.digitalidentity.dao.ApiClientDao;
 import dk.digitalidentity.dao.AssetFieldOwnerDao;
 import dk.digitalidentity.integration.kitos.KitosConstants;
+import dk.digitalidentity.model.entity.ApiClient;
 import dk.digitalidentity.model.entity.Asset;
 import dk.digitalidentity.model.entity.AssetFieldOwner;
 import dk.digitalidentity.model.entity.enums.OwnableAssetField;
@@ -56,7 +57,11 @@ public class AssetFieldOwnershipService {
 		}
 	}
 
-	public record Client(long apiClientId, String name) implements FieldOwner {
+	/** icon: the path to the client's icon, or null. */
+	public record Client(long apiClientId, String name, String icon) implements FieldOwner {
+		static Client of(final ApiClient apiClient) {
+			return new Client(apiClient.getId(), apiClient.getName(), ApiClientService.iconPath(apiClient));
+		}
 	}
 
 	/** The API clients maintaining fields of each asset. */
@@ -66,7 +71,7 @@ public class AssetFieldOwnershipService {
 		}
 		return assetFieldOwnerDao.findByAssetIdIn(assetIds).stream()
 				.collect(Collectors.groupingBy(AssetFieldOwner::getAssetId,
-						Collectors.mapping(claim -> new Client(claim.getApiClient().getId(), claim.getApiClient().getName()), Collectors.toSet())));
+						Collectors.mapping(claim -> Client.of(claim.getApiClient()), Collectors.toSet())));
 	}
 
 	/** The fields locked in OS2compliance, by who maintains them. */
@@ -83,7 +88,7 @@ public class AssetFieldOwnershipService {
 			final Set<OwnableAssetField> writtenByKitos = writtenByKitos(asset);
 			claims.getOrDefault(asset.getId(), List.of()).stream()
 					.filter(claim -> !writtenByKitos.contains(claim.getField()))
-					.forEach(claim -> assetOwners.putIfAbsent(claim.getField(), new Client(claim.getApiClient().getId(), claim.getApiClient().getName())));
+					.forEach(claim -> assetOwners.putIfAbsent(claim.getField(), Client.of(claim.getApiClient())));
 			owners.put(asset.getId(), assetOwners);
 		}
 		return owners;

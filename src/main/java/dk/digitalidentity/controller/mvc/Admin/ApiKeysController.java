@@ -14,8 +14,11 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.io.IOException;
 
 @Controller
 @RequireAdmin
@@ -24,16 +27,18 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @RequestMapping("developer/apikeys")
 @RequiredArgsConstructor
 public class ApiKeysController {
-	private static final int MAX_NAME_LENGTH = 255;
+	// The name is written to created_by and updated_by, some of which hold 100 characters
+	private static final int MAX_NAME_LENGTH = 100;
+	private static final String LIST = "redirect:/developer/apikeys";
 	private final ApiClientService apiClientService;
 
-	public record ApiClientDTO(long id, String name, String keyEnding, boolean readOnly) {
+	public record ApiClientDTO(long id, String name, String keyEnding, boolean readOnly, boolean blocked, String icon) {
 	}
 
 	@GetMapping
 	public String list(final Model model) {
 		model.addAttribute("apiClients", apiClientService.findAll().stream()
-			.map(c -> new ApiClientDTO(c.getId(), c.getName(), keyEnding(c.getApiKey()), c.isReadOnly()))
+			.map(c -> new ApiClientDTO(c.getId(), c.getName(), keyEnding(c.getApiKey()), c.isReadOnly(), c.isBlocked(), ApiClientService.iconPath(c)))
 			.toList());
 		return "developer/apikeys";
 	}
@@ -41,29 +46,66 @@ public class ApiKeysController {
 	@PostMapping
 	public String create(@RequestParam final String name,
 			@RequestParam(defaultValue = "false") final boolean readOnly,
-			final RedirectAttributes redirectAttributes) {
-		final ApiClient client = apiClientService.create(validName(name), readOnly);
-		redirectAttributes.addFlashAttribute("newApiKey", client.getApiKey());
-		redirectAttributes.addFlashAttribute("newApiKeyName", client.getName());
-		return "redirect:/developer/apikeys";
+			@RequestParam(required = false) final MultipartFile icon,
+			final RedirectAttributes redirectAttributes) throws IOException {
+		if (isInvalid(icon)) {
+			return invalidIcon(redirectAttributes);
+		}
+		final ApiClient client = apiClientService.create(validName(name), readOnly, bytes(icon));
+		return showKey(client, redirectAttributes);
 	}
 
 	@PostMapping("{id}")
 	public String update(@PathVariable final long id,
 			@RequestParam final String name,
-			@RequestParam(defaultValue = "false") final boolean readOnly) {
-		apiClientService.update(client(id), validName(name), readOnly);
-		return "redirect:/developer/apikeys";
+			@RequestParam(defaultValue = "false") final boolean readOnly,
+			@RequestParam(defaultValue = "false") final boolean blocked,
+			@RequestParam(required = false) final MultipartFile icon,
+			final RedirectAttributes redirectAttributes) throws IOException {
+		if (isInvalid(icon)) {
+			return invalidIcon(redirectAttributes);
+		}
+		apiClientService.update(client(id), validName(name), readOnly, blocked, bytes(icon));
+		return LIST;
+	}
+
+	@PostMapping("{id}/renew")
+	public String renew(@PathVariable final long id, final RedirectAttributes redirectAttributes) {
+		final ApiClient client = client(id);
+		apiClientService.renew(client);
+		redirectAttributes.addFlashAttribute("renewed", true);
+		return showKey(client, redirectAttributes);
 	}
 
 	@PostMapping("{id}/delete")
 	public String delete(@PathVariable final long id) {
 		apiClientService.delete(client(id));
-		return "redirect:/developer/apikeys";
+		return LIST;
 	}
 
 	private ApiClient client(final long id) {
 		return apiClientService.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+	}
+
+	private static String showKey(final ApiClient client, final RedirectAttributes redirectAttributes) {
+		redirectAttributes.addFlashAttribute("newApiKey", client.getApiKey());
+		redirectAttributes.addFlashAttribute("newApiKeyName", client.getName());
+		return LIST;
+	}
+
+	private static String invalidIcon(final RedirectAttributes redirectAttributes) {
+		redirectAttributes.addFlashAttribute("invalidIcon", true);
+		return LIST;
+	}
+
+	private static boolean isInvalid(final MultipartFile icon) throws IOException {
+		return icon != null && !icon.isEmpty()
+				&& (icon.getSize() > ApiClientService.MAX_ICON_BYTES || !ApiClientService.isValidIcon(icon.getBytes()));
+	}
+
+	// null when no icon was chosen
+	private static byte[] bytes(final MultipartFile icon) throws IOException {
+		return icon == null || icon.isEmpty() ? null : icon.getBytes();
 	}
 
 	private static String validName(final String name) {

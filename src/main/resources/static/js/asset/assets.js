@@ -156,10 +156,16 @@ function initGrid() {
                     }
                     source.sourceSystems.forEach(sourceSystem => {
                         container.appendChild(document.createTextNode(' '));
-                        const icon = document.createElement('i');
-                        icon.className = 'pli-data-sharing';
-                        icon.title = `Vedligeholdes i ${sourceSystem} – rettes dér`;
-                        container.appendChild(icon);
+                        const mark = document.createElement(sourceSystem.icon ? 'img' : 'i');
+                        if (sourceSystem.icon) {
+                            mark.src = sourceSystem.icon;
+                            mark.height = 20;
+                            mark.alt = sourceSystem.name;
+                        } else {
+                            mark.className = 'pli-data-sharing';
+                        }
+                        mark.title = `Vedligeholdes i ${sourceSystem.name} – rettes dér`;
+                        container.appendChild(mark);
                     });
 
                     return gridjs.html(container.innerHTML);

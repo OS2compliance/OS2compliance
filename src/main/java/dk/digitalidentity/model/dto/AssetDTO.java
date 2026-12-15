@@ -49,7 +49,7 @@ public class AssetDTO {
 	@ExcludeFromExport
 	private boolean oldKitos;
 	@ExcludeFromExport
-	private List<String> sourceSystems;
+	private List<SourceSystemDTO> sourceSystems;
 	@ExcludeFromExport
 	private boolean active;
 	@ExcelColumn(headerName = "Systemansvarlig", order = 10)
@@ -137,4 +137,7 @@ public class AssetDTO {
 	private Integer tiaStatusOrder;
 	@ExcelColumn(headerName = "Systemet skal arkiveres", order = 43)
 	private String archive;
+
+	public record SourceSystemDTO(String name, String icon) {
+	}
 }
