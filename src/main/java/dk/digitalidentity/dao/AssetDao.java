@@ -31,6 +31,8 @@ public interface AssetDao extends TagableRepository<Asset> {
 
     Optional<Asset> findByIdAndDeletedFalse(final Long id);
 
+    List<Asset> findByActiveFalseAndDeletedFalse();
+
     List<Asset> findBySupplierAndDeletedFalse(final Supplier supplier);
 
     @Query("select a from Asset a where a.name like :search and a.deleted=false")

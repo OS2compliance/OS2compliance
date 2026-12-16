@@ -5,6 +5,7 @@ import dk.digitalidentity.dao.RelationDao;
 import dk.digitalidentity.event.RelationAddedEvent;
 import dk.digitalidentity.event.RelationUpdatedEvent;
 import dk.digitalidentity.model.dto.RelatedDTO;
+import dk.digitalidentity.model.entity.Asset;
 import dk.digitalidentity.model.dto.RelationDTO;
 import dk.digitalidentity.model.entity.Relatable;
 import dk.digitalidentity.model.entity.Relation;
@@ -111,10 +112,11 @@ public class RelationService {
 			if (relatable.getRelationType().equals(RelationType.STANDARD_SECTION)) {
 				final StandardSection asStandardSection = (StandardSection) relatable;
 				relationDTOS.add(new RelatedDTO(relatable.getId(), relatable.getName(), relatable.getRelationType(),
-						extractStandardIdentifier(asStandardSection)));
+						extractStandardIdentifier(asStandardSection), false));
 			}
 			else {
-				relationDTOS.add(new RelatedDTO(relatable.getId(), relatable.getName(), relatable.getRelationType(), null));
+				final boolean inactive = relatable instanceof Asset asset && !asset.isActive();
+				relationDTOS.add(new RelatedDTO(relatable.getId(), relatable.getName(), relatable.getRelationType(), null, inactive));
 			}
 		}
 		return relationDTOS;
