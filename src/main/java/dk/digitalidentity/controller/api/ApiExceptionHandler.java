@@ -1,8 +1,10 @@
 package dk.digitalidentity.controller.api;
 
 import com.fasterxml.jackson.core.JsonParseException;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.exc.InvalidFormatException;
+import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import dk.digitalidentity.exception.ChoiceValueException;
 import dk.digitalidentity.exception.DpiaTemplateException;
 import dk.digitalidentity.exception.StandardStructureException;
@@ -54,10 +56,12 @@ public class ApiExceptionHandler {
 	@ExceptionHandler(HttpMessageNotReadableException.class)
 	public ResponseEntity<ErrorEO> handleNotReadableException(final HttpMessageNotReadableException e, final HttpServletRequest request) {
 		final String message = switch (e.getCause()) {
+			// Jackson wraps a syntax error inside a nested object in a mapping exception with a path
+			case JsonProcessingException p when p instanceof JsonParseException || p.getCause() instanceof JsonParseException ->
+					"The request body is not valid JSON";
 			case InvalidFormatException f when !f.getPath().isEmpty() ->
-					"Invalid value '" + f.getValue() + "' for the field '" + fieldPath(f) + "'" + validValues(f.getTargetType());
-			case JsonMappingException m when !m.getPath().isEmpty() -> "The field '" + fieldPath(m) + "' could not be read";
-			case JsonParseException p -> "The request body is not valid JSON";
+					"Invalid value '" + f.getValue() + "' for the field '" + fieldPath(f) + "'" + validValues(f);
+			case JsonMappingException m when !m.getPath().isEmpty() -> "The field '" + fieldPath(m) + "' could not be read" + validValues(m);
 			case null, default -> "The request body is missing or could not be read";
 		};
 		return ResponseEntity.status(HttpStatus.BAD_REQUEST)
@@ -151,13 +155,13 @@ public class ApiExceptionHandler {
 		return path.toString();
 	}
 
-	private static String validValues(final Class<?> type) {
-		if (type == null || !type.isEnum()) {
+	private static String validValues(final JsonMappingException e) {
+		if (!(e instanceof MismatchedInputException m) || m.getTargetType() == null || !m.getTargetType().isEnum()) {
 			return "";
 		}
-		return Arrays.stream(type.getEnumConstants())
+		return Arrays.stream(m.getTargetType().getEnumConstants())
 				.map(constant -> ((Enum<?>) constant).name())
-				.collect(Collectors.joining(", ", ", valid values are ", ""));
+				.collect(Collectors.joining(", ", ", valid values are [", "]"));
 	}
 
     private static ErrorEO errorEO(final int status, final String message, final HttpServletRequest request) {

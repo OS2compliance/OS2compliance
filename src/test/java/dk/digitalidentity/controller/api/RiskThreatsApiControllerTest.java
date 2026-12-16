@@ -241,7 +241,7 @@ public class RiskThreatsApiControllerTest extends BaseIntegrationTest {
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{ \"threats\": [ { \"catalogThreatIdentifier\": \"test-threat-1\", \"method\": \"MITIGATE\" } ] }"))
 				.andDo(print()).andExpect(status().isBadRequest())
-				.andExpect(jsonPath("$.error").value("Invalid value 'MITIGATE' for the field 'threats[0].method', valid values are NONE, ACCEPT, AVOID, SHARE, MITIGER"));
+				.andExpect(jsonPath("$.error").value("Invalid value 'MITIGATE' for the field 'threats[0].method', valid values are [NONE, ACCEPT, AVOID, SHARE, MITIGER]"));
 	}
 
 	@Test
