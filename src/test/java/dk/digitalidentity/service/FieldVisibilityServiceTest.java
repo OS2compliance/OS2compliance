@@ -133,6 +133,7 @@ class FieldVisibilityServiceTest {
 	void savingDropsTheCachedValue() {
 		stored("archive");
 		assertThat(service.shown("ASSET", "archive")).isFalse();
+		assertThat(service.shown("ASSET", "archive")).isFalse();
 
 		service.setHiddenKeys(FieldModule.ASSET, List.of());
 		stored("");
