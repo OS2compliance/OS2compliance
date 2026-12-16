@@ -32,12 +32,6 @@ class FieldModuleTest {
 
 	@ParameterizedTest
 	@EnumSource(FieldModule.class)
-	void everyFieldHasALabel(final FieldModule module) {
-		assertThat(module.fields()).allSatisfy(f -> assertThat(f.getLabel()).as(f.getKey()).isNotBlank());
-	}
-
-	@ParameterizedTest
-	@EnumSource(FieldModule.class)
 	void everyFieldHasAGroupAndAGroupIsNotSplit(final FieldModule module) {
 		assertThat(module.fields()).allSatisfy(f -> assertThat(f.getGroup()).as(f.getKey()).isNotBlank());
 

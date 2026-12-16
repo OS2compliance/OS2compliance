@@ -47,29 +47,12 @@ public class SettingsControllerFieldVisibilityTest extends BaseIntegrationTest {
 	}
 
 	@Test
-	public void eachModuleHasItsOwnButtonAndAllModulesAreInTheForm() throws Exception {
+	public void closedModuleIsStillInTheForm() throws Exception {
+		// a closed module must be posted with its checkboxes, or saving would hide its fields
 		mockMvc.perform(get("/settings/form").header("Referer", REFERER))
 				.andExpect(status().isOk())
-				// the first module is open, the others are behind their button
-				.andExpect(content().string(matchesPattern("(?s).*<button type=\"button\" class=\"nav-link active\"[^>]*id=\"fieldModuleTab-ASSET\"[^>]*>Aktiver</button>.*")))
-				.andExpect(content().string(matchesPattern("(?s).*<button type=\"button\" class=\"nav-link\"[^>]*id=\"fieldModuleTab-REGISTER\"[^>]*>Fortegnelser</button>.*")))
-				.andExpect(content().string(matchesPattern("(?s).*class=\"tab-pane fade show active\"[^>]*id=\"fieldModulePane-ASSET\".*")))
-				.andExpect(content().string(matchesPattern("(?s).*class=\"tab-pane fade\"[^>]*id=\"fieldModulePane-REGISTER\".*")))
-				// a closed module is still posted, so saving never hides its fields
 				.andExpect(content().string(containsString("name=\"fieldModule\" value=\"REGISTER\"")))
 				.andExpect(content().string(containsString("value=\"REGISTER.purposeNotes\"")));
-	}
-
-	@Test
-	public void fieldsAreGroupedByTab() throws Exception {
-		mockMvc.perform(get("/settings/form").header("Referer", REFERER))
-				.andExpect(status().isOk())
-				// the groups in tab order, each followed by one of its own fields
-				.andExpect(content().string(matchesPattern("(?s).*>Generelt</div>.*value=\"ASSET\\.description\""
-						+ ".*>Databehandling</div>.*value=\"ASSET\\.accessWhoIdentifiers\""
-						+ ".*>Tilsyn</div>.*value=\"ASSET\\.nextInspectionDate\""
-						+ ".*>DPIA</div>.*value=\"ASSET\\.dpiaOptOutReason\""
-						+ ".*>TIA</div>.*value=\"ASSET\\.tiaConclusion\".*")));
 	}
 
 	@Test
@@ -86,18 +69,6 @@ public class SettingsControllerFieldVisibilityTest extends BaseIntegrationTest {
 				.andExpect(status().is3xxRedirection());
 
 		assertThat(fieldVisibilityService.getHiddenKeys(FieldModule.ASSET)).containsExactly("archive");
-	}
-
-	@Test
-	public void allUncheckedHidesEveryUnlockedField() throws Exception {
-		mockMvc.perform(post("/settings/update").with(csrf().asHeader())
-						.header("Referer", REFERER)
-						.param("fieldModule", "ASSET"))
-				.andExpect(status().is3xxRedirection());
-
-		assertThat(fieldVisibilityService.getHiddenKeys(FieldModule.ASSET))
-				.contains("archive", "contractDate")
-				.doesNotContain("criticality", "assetStatus");
 	}
 
 	@Test

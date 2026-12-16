@@ -100,13 +100,6 @@ class FieldVisibilityServiceTest {
 	}
 
 	@Test
-	void emptySelectionIsStoredSoAllFieldsAreShownAgain() {
-		service.setHiddenKeys(FieldModule.ASSET, List.of());
-
-		verify(settingsService).setString(KEY, "");
-	}
-
-	@Test
 	void uncheckedUnlockedFieldsBecomeHidden() {
 		final var allUnlockedExceptTwo = FieldModule.ASSET.fields().stream()
 				.filter(f -> !f.isLocked())

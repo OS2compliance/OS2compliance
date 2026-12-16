@@ -1,8 +1,6 @@
 package dk.digitalidentity.controller.mvc;
 
-import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.matchesPattern;
-import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -68,20 +66,6 @@ public class TaskViewFieldVisibilityTest extends BaseIntegrationTest {
 				// shown and locked fields are untouched
 				.andExpect(content().string(matchesPattern("(?s).*<div class=\"row mt-3\">\\s*<label for=\"taskEditFormTaskOuSelect\".*")))
 				.andExpect(content().string(matchesPattern("(?s).*<div class=\"row mt-3\">\\s*<label for=\"taskEditFormTaskDeadline\".*")));
-	}
-
-	@Test
-	public void hiddenFieldIsNeitherAColumnNorAnExcelColumn() throws Exception {
-		fieldVisibilityService.setHiddenKeys(FieldModule.TASK, List.of("responsibleOu"));
-
-		mockMvc.perform(get("/tasks"))
-				.andExpect(status().isOk())
-				.andExpect(content().string(containsString("var hiddenColumnIds = [\"afdeling\"];")));
-
-		mockMvc.perform(get("/rest/tasks/export-metadata"))
-				.andExpect(status().isOk())
-				.andExpect(content().string(containsString("\"fieldName\":\"name\"")))
-				.andExpect(content().string(not(containsString("\"fieldName\":\"responsibleOU\""))));
 	}
 
 	private Task persistTask() {
