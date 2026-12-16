@@ -1,5 +1,6 @@
 package dk.digitalidentity.service;
 
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.LinkedHashSet;
@@ -29,14 +30,23 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class FieldVisibilityService {
 	private static final String SEPARATOR = ",";
+	private static final long CACHE_TTL_NANOS = Duration.ofMinutes(1).toNanos();
 
 	private final SettingsService settingsService;
 
-	// Detail pages ask once per field, so the stored value is cached per module and dropped on save.
-	private final Map<FieldModule, Set<String>> hiddenKeysCache = new ConcurrentHashMap<>();
+	// Detail pages ask once per field; the cache expires because a save on another instance never drops it here.
+	private final Map<FieldModule, CachedKeys> hiddenKeysCache = new ConcurrentHashMap<>();
+
+	private record CachedKeys(Set<String> keys, long loadedAt) {}
 
 	public Set<String> getHiddenKeys(final FieldModule module) {
-		return hiddenKeysCache.computeIfAbsent(module, this::loadHiddenKeys);
+		final CachedKeys cached = hiddenKeysCache.get(module);
+		if (cached != null && System.nanoTime() - cached.loadedAt() < CACHE_TTL_NANOS) {
+			return cached.keys();
+		}
+		final Set<String> keys = loadHiddenKeys(module);
+		hiddenKeysCache.put(module, new CachedKeys(keys, System.nanoTime()));
+		return keys;
 	}
 
 	/** Throws IllegalArgumentException for a key the module does not know, so a typo in a template fails loudly. */
