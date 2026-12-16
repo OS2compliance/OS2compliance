@@ -19,6 +19,7 @@ and this project adheres to adher to [Semantic Versioning](http://semver.org/).
 - (Ad-hoc) (Lister) HTML i et navn, fx på en opgave, en behandlingsaktivitet, et dokument eller en risikovurdering, blev afviklet som kode hos dem der åbnede listen. Navnene vises nu som tekst. Links på eksterne risikovurderinger og i hændelsesfelter af typen link får https:// foran, hvis de ikke starter med http://, https:// eller mailto:
 - (Ad-hoc) (Opgaver, Aktiver, Dokumenter, Fortegnelse) Et link med et andet skema end http(s), fx javascript:, blev vist som klikbart og kunne afvikle kode ved klik. Links uden http://, https:// eller mailto: foran får nu https:// foran, også de allerede gemte
 - (Ad-hoc) (Konsekvensanalyser) Risikoejer kunne ikke ændres under redigering af en konsekvensanalyse, fordi feltet var låst. Feltet kan nu ændres af superbrugere og administratorer
+- (Ad-hoc) (Opgaver, Risikovurderinger) Linket fra en opgave til dens risikovurdering åbnede kun truslens kategori, hvis opgaven var oprettet i samme browserfane. Linket åbner nu altid kategorien og viser truslen, opgaven er oprettet fra
 
 
 ## [2.9.2] - 2026-11-25

@@ -40,7 +40,7 @@
                             <a th:case="${T(dk.digitalidentity.model.entity.enums.RelationType).DBSASSET}" th:href="'/dbs/assets/'">
                                 <span th:text="${relation.name}"></span>
                             </a>
-                            <a th:case="${T(dk.digitalidentity.model.entity.enums.RelationType).THREAT_ASSESSMENT}" th:href="'/risks/' + ${relation.id}">
+                            <a th:case="${T(dk.digitalidentity.model.entity.enums.RelationType).THREAT_ASSESSMENT}" th:href="'/risks/' + ${relation.id} + ${riskAnchor ?: ''}">
                                 <span th:text="${relation.name}"></span>
                             </a>
                             <a th:case="${T(dk.digitalidentity.model.entity.enums.RelationType).STANDARD_SECTION}" th:href="'/standards/supporting/' + ${relation.standardIdentifier}">

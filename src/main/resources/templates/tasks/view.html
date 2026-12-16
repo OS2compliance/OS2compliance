@@ -293,7 +293,7 @@
                                 </div>
 
                             <div class="row">
-                                <div th:replace="~{fragments/relations :: relationsfragment (relations=${relations}, completed=${completed}, relatableId=${task.id}, customDelete=false)}"></div>
+                                <div th:replace="~{fragments/relations :: relationsfragment (relations=${relations}, completed=${completed}, relatableId=${task.id}, customDelete=false, riskAnchor='#task-' + ${task.id})}"></div>
                             </div>
                             <div class="row">
                                 <div th:replace="~{tags/fragment/related_tag_list :: related_tag_list (tags=${task.tags}, parentId=${task.id}, parentType='task', allowAdd=${completed == null || !completed}, allowRemove=${completed == null || !completed})}"></div>
