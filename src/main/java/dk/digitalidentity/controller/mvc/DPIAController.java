@@ -210,7 +210,7 @@ public class DPIAController {
 		if (dpia.getResponsibleOu() != null) {
 			model.addAttribute("responsibleOu", new DPIAResponsibleOu(dpia.getResponsibleOu().getUuid(), dpia.getResponsibleOu().getName()));
 		}
-		model.addAttribute("isResponsible", dpiaService.isResponsibleFor(dpia) || SecurityUtil.isOperationAllowed(Roles.UPDATE_ALL));
+		model.addAttribute("responsibleFieldChangeable", dpiaService.isResponsibleFor(dpia) || SecurityUtil.isOperationAllowed(Roles.UPDATE_ALL));
 		return "dpia/fragments/edit_dpia_modal :: edit_dpia_modal";
 	}
 
