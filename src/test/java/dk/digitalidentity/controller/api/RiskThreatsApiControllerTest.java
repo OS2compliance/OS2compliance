@@ -235,6 +235,16 @@ public class RiskThreatsApiControllerTest extends BaseIntegrationTest {
 	}
 
 	@Test
+	public void anUnknownMethodIsRejectedWithTheValidValues() throws Exception {
+		mockMvc.perform(put(URL, 1L)
+						.header("ApiKey", "dummy")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{ \"threats\": [ { \"catalogThreatIdentifier\": \"test-threat-1\", \"method\": \"MITIGATE\" } ] }"))
+				.andDo(print()).andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.error").value("Invalid value 'MITIGATE' for the field 'threats[0].method', valid values are NONE, ACCEPT, AVOID, SHARE, MITIGER"));
+	}
+
+	@Test
 	public void externalRiskAssessmentsHaveNoThreats() throws Exception {
 		final String response = mockMvc.perform(post(ASSESSMENTS_URL)
 						.header("ApiKey", "dummy")

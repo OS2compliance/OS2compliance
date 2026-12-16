@@ -1,5 +1,8 @@
 package dk.digitalidentity.controller.api;
 
+import com.fasterxml.jackson.core.JsonParseException;
+import com.fasterxml.jackson.databind.JsonMappingException;
+import com.fasterxml.jackson.databind.exc.InvalidFormatException;
 import dk.digitalidentity.exception.ChoiceValueException;
 import dk.digitalidentity.exception.DpiaTemplateException;
 import dk.digitalidentity.exception.StandardStructureException;
@@ -12,12 +15,14 @@ import dk.digitalidentity.model.entity.enums.ThreatDatabaseType;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.OffsetDateTime;
+import java.util.Arrays;
 import java.util.stream.Collectors;
 
 import static dk.digitalidentity.Constants.LOCAL_TZ_ID;
@@ -44,6 +49,20 @@ public class ApiExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(errorEO(HttpStatus.BAD_REQUEST.value(), message, request));
     }
+
+	// Spring's own message names our classes, so only the field, the value and the enum values are passed on
+	@ExceptionHandler(HttpMessageNotReadableException.class)
+	public ResponseEntity<ErrorEO> handleNotReadableException(final HttpMessageNotReadableException e, final HttpServletRequest request) {
+		final String message = switch (e.getCause()) {
+			case InvalidFormatException f when !f.getPath().isEmpty() ->
+					"Invalid value '" + f.getValue() + "' for the field '" + fieldPath(f) + "'" + validValues(f.getTargetType());
+			case JsonMappingException m when !m.getPath().isEmpty() -> "The field '" + fieldPath(m) + "' could not be read";
+			case JsonParseException p -> "The request body is not valid JSON";
+			case null, default -> "The request body is missing or could not be read";
+		};
+		return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+				.body(errorEO(HttpStatus.BAD_REQUEST.value(), message, request));
+	}
 
 	@ExceptionHandler(TaskCompletionException.class)
 	public ResponseEntity<ErrorEO> handleTaskCompletionException(final TaskCompletionException e, final HttpServletRequest request) {
@@ -118,6 +137,27 @@ public class ApiExceptionHandler {
 	public ResponseEntity<ErrorEO> handleThreatInUseException(final ThreatInUseException e, final HttpServletRequest request) {
 		return ResponseEntity.status(HttpStatus.CONFLICT)
 				.body(errorEO(HttpStatus.CONFLICT.value(), "The threat has been answered in a risk assessment and cannot be deleted", request));
+	}
+
+	private static String fieldPath(final JsonMappingException e) {
+		final StringBuilder path = new StringBuilder();
+		for (final JsonMappingException.Reference reference : e.getPath()) {
+			if (reference.getFieldName() == null) {
+				path.append('[').append(reference.getIndex()).append(']');
+			} else {
+				path.append(path.isEmpty() ? "" : ".").append(reference.getFieldName());
+			}
+		}
+		return path.toString();
+	}
+
+	private static String validValues(final Class<?> type) {
+		if (type == null || !type.isEnum()) {
+			return "";
+		}
+		return Arrays.stream(type.getEnumConstants())
+				.map(constant -> ((Enum<?>) constant).name())
+				.collect(Collectors.joining(", ", ", valid values are ", ""));
 	}
 
     private static ErrorEO errorEO(final int status, final String message, final HttpServletRequest request) {
