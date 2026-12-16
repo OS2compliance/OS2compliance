@@ -258,7 +258,7 @@
                                                     <!-- view mode -->
                                                     <div id="productLinksViewContainer" class="editField">
                                                         <div th:each="link : *{productLinks}" class="mb-1">
-                                                            <a th:href="${link.url}"
+                                                            <a th:href="${@linkHelper.linkify(link.url)}"
                                                                th:text="${#strings.isEmpty(link.name) ? link.url : link.name}"
                                                                th:title="${link.url}"
                                                                class="form-control-link"
@@ -352,7 +352,7 @@
                                                     class="col-sm-3 col-form-label">Nødplan</label>
                                                 <div class="col-sm-9">
                                                     <a class="form-control-link editField" id="emergencyPlanLink"
-                                                        th:href="*{emergencyPlanLink}"
+                                                        th:href="*{@linkHelper.linkify(emergencyPlanLink)}"
                                                         th:text="*{emergencyPlanLink}" target="_blank"></a>
                                                     <input class="form-control" id="emergencyPlanLinkEdit"
                                                         th:field="*{emergencyPlanLink}" hidden>
@@ -364,7 +364,7 @@
                                                     class="col-sm-3 col-form-label">Reetableringsplan</label>
                                                 <div class="col-sm-9">
                                                     <a class="form-control-link editField" id="reEstablishmentPlanLink"
-                                                        th:href="*{reEstablishmentPlanLink}"
+                                                        th:href="*{@linkHelper.linkify(reEstablishmentPlanLink)}"
                                                         th:text="*{reEstablishmentPlanLink}" target="_blank"></a>
                                                     <input class="form-control" id="reEstablishmentPlanLinkEdit"
                                                         th:field="*{reEstablishmentPlanLink}" hidden>
@@ -378,7 +378,7 @@
                                                     class="col-sm-3 col-form-label">Kontrakt</label>
                                                 <div class="col-sm-9">
                                                     <a class="form-control-link editField" id="contractLink"
-                                                        th:href="*{contractLink}" th:text="*{contractLink}"></a>
+                                                        th:href="*{@linkHelper.linkify(contractLink)}" th:text="*{contractLink}"></a>
                                                     <input class="form-control" id="contractLinkEdit"
                                                            th:field="*{contractLink}" hidden>
                                                 </div>

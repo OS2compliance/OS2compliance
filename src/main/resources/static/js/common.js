@@ -12,8 +12,13 @@ function choiceLabel(text) {
     return { escaped: escapeHtml(text), raw: String(text ?? '') };
 }
 
+// Same rule as AbstractLink.withScheme: other schemes, e.g. javascript:, would run on click
 function safeUrl(url) {
-    return /^https?:\/\//i.test(String(url ?? '').trim()) ? url : '#';
+    const trimmed = String(url ?? '').trim();
+    if (trimmed === '') {
+        return '#';
+    }
+    return /^(https?:\/\/|mailto:)/i.test(trimmed) ? trimmed : 'https://' + trimmed;
 }
 
 function truncateString(str, num) {
