@@ -10,74 +10,74 @@ and this project adheres to adher to [Semantic Versioning](http://semver.org/).
 
 ## [2.10.0] - 2026-12-17
 ### Added
-- (https://os2web.atlassian.net/browse/COMPLY-377) (Generelt) Adgangen kan nu afgrænses til ét eller flere af de ni moduler, enten via en FK-adgangsstyring-systemrolle eller pr. bruger. Navigation, lister, detaljesider, søgning og autocomplete viser kun de moduler brugeren har adgang til, og et direkte kald til et skjult modul giver 403. Administrator og Superbruger påvirkes ikke
-- (https://os2web.atlassian.net/browse/COMPLY-131) API'et kan nu læse og skrive fortegnelser (inkl. databehandling og konsekvensvurdering), risikovurderinger (inkl. trusler), konsekvensanalyser (DPIA), hændelser og opgaver. Et ER-diagram over datamodellen findes under den nye menu "Udvikler" sammen med API-dokumentationen
-- (https://os2web.atlassian.net/browse/COMPLY-360) (Opgaver/Aktiver) Links på opgaver og kontroller og produktlinks på aktiver kan nu få et navn. Navnet vises som linktekst med den fulde adresse ved mouseover, og links uden navn vises som før
-- (https://os2web.atlassian.net/browse/COMPLY-466) API'et kan nu også håndtere kontaktpersoner, foranstaltninger, relationer, standarder med grupper og afsnit, trusselskataloger, tags, valglister, mailskabeloner og DPIA-skabelonen. Opgaver og kontroller kan udføres, foranstaltninger knyttes til trusler, risikovurderinger fravælges, TIA på aktiver accepteres og ansvar overdrages fra én bruger til en anden
-- (https://os2web.atlassian.net/browse/COMPLY-482) (Opgaver) Gentagelse kan nu også sættes til "Ugentligt" og "Hvert 4. år". "Hvert 4. år" kan også vælges som revisionsinterval på risikovurderinger, dokumenter og konsekvensanalyser og som interval for tilsyn
-- (https://os2web.atlassian.net/browse/COMPLY-414) (Fortegnelse) En behandlingsaktivitet kan nu kopieres fra Handlinger i oversigten. Kopien får alle felter og databehandlingen med og knyttes til de samme aktiver, leverandører og dokumenter. Konsekvensvurderingen starter tom, og risikovurderinger, konsekvensanalyser og opgaver kopieres ikke
-- (https://os2web.atlassian.net/browse/COMPLY-429) (https://os2web.atlassian.net/browse/COMPLY-442) (Aktiver) Tilsynsoverblikket har tre nye kolonner, "Databehandleraftale", "DBA-dato" og "DBA-link", som kan til- og fravælges og er fravalgt som standard. Der kan sorteres og filtreres på dem, og de kommer med i Excel-udtrækket. Er databehandleraftalen sat til "Nej" eller "Ikke relevant", vises det i kolonnen "Tilsynsform"
-- (https://os2web.atlassian.net/browse/COMPLY-481) (Risikovurderinger) Ledelsesrapporten (Word og PDF) for en risikovurdering af et aktiv viser nu aktivets beskrivelse og, når aktivet har en leverandør, leverandørens beskrivelse under Systeminformation. Leverandørbeskrivelsen vises uden formatering, men med afsnit og punkter som linjeskift
-- (https://os2web.atlassian.net/browse/COMPLY-434) (Administration) Der kan nu indsættes billeder, fx et logo, i mailskabeloner. Billedet indlejres i selve mailen, så det vises, uden at modtageren skal hente billeder. Billedet skal være PNG, JPG eller GIF og højst 50 KB og 600 × 200 pixel
-- (https://os2web.atlassian.net/browse/COMPLY-440) (Tilsyn) Tilsynsmodel-valglisten har fået værdien "NIS 2-tilsyn". Filteret "Tilsynsform" i tilsynsoverblikket rammer nu også "Yderligere tilsynsmodeller", og den nye kolonne "Seneste tilsyns form" kan til- og fravælges og filtreres på. Tilsynsopgaver fra DBS får et tag pr. kategori, "GDPR-tilsyn" eller "NIS 2-tilsyn", så de kan søges frem
-- (https://os2web.atlassian.net/browse/COMPLY-413) (Trusselskataloger) Et trusselskatalog kan nu importeres fra en Excel-fil (.xlsx) eller en semikolonsepareret CSV-fil i UTF-8 med kolonnerne trusselstype og trussel, enten som et nyt katalog eller ind i et eksisterende. Før importen vises antal trusler pr. type og de rækker, der ikke kan læses og springes over, og en skabelon kan hentes i dialogen. "Gem som Excel" på et katalog henter truslerne i samme format
-- (https://os2web.atlassian.net/browse/COMPLY-443) (Aktiver/Generelt) Kategori er nu en valgliste, der kan redigeres under Valglister ligesom Aktivtype. Grøn, Gul, Rød og Hvid er oprettet som værdier, så eksisterende aktiver beholder deres kategori. API'et tager fortsat imod og returnerer GREEN, YELLOW, RED og WHITE, også når værdierne er omdøbt, og andre værdier angives med deres navn
-- (https://os2web.atlassian.net/browse/COMPLY-427) (Generelt) Under Indstillinger > Felter kan felter, der ikke bruges, nu skjules for alle brugere på aktiver, fortegnelser, opgaver, risikovurderinger, leverandører, dokumenter, standarder, konsekvensanalyser og foranstaltninger. Et skjult felt vises hverken ved visning eller redigering, i kolonnevælgeren, i Excel-udtrækket eller i den globale søgning. Indholdet slettes ikke, og felter der er obligatoriske, eller som løsningen regner på, kan ikke skjules
-- (https://os2web.atlassian.net/browse/COMPLY-436) (Risikovurderinger) Øverst på en risikovurdering af et aktiv, en behandlingsaktivitet eller en leverandør vises nu en fane for hver risikovurdering af samme element, nyeste først og navngivet med titel og dato. Et klik på en fane viser den risikovurdering, og knappen "Handlinger" ved fanerne har Ret, Kopiér og Slet. Der vises kun faner for de risikovurderinger, man har adgang til
-- (https://os2web.atlassian.net/browse/COMPLY-452) (Aktiver/Opgaver) Når et aktiv gøres inaktivt, i brugerfladen, via API'et eller af OS2kitos, får aktivets åbne opgaver og kontroller tagget "Inaktivt aktiv", og de ansvarlige får en mail med en liste over opgaverne. Mailen kan tilpasses under mailskabeloner. Gøres aktivet aktivt igen, fjernes tagget, og i relationerne står "Inaktiv" ved inaktive aktiver. Åbne opgaver på aktiver, der allerede er inaktive, får tagget ved opdateringen
-- (Ad-hoc) (API) En API-nøgle kan nu gøres skrivebeskyttet med kolonnen `read_only` i `api_clients`. En skrivebeskyttet nøgle får 403 på alt andet end GET, HEAD og OPTIONS. Eksisterende nøgler kan fortsat skrive
-- (Ad-hoc) (API) En API-nøgle kan angive brugeren, den handler for, i headeren `On-Behalf-Of`. Kaldet køres så som den aktive bruger med det brugernavn, så ændringer står i brugerens navn med nøglens navn i parentes i stedet for systemets; en ændring på vegne af en ukendt eller deaktiveret bruger giver 403, mens læsning kører som systemet
-- (Ad-hoc) (Administration) Administratorer kan nu oprette, redigere og slette API-nøgler under Administration > Integrationer. En ny nøgle vises kun én gang, og ændringer står i handlingsloggen
-- (https://os2web.atlassian.net/browse/COMPLY-464) (API/Aktiver) Et system kan nu via API'et angive, hvilke felter på et aktivs fane Generelt det vedligeholder. Felterne låses ved redigering, i dialogen fra aktivlisten og ved overdragelse af ansvar og mærkes med systemets ikon, eller et standardsymbol hvis det intet har, også ved navnet i aktivlisten. Holdes musen over mærket, står der "Vedligeholdes i <system> – rettes dér". Et andet systems forsøg på at rette dem afvises med 422, der nævner de låste felter. Et felt har kun én ejer, og på aktiver fra OS2kitos ejer OS2kitos sine felter som før. API-dokumentationen beskriver, hvordan et system markerer sine felter
-- (https://os2web.atlassian.net/browse/COMPLY-464) (API) Aktiv/inaktiv, AI-anvendelse, driftsansvarlig og ansvarlige forvaltninger kan nu læses og sættes via aktiv-API'et. Udelades de ved PUT, bevares de
-- (https://os2web.atlassian.net/browse/COMPLY-464) (Administration) Under Integrationer kan en administrator nu give et system et ikon, spærre dets API-nøgle og forny den. En spærret eller fornyet nøgle beholder sine låste felter, mens en slettet nøgle låser dem op
-- (Ad-hoc) (API) Et aktivs tilsyn kan nu listes og registreres via `/api/v1/assets/{id}/oversights`. Et tilsyn registreret via API'et virker som i brugerfladen: aktivets næste tilsynsdato flyttes, og tilsynsopgaven logges og får ny frist
+- (https://os2web.atlassian.net/browse/COMPLY-377) (Generelt) Adgangen kan nu afgrænses til udvalgte moduler via FK-adgangsstyring eller pr. bruger. Administrator og Superbruger påvirkes ikke
+- (https://os2web.atlassian.net/browse/COMPLY-131) (API) API'et kan nu læse og skrive fortegnelser, risikovurderinger, konsekvensanalyser, hændelser og opgaver. Menuen "Udvikler" har API-dokumentation og ER-diagram
+- (https://os2web.atlassian.net/browse/COMPLY-360) (Opgaver/Aktiver) Links på opgaver, kontroller og aktiver kan nu få et navn, der vises som linktekst
+- (https://os2web.atlassian.net/browse/COMPLY-466) (API) API'et dækker nu også kontaktpersoner, foranstaltninger, relationer, standarder, trusselskataloger, tags, valglister og mailskabeloner, og opgaver kan udføres via API'et
+- (https://os2web.atlassian.net/browse/COMPLY-482) (Opgaver) Gentagelse kan nu sættes til "Ugentligt" og "Hvert 4. år". "Hvert 4. år" findes også som revisions- og tilsynsinterval
+- (https://os2web.atlassian.net/browse/COMPLY-414) (Fortegnelse) En behandlingsaktivitet kan nu kopieres fra Handlinger i oversigten. Risikovurderinger, konsekvensanalyser og opgaver kopieres ikke med
+- (https://os2web.atlassian.net/browse/COMPLY-429) (https://os2web.atlassian.net/browse/COMPLY-442) (Aktiver) Tilsynsoverblikket har fået kolonnerne "Databehandleraftale", "DBA-dato" og "DBA-link", som kan sorteres, filtreres og eksporteres
+- (https://os2web.atlassian.net/browse/COMPLY-481) (Risikovurderinger) Ledelsesrapporten for en risikovurdering af et aktiv viser nu aktivets og leverandørens beskrivelse
+- (https://os2web.atlassian.net/browse/COMPLY-434) (Administration) Mailskabeloner kan nu indeholde et billede, fx et logo (PNG, JPG eller GIF, højst 50 KB og 600 × 200 pixel)
+- (https://os2web.atlassian.net/browse/COMPLY-440) (Tilsyn) Tilsynsmodellen "NIS 2-tilsyn" er tilføjet, og tilsynsopgaver fra DBS tagges "GDPR-tilsyn" eller "NIS 2-tilsyn"
+- (https://os2web.atlassian.net/browse/COMPLY-413) (Trusselskataloger) Et trusselskatalog kan nu importeres fra Excel eller CSV og hentes i samme format
+- (https://os2web.atlassian.net/browse/COMPLY-443) (Aktiver/Generelt) Kategori er nu en valgliste, der kan redigeres under Valglister. Eksisterende kategorier bevares
+- (https://os2web.atlassian.net/browse/COMPLY-427) (Generelt) Felter, der ikke bruges, kan nu skjules for alle brugere under Indstillinger > Felter. Indholdet slettes ikke
+- (https://os2web.atlassian.net/browse/COMPLY-436) (Risikovurderinger) En risikovurdering har nu faner med de øvrige risikovurderinger af samme element og en knap med Ret, Kopiér og Slet
+- (https://os2web.atlassian.net/browse/COMPLY-452) (Aktiver/Opgaver) Når et aktiv gøres inaktivt, får dets åbne opgaver tagget "Inaktivt aktiv", og de ansvarlige får en mail
+- (Ad-hoc) (API) En API-nøgle kan nu gøres skrivebeskyttet med kolonnen `read_only` i `api_clients`
+- (Ad-hoc) (API) Med headeren `On-Behalf-Of` kan en API-nøgle handle på vegne af en bruger, så ændringer står i brugerens navn
+- (Ad-hoc) (Administration) Administratorer kan nu oprette, redigere og slette API-nøgler under Administration > Integrationer
+- (https://os2web.atlassian.net/browse/COMPLY-464) (API/Aktiver) Et system kan nu via API'et markere felter på et aktiv som vedligeholdt af systemet. Felterne låses i OS2compliance og mærkes med systemets ikon
+- (https://os2web.atlassian.net/browse/COMPLY-464) (API) Aktiv/inaktiv, AI-anvendelse, driftsansvarlig og ansvarlige forvaltninger kan nu læses og sættes via aktiv-API'et
+- (https://os2web.atlassian.net/browse/COMPLY-464) (Administration) Under Integrationer kan en API-nøgle nu få et ikon, spærres og fornyes
+- (Ad-hoc) (API) Et aktivs tilsyn kan nu listes og registreres via `/api/v1/assets/{id}/oversights`
 
 ### Changed
-- (Ad-hoc) (Drift) Containeren kører nu som bruger 1000 med read-only filsystem og uden capabilities. Selvhostede installationer skal sikre, at monterede filer kan læses af uid 1000, og at /tmp er skrivbar
+- (Ad-hoc) (Drift) Containeren kører nu som uid 1000 med read-only filsystem. Monterede filer skal kunne læses af uid 1000, og /tmp skal være skrivbar
 - (https://os2web.atlassian.net/browse/COMPLY-377) (Risikovurderinger/Konsekvensanalyser) Begrænset adgang kan ikke længere oprette eller kopiere risikovurderinger og konsekvensanalyser
-- (https://os2web.atlassian.net/browse/COMPLY-377) (Generelt) Læseadgang har ikke dashboardet og lander derfor på Standarder, og mister Hændelser
-- (https://os2web.atlassian.net/browse/COMPLY-377) (Leverandører/Dokumenter) Bruger kan redigere og slette alle leverandører, men kan kun åbne de dokumenter, brugeren er ansvarlig for
-- (https://os2web.atlassian.net/browse/COMPLY-131) PUT på et aktiv via API'et fjerner nu leverandøren, når `supplier` udelades. Tidligere blev den eksisterende leverandør beholdt
-- (https://os2web.atlassian.net/browse/COMPLY-464) (API) Felterne `createdBy` og `updatedBy` i API'ets svar viser nu API-nøglens navn i stedet for "system", når kaldet er foretaget uden `On-Behalf-Of`. Det gælder alle ressourcer
-- (https://os2web.atlassian.net/browse/COMPLY-464) (API) Driftsansvarlig sættes ikke længere til systemejeren, når et aktiv oprettes via API'et, men angives med `operationResponsibleUsers`
-- (https://os2web.atlassian.net/browse/COMPLY-464) (API) En PUT, der ændrer et felt, OS2kitos vedligeholder på et aktiv, afvises nu med 422. Egenskaber med præfikset `kitos_` og `old_kitos_usage_uuid` kan kun sendes tilbage, som de blev læst, og giver ellers 400, også ved oprettelse. Udelades de ved PUT, bevares de
-- (https://os2web.atlassian.net/browse/COMPLY-464) (API) Deaktiverede systemejere på et aktiv bevares nu, når de sendes tilbage ved PUT. Tidligere blev de fjernet
-- (https://os2web.atlassian.net/browse/COMPLY-464) (Administration/API) Overdragelse af ansvar springer nu aktiver over, hvis systemejer vedligeholdes af en API-nøgle. Via API'et gælder det kun en anden nøgle end den, der overdrager. Dialogen viser, hvad der blev sprunget over, og hvilket system der vedligeholder systemejer. Aktiver fra OS2kitos overdrages som før
+- (https://os2web.atlassian.net/browse/COMPLY-377) (Generelt) Læseadgang har ikke længere dashboardet og Hændelser og lander nu på Standarder
+- (https://os2web.atlassian.net/browse/COMPLY-377) (Leverandører/Dokumenter) Bruger kan redigere og slette alle leverandører, men kun åbne egne dokumenter
+- (https://os2web.atlassian.net/browse/COMPLY-131) (API) PUT på et aktiv fjerner nu leverandøren, når `supplier` udelades
+- (https://os2web.atlassian.net/browse/COMPLY-464) (API) `createdBy` og `updatedBy` viser nu API-nøglens navn i stedet for "system"
+- (https://os2web.atlassian.net/browse/COMPLY-464) (API) Driftsansvarlig sættes ikke længere til systemejeren ved oprettelse via API'et
+- (https://os2web.atlassian.net/browse/COMPLY-464) (API) En PUT, der ændrer felter, som OS2kitos vedligeholder, afvises nu med 422, og `kitos_`-egenskaber kan kun sendes tilbage uændret
+- (https://os2web.atlassian.net/browse/COMPLY-464) (API) Deaktiverede systemejere fjernes ikke længere ved PUT på et aktiv
+- (https://os2web.atlassian.net/browse/COMPLY-464) (Administration/API) Overdragelse af ansvar springer nu aktiver over, hvor systemejer vedligeholdes af en API-nøgle
 
 ### Fixed
-- (Ad-hoc) (Tilsyn) Et tilsyn med en konklusion på over ca. 2000 tegn kunne ikke gemmes, når aktivet havde en tilsynsopgave. Konklusionen afkortes nu i opgavens log, og hele konklusionen står på tilsynet
-- (Ad-hoc) (API) Listen over aktiver tog flere sekunder at hente med mange aktiver pr. side. Brugere, leverandører, afdelinger, links og egenskaber hentes nu samlet for hele siden, og status for risikovurdering slås op uden at gennemløbe alle relationer for hvert aktiv
-- (Ad-hoc) (API) Et dokument fra `/api/v2/documents` manglede `id` og `includeInYearWheel`, så det ikke kunne findes igen, og en rettelse tog det ud af årshjulet. Begge felter er nu med, `includeInYearWheel` læses fra dokumentets revisionskontrol, og udelades feltet ved PUT, beholdes værdien
-- (Ad-hoc) (API) Oprettelse af et aktiv uden `supplier` og af en leverandør uden `properties` fejlede med 500. Begge felter kan nu udelades, som dokumentationen siger
-- (Ad-hoc) (Dokumenter) Var et andet dokuments revisionskontrol koblet på et dokument, ændrede en redigering af dokumentet den anden kontrols frist, ansvarlige enhed og årshjul. Var koblingen til dokumentets egen kontrol fjernet, blev der oprettet en kontrol mere. Kontrollen findes nu ud fra det dokument, den er oprettet til
-- (Ad-hoc) (API) PUT på et aktiv fejlede med 500, når aktivet ikke havde en tilsynsmodel, og slettede ydelse, tredjelandsoverførsel og accepteret grundlag på underleverandører, der blev sendt med igen. Begge dele er rettet
-- (https://os2web.atlassian.net/browse/COMPLY-481) (Risikovurderinger) Uden leverandør viste ledelsesrapporten "Leverandør: Ukendt" i PDF og en tom række i Word. Rækken vises nu kun, når der er en leverandør
-- (Ad-hoc) (Risikovurderinger) PDF-rapporten for en risikovurdering af en fortegnelse viste altid "Ikke udfyldt" ved "Brugerstyring udarbejdet" og "Loggningsprocedure udarbejdet". Værdierne hentes nu fra fortegnelsens databehandling
-- (Ad-hoc) (Risikovurderinger) Ledelsesrapporten for en risikovurdering af et aktiv viste "Formål: Ikke angivet", selvom formål kun findes på fortegnelser. Rækken vises nu kun for fortegnelser, og Excel-udtrækket lader formål stå tomt for aktiver
-- (Ad-hoc) (Generelt) Brugere med rettighed til egne poster kunne i nogle dialoger og handlinger se, ændre eller slette risikovurderinger, opgaver, konsekvensanalyser, dokumenter og aktiver, som de ikke var ansvarlige for, og en oprettelse kunne ramme en eksisterende post. Ansvaret tjekkes nu på den gemte post, og en oprettelse laver altid en ny
-- (Ad-hoc) (Statistik/Risikovurderinger) Brugere uden fuld læseadgang kunne hente statistikdata og risikobilledet, herunder navnene på alle risikovurderinger, og statistikkens akser kunne sættes til vilkårlige felter. Begge kræver nu fuld læseadgang, akserne skal være blandt diagrammets felter, og slettede poster tælles ikke længere med
-- (Ad-hoc) (Konsekvensanalyser) Ved udtræk af en konsekvensanalyse hentede serveren billeder fra de adresser, der stod i besvarelserne. Kun billeder uploadet i editoren kommer nu med i udtrækket
-- (Ad-hoc) Udviklingstilstanden var slået til på installationer, der ikke selv slog den fra, og oprettede en API-nøgle, der står i kildekoden. Udviklingstilstanden er nu slået fra som standard, udviklingsnøglen er tilfældig, og den kendte nøgle slettes fra eksisterende installationer
-- (Ad-hoc) (Tags) Brugere fik vist knapperne til at tilføje og fjerne tags, men fik "403 Forbudt", fordi kun superbrugere og administratorer måtte. Ansvarlige kan nu tagge deres egne elementer, og knapperne vises kun, hvor man kan redigere elementet
-- (gitlab #117) (Administration) "Overfør ansvar" under Inaktive ansvarlige tog ikke tilsynsansvarlig på aktiver med, og en bruger der kun var tilsynsansvarlig, blev ikke vist som ansvarlig. Tilsynsansvar vises nu som en gruppe for sig i dialogen og kan overdrages, også via API'et
-- (Ad-hoc) (Generelt) Detaljesider med relaterede poster, fx et aktiv med opgaver, blev afbrudt midt i visningen. Siderne vises nu helt igen
-- (Ad-hoc) (Generelt) Navne, titler og formateret tekst gemt af én bruger kunne i visse lister, dropdowns og beskrivelser blive fortolket som HTML hos andre brugere. Navne og titler vises nu altid som tekst, og formateret tekst begrænses til almindelig formatering, links og billeder
-- (Ad-hoc) (Aktiver) Skiftede et system rettighedshaver i OS2kitos, beholdt aktivet den gamle leverandør, når den var oprettet af OS2kitos-synkroniseringen. Leverandøren på OS2kitos-aktiver følger nu rettighedshaveren, og en leverandør omdøbt i OS2compliance genkendes stadig
-- (Ad-hoc) (Rapporter) Rapporterne Kontaktpersoner og NSIS kunne ikke åbnes i Excel, fordi de blev gemt som .xlsx, selvom filerne er i det ældre .xls-format. De gemmes nu som .xls
-- (Ad-hoc) (Aktiver) Synkroniseringen af sletninger fra OS2kitos fejlede, så aktiver hvis IT-system eller anvendelse var slettet i Kitos, forblev aktive. Sletninger findes nu ved at sammenligne med kommunens anvendelser i Kitos, og kun når synkronisering af IT-systemer er slået til
-- (Ad-hoc) CI: En integrationstest kunne efterlade sin databaseforbindelse med en anden kollation, så en senere test fejlede afhængigt af rækkefølgen. Kollationen sættes nu tilbage
-- (Ad-hoc) (Fortegnelse, Risikovurderinger) Fortegnelsen og listen over risikovurderinger var flere sekunder om at loade ved mange risikovurderinger. De loader nu lige så hurtigt som aktivlisten
-- (Ad-hoc) (Aktiver) Aktiver, hvis kobling til OS2kitos er fjernet, fik ikke et gråt OS2kitos-logo i aktivlisten, som de får på selve aktivet. Det får de nu
-- (Ad-hoc) (API) En afvist API-nøgle blev skrevet i klartekst i driftsloggen. Loggen angiver nu kun, om nøglen manglede eller var ukendt, samt sti og afsenderadresse
-- (Ad-hoc) (Opgaver) "Link til dokumentation" på en udført opgave gav en fejlside, hvis linket var gemt uden https:// foran. Linket får nu https:// foran, som de øvrige links på opgaven
-- (Ad-hoc) (Databehandling) En egen valgmulighed med komma i navnet, fx en forventet slettefrist, blev ikke gemt, når den blev valgt. Nye valgmuligheder får nu et id uden komma; en eksisterende skal oprettes igen
-- (Ad-hoc) (Lister) HTML i et navn, fx på en opgave, en behandlingsaktivitet, et dokument eller en risikovurdering, blev afviklet som kode hos dem der åbnede listen. Navnene vises nu som tekst. Links på eksterne risikovurderinger og i hændelsesfelter af typen link får https:// foran, hvis de ikke starter med http://, https:// eller mailto:
-- (Ad-hoc) (Opgaver, Aktiver, Dokumenter, Fortegnelse) Et link med et andet skema end http(s), fx javascript:, blev vist som klikbart og kunne afvikle kode ved klik. Links uden http://, https:// eller mailto: foran får nu https:// foran, også de allerede gemte
-- (Ad-hoc) (API) En request-body, der ikke kunne læses, fx en ukendt værdi i et felt med faste værdier, gav 400 uden forklaring. Svaret angiver nu feltet og værdien og, ved faste værdier, hvilke der er gyldige
-- (Ad-hoc) (Aktiver/API) Et tomt produktlink gav 500 ved oprettelse og rettelse af et aktiv via API'et. Tomme links springes nu over som i brugerfladen. Synkroniseringen med OS2kitos slettede og genskrev desuden ved hver kørsel produktlinks, der i Kitos står uden https:// foran, selvom de var uændrede
-- (Ad-hoc) (Konsekvensanalyser) Risikoejer kunne ikke ændres under redigering af en konsekvensanalyse, fordi feltet var låst. Feltet kan nu ændres af superbrugere og administratorer
-- (Ad-hoc) (Opgaver, Risikovurderinger) Linket fra en opgave til dens risikovurdering åbnede kun truslens kategori, hvis opgaven var oprettet i samme browserfane. Linket åbner nu altid kategorien og viser truslen, opgaven er oprettet fra
+- (Ad-hoc) (Tilsyn) Et tilsyn med en konklusion på over ca. 2000 tegn kunne ikke gemmes, når aktivet havde en tilsynsopgave
+- (Ad-hoc) (API) Listen over aktiver var flere sekunder om at hente mange aktiver pr. side
+- (Ad-hoc) (API) Dokumenter fra `/api/v2/documents` manglede `id` og `includeInYearWheel`, og en rettelse tog dem ud af årshjulet
+- (Ad-hoc) (API) Oprettelse af et aktiv uden `supplier` eller en leverandør uden `properties` fejlede med 500
+- (Ad-hoc) (Dokumenter) Redigering af et dokument kunne ændre et andet dokuments revisionskontrol eller oprette en ekstra kontrol
+- (Ad-hoc) (API) PUT på et aktiv uden tilsynsmodel fejlede med 500 og slettede oplysninger på underleverandører
+- (https://os2web.atlassian.net/browse/COMPLY-481) (Risikovurderinger) Ledelsesrapporten viste "Leverandør: Ukendt" eller en tom række, når aktivet ikke havde en leverandør
+- (Ad-hoc) (Risikovurderinger) PDF-rapporten for en risikovurdering af en fortegnelse viste altid "Ikke udfyldt" ved procedurerne for brugerstyring og logning
+- (Ad-hoc) (Risikovurderinger) Ledelsesrapporten for en risikovurdering af et aktiv viste "Formål: Ikke angivet", selvom formål kun findes på fortegnelser
+- (Ad-hoc) (Generelt) Brugere med rettighed til egne poster kunne i nogle dialoger se, ændre eller slette andres poster
+- (Ad-hoc) (Statistik/Risikovurderinger) Brugere uden fuld læseadgang kunne hente statistikdata og risikobilledet for alle risikovurderinger
+- (Ad-hoc) (Konsekvensanalyser) Udtræk af en konsekvensanalyse hentede billeder fra vilkårlige adresser. Kun billeder uploadet i editoren kommer nu med
+- (Ad-hoc) Udviklingstilstanden var slået til som standard og oprettede en API-nøgle, der står i kildekoden. Den er nu slået fra, og nøglen slettes
+- (Ad-hoc) (Tags) Ansvarlige fik "403 Forbudt", når de taggede deres egne elementer
+- (gitlab #117) (Administration) "Overfør ansvar" under Inaktive ansvarlige tog ikke tilsynsansvarlig på aktiver med
+- (Ad-hoc) (Generelt) Detaljesider med relaterede poster, fx et aktiv med opgaver, blev afbrudt midt i visningen
+- (Ad-hoc) (Generelt) Navne, titler og formateret tekst kunne i visse lister og beskrivelser blive fortolket som HTML
+- (Ad-hoc) (Aktiver) Leverandøren på OS2kitos-aktiver fulgte ikke med, når systemet skiftede rettighedshaver i OS2kitos
+- (Ad-hoc) (Rapporter) Rapporterne Kontaktpersoner og NSIS kunne ikke åbnes i Excel, fordi de blev gemt som .xlsx i stedet for .xls
+- (Ad-hoc) (Aktiver) Aktiver, hvis IT-system eller anvendelse var slettet i OS2kitos, forblev aktive
+- (Ad-hoc) CI: En integrationstest kunne efterlade en anden kollation på databaseforbindelsen, så senere tests fejlede
+- (Ad-hoc) (Fortegnelse, Risikovurderinger) Fortegnelsen og listen over risikovurderinger var langsomme ved mange risikovurderinger
+- (Ad-hoc) (Aktiver) Aktiver, hvis kobling til OS2kitos er fjernet, fik ikke et gråt OS2kitos-logo i aktivlisten
+- (Ad-hoc) (API) En afvist API-nøgle blev skrevet i klartekst i driftsloggen
+- (Ad-hoc) (Opgaver) "Link til dokumentation" på en udført opgave gav en fejlside, hvis linket manglede https://
+- (Ad-hoc) (Databehandling) En egen valgmulighed med komma i navnet blev ikke gemt. En eksisterende skal oprettes igen
+- (Ad-hoc) (Lister) HTML i et navn, fx på en opgave eller et dokument, blev afviklet som kode, når listen blev åbnet
+- (Ad-hoc) (Opgaver, Aktiver, Dokumenter, Fortegnelse, Risikovurderinger, Hændelser) Et link som javascript: kunne afvikle kode ved klik. Links uden http://, https:// eller mailto: får nu https:// foran
+- (Ad-hoc) (API) En request-body, der ikke kunne læses, gav 400 uden forklaring
+- (Ad-hoc) (Aktiver/API) Et tomt produktlink gav 500 via API'et, og OS2kitos-synkroniseringen genskrev uændrede produktlinks ved hver kørsel
+- (Ad-hoc) (Konsekvensanalyser) Risikoejer kunne ikke ændres under redigering af en konsekvensanalyse
+- (Ad-hoc) (Opgaver, Risikovurderinger) Linket fra en opgave til dens risikovurdering viste ikke altid truslen, opgaven er oprettet fra
 
 
 ## [2.9.2] - 2026-11-25
