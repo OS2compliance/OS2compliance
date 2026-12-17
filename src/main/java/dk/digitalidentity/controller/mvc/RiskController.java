@@ -179,7 +179,8 @@ public class RiskController {
 								@RequestParam(name = "selectedAssets", required = false) final Set<Long> selectedAssets,
 								@RequestParam(name = "selectedRegister", required = false) final Long selectedRegister,
 								@RequestParam(name = "selectedSupplier", required = false) final Long selectedSupplier,
-								@RequestParam(name = "_threatCatalogs", required = false) final String catalogFieldPresent
+								@RequestParam(name = "_threatCatalogs", required = false) final String catalogFieldPresent,
+								@RequestParam(name = "returnToView", defaultValue = "false") final boolean returnToView
 	) {
         final ThreatAssessment editedAssessment = findWithAccess(id, Roles.UPDATE_ALL, Roles.UPDATE_OWNER_ONLY);
 		if (editedAssessment.getThreatAssessmentType() != assessment.getThreatAssessmentType()) {
@@ -201,6 +202,9 @@ public class RiskController {
 			threatAssessmentService.handleThreatCatalogChanges(editedAssessment, assessment.getThreatCatalogs());
 		}
 
+		if (returnToView) {
+			return "redirect:/risks/" + id;
+		}
         return "redirect:/risks";
     }
 
@@ -309,7 +313,23 @@ public class RiskController {
     @GetMapping("{id}")
     public String risk(final Model model, @PathVariable final long id) {
 		final ThreatAssessment threatAssessment = findWithAccess(id, Roles.READ_ALL, Roles.READ_OWNER_ONLY);
+		buildRiskViewModel(model, threatAssessment);
+        return "risks/view";
+	}
+
+	@RequireReadOwnerOnly
+	@GetMapping("{id}/tabContent")
+	public String riskTabContent(final Model model, @PathVariable final long id) {
+		final ThreatAssessment threatAssessment = findWithAccess(id, Roles.READ_ALL, Roles.READ_OWNER_ONLY);
+		buildRiskViewModel(model, threatAssessment);
+		return "risks/fragments/riskViewTabContent :: riskViewTabContent";
+	}
+
+	private void buildRiskViewModel(final Model model, final ThreatAssessment threatAssessment) {
         model.addAttribute("risk", threatAssessment);
+
+		model.addAttribute("threatAssessmentTabGroups", threatAssessmentService.buildTabGroups(threatAssessment));
+		model.addAttribute("riskActions", threatAssessmentService.buildActions(threatAssessment));
 
 		Map<String, List<SimpleThreatDTO>> threatsDto = new LinkedHashMap<>();
 		for (var entryset : threatAssessmentService.buildThreatList(threatAssessment).entrySet()) {
@@ -374,9 +394,7 @@ public class RiskController {
             model.addAttribute("incidentCount", incidentCount);
             model.addAttribute("incidentAssetIds", assetIds.stream().map(String::valueOf).collect(Collectors.joining(",")));
         }
-
-        return "risks/view";
-    }
+	}
 
     record RelatedRegisterDTO(long registerId, String registerName, Integer rf, Integer ri, Integer rt, Integer of, Integer oi, Integer ot, Integer sf, Integer si, Integer st) {}
     private List<RelatedRegisterDTO> findRelatedRegisters(final ThreatAssessment threatAssessment) {
