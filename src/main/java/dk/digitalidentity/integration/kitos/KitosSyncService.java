@@ -3,8 +3,8 @@ package dk.digitalidentity.integration.kitos;
 import dk.digitalidentity.Constants;
 import dk.digitalidentity.dao.KitosRolesDao;
 import dk.digitalidentity.model.dto.enums.KitosField;
+import dk.digitalidentity.model.entity.AbstractLink;
 import dk.digitalidentity.model.entity.Asset;
-import dk.digitalidentity.model.entity.AssetProductLink;
 import dk.digitalidentity.model.entity.KitosRole;
 import dk.digitalidentity.model.entity.Property;
 import dk.digitalidentity.model.entity.Supplier;
@@ -429,9 +429,9 @@ public class KitosSyncService {
     }
 
 	private void setProductLinksIfChanged(final Asset asset, final List<String> urls) {
-		final Set<String> desired = new HashSet<>(urls);
+		final Set<String> desired = urls.stream().map(AbstractLink::withScheme).collect(Collectors.toSet());
 		final Set<String> existing = asset.getProductLinks().stream()
-				.map(AssetProductLink::getUrl)
+				.map(link -> AbstractLink.withScheme(link.getUrl()))
 				.collect(Collectors.toSet());
 		if (existing.equals(desired)) {
 			return;

@@ -1,7 +1,9 @@
 package dk.digitalidentity.integration.kitos;
 
 import dk.digitalidentity.dao.KitosRolesDao;
+import dk.digitalidentity.model.dto.enums.KitosField;
 import dk.digitalidentity.model.entity.Asset;
+import dk.digitalidentity.model.entity.AssetProductLink;
 import dk.digitalidentity.model.entity.Property;
 import dk.digitalidentity.service.AssetService;
 import dk.digitalidentity.service.ChoiceService;
@@ -14,6 +16,7 @@ import dk.kitos.api.model.ContractTerminationDataResponseDTO;
 import dk.kitos.api.model.ContractTerminationTermsResponseDTO;
 import dk.kitos.api.model.ArchivingRegistrationsResponseDTO;
 import dk.kitos.api.model.ContractValidityResponseDTO;
+import dk.kitos.api.model.ExternalReferenceDataResponseDTO;
 import dk.kitos.api.model.GeneralDataResponseDTO;
 import dk.kitos.api.model.IdentityNamePairResponseDTO;
 import dk.kitos.api.model.ItContractResponseDTO;
@@ -377,6 +380,21 @@ class KitosSyncServiceContractTest {
         kitosSyncService.syncItSystemUsages(List.of(usage));
 
         assertThat(asset.isActive()).isEqualTo(lifeCycleStatus != LifeCycleStatusChoice.NOT_IN_USE);
+    }
+
+    @Test
+    void referenceWithoutSchemeKeepsTheStoredLink() {
+        final Asset asset = asset();
+        final AssetProductLink stored = new AssetProductLink(null, "www.example.dk/doc", asset);
+        asset.getProductLinks().add(stored);
+        lenient().when(settingsService.getString(KitosConstants.KITOS_FIELDS_ASSET_LINK_SOURCE, null)).thenReturn(KitosField.SYSTEMS_REFS_DOCUMENT.name());
+        when(assetService.findByProperty(KITOS_UUID_PROPERTY_KEY, SYSTEM_UUID.toString()))
+            .thenReturn(Optional.of(asset));
+
+        kitosSyncService.syncItSystemUsages(List.of(operationalUsage()
+            .externalReferences(List.of(new ExternalReferenceDataResponseDTO().url("www.example.dk/doc")))));
+
+        assertThat(asset.getProductLinks()).containsExactly(stored);
     }
 
     private Property contractEndedMark(final Asset asset) {
