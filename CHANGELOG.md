@@ -70,6 +70,8 @@ and this project adheres to adher to [Semantic Versioning](http://semver.org/).
 - (Ad-hoc) (Opgaver, Aktiver, Dokumenter, Fortegnelse) Et link med et andet skema end http(s), fx javascript:, blev vist som klikbart og kunne afvikle kode ved klik. Links uden http://, https:// eller mailto: foran får nu https:// foran, også de allerede gemte
 - (Ad-hoc) (API) En request-body, der ikke kunne læses, fx en ukendt værdi i et felt med faste værdier, gav 400 uden forklaring. Svaret angiver nu feltet og værdien og, ved faste værdier, hvilke der er gyldige
 - (Ad-hoc) (Aktiver/API) Et tomt produktlink gav 500 ved oprettelse og rettelse af et aktiv via API'et. Tomme links springes nu over som i brugerfladen. Synkroniseringen med OS2kitos slettede og genskrev desuden ved hver kørsel produktlinks, der i Kitos står uden https:// foran, selvom de var uændrede
+- (Ad-hoc) (Konsekvensanalyser) Risikoejer kunne ikke ændres under redigering af en konsekvensanalyse, fordi feltet var låst. Feltet kan nu ændres af superbrugere og administratorer
+- (Ad-hoc) (Opgaver, Risikovurderinger) Linket fra en opgave til dens risikovurdering åbnede kun truslens kategori, hvis opgaven var oprettet i samme browserfane. Linket åbner nu altid kategorien og viser truslen, opgaven er oprettet fra
 
 
 ## [2.9.2] - 2026-11-25
