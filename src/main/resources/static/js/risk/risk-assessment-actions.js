@@ -20,7 +20,7 @@ export function deleteRiskAssessment(riskId, name, onDeleted) {
     })
 }
 
-export function EditRiskService(returnToView = false) {
+export function EditRiskService({returnToView = false} = {}) {
     this.getScopedElementById = function (id) {
         return this.modalContainer.querySelector(`#${id}`);
     }

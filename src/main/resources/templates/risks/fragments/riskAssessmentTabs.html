@@ -1,0 +1,30 @@
+<th:block th:fragment="riskAssessmentTabs(threatAssessmentTabs, elementName)">
+    <div class="card shadow-none col-lg-12 mb-0 risk-assessment-tabs" id="riskAssessmentTabs" th:data-tab-content-url="@{/risks/}" th:data-overview-url="@{/risks}"
+         th:with="activeTab=${threatAssessmentTabs.^[active]}">
+        <div class="card-header toolbar">
+            <div class="toolbar-start d-flex align-items-center flex-wrap gap-2">
+                <span class="text-muted" th:text="'Risikovurderinger af ' + ${elementName} + ':'"></span>
+                <ul class="nav nav-tabs risk-assessment-nav-tabs border-0 mb-0" role="tablist">
+                    <li class="nav-item" role="presentation" th:each="tab : ${threatAssessmentTabs}">
+                        <button class="nav-link" th:classappend="${tab.active} ? 'active' : ''"
+                                type="button" role="tab"
+                                th:id="'riskAssessmentTab' + ${tab.id}"
+                                th:data-threat-assessment-id="${tab.id}"
+                                th:aria-selected="${tab.active}"
+                                th:text="${tab.label}"></button>
+                    </li>
+                </ul>
+            </div>
+            <div class="toolbar-end" th:if="${activeTab != null and (activeTab.canUpdate or activeTab.canCopy or activeTab.canDelete)}">
+                <div class="btn-group">
+                    <button type="button" class="btn btn-outline-secondary dropdown-toggle riskAssessmentActionsBtn" data-bs-toggle="dropdown" aria-expanded="false">Handlinger</button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li th:if="${activeTab.canUpdate}"><a href="#" class="dropdown-item riskAssessmentEditBtn">Ret</a></li>
+                        <li th:if="${activeTab.canCopy}"><a href="#" class="dropdown-item riskAssessmentCopyBtn">Kopiér</a></li>
+                        <li th:if="${activeTab.canDelete}"><a href="#" class="dropdown-item riskAssessmentDeleteBtn">Slet</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
