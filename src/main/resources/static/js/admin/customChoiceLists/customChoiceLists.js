@@ -38,7 +38,7 @@ class CustomChoiceListService {
                     name: "Titel",
                     formatter: (cell, row) => {
                         let url = choiceListViewUrl + row.cells[0]['data'];
-                        return gridjs.html(`<a href="${url}">${cell}</a>`);
+                        return gridjs.html(`<a href="${url}">${escapeHtml(cell)}</a>`);
                     }
                 }
             ],

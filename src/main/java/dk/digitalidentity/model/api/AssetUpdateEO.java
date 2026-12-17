@@ -21,7 +21,7 @@ import static dk.digitalidentity.model.api.Examples.*;
 @NoArgsConstructor
 @AllArgsConstructor
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@Schema(name = "AssetCreate")
+@Schema(name = "AssetUpdate")
 public class AssetUpdateEO {
     @NotNull
     @Schema(description = "Resource version, must always match current version when updating", example = VERSION_EXAMPLE, requiredMode = Schema.RequiredMode.REQUIRED)
@@ -51,8 +51,8 @@ public class AssetUpdateEO {
     private AssetEO.AssetStatus assetStatus;
     @Schema(description = "Criticality of the asset", example = ASSET_CRITICALITY_EXAMPLE)
     private AssetEO.Criticality criticality;
-    @Schema(description = "Category of the asset")
-    private AssetEO.AssetCategory assetCategory;
+	@Schema(description = "Category of the asset. GREEN, YELLOW, WHITE and RED always refer to the original categories, even if they have been renamed. Any other value is the name of a category in the 'Kategori af aktiv' choice list", example = "GREEN")
+	private String assetCategory;
     @Schema(description = "Socially critical flag", example = ASSET_SOC_CRITICALITY_EXAMPLE)
     private boolean sociallyCritical;
     @Schema(description = "Emergency plan link", example = ASSET_EMERGENCY_LINK_EXAMPLE)
@@ -79,4 +79,14 @@ public class AssetUpdateEO {
     private Set<PropertyEO> properties;
 	@Schema(description = "Product links", example = ASSET_PRODUCT_LINKS_EXAMPLE)
 	private List<String> productLinks;
+	@Schema(description = "Operation responsible users. Left out, they are kept, an empty list removes them. A user not already linked must be active")
+	private List<UserWriteEO> operationResponsibleUsers;
+	@Schema(description = "Whether the asset is active. Left out, it is kept")
+	private Boolean active;
+	@Schema(description = "Usage of AI in the asset. Left out, it is kept")
+	private AssetEO.AiStatus aiStatus;
+	@Schema(description = "Departments. Left out, they are kept, an empty list removes them")
+	private List<OrganisationUnitEO> departments;
+	@Schema(description = "The fields your system maintains on the asset. They are locked in OS2compliance and marked with the name and icon of your API key. Left out, they are kept, and a field not listed is released")
+	private List<@NotNull AssetFieldEO> maintainedFields;
 }

@@ -143,6 +143,11 @@
 			<version>1.14.0</version>
 		</dependency>
 		<dependency>
+			<groupId>org.apache.commons</groupId>
+			<artifactId>commons-csv</artifactId>
+			<version>1.12.0</version>
+		</dependency>
+		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-test</artifactId>
 			<scope>test</scope>
@@ -266,7 +271,7 @@
 		<dependency>
 			<groupId>dk.digitalidentity</groupId>
 			<artifactId>dbs-platfom-client</artifactId>
-			<version>1.0.4</version>
+			<version>1.0.5</version>
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.data</groupId>

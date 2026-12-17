@@ -40,6 +40,7 @@ import dk.digitalidentity.model.entity.enums.EstimationDTO;
 import dk.digitalidentity.model.entity.enums.ForwardInformationToOtherSuppliers;
 import dk.digitalidentity.model.entity.enums.RelationType;
 import dk.digitalidentity.model.entity.enums.RiskAssessment;
+import dk.digitalidentity.model.entity.enums.StandardAssetCategory;
 import dk.digitalidentity.model.entity.enums.TaskRepetition;
 import dk.digitalidentity.model.entity.enums.TaskType;
 import dk.digitalidentity.model.entity.enums.ThreatAssessmentReportApprovalStatus;
@@ -53,7 +54,6 @@ import dk.digitalidentity.service.tag.TagableService;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
@@ -72,12 +72,12 @@ import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
 import org.xhtmlrenderer.pdf.ITextRenderer;
 
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -89,6 +89,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -123,6 +124,7 @@ public class AssetService implements TagableService<Asset> {
 	private final S3Service s3Service;
 	private final HtmlToDocxExporterService htmlToDocxExporterService;
 	private final NotifyService notifyService;
+	private final InactiveAssetTaskService inactiveAssetTaskService;
 	private final OrganisationService organisationService;
 
 	public boolean isResponsibleFor(Asset asset) {
@@ -165,9 +167,20 @@ public class AssetService implements TagableService<Asset> {
 		return assetDao.findAll(Pageable.ofSize(pageSize).withPage(page));
 	}
 
+	/** Fetches what the API returns for the whole page up front, instead of one lookup per asset while mapping. */
+	@Transactional(readOnly = true)
 	public Page<Asset> getPagedNonDeleted(final int pageSize, final int page) {
-		Pageable pageable = PageRequest.of(page, pageSize);
-		return assetDao.findNonDeletedAssets(pageable);
+		final Page<Asset> assets = assetDao.findNonDeletedAssets(PageRequest.of(page, pageSize));
+		if (assets.hasContent()) {
+			assetDao.fetchResponsibleUsers(assets.getContent());
+			assetDao.fetchManagers(assets.getContent());
+			assetDao.fetchOperationResponsibleUsers(assets.getContent());
+			assetDao.fetchDepartments(assets.getContent());
+			assetDao.fetchSubSuppliers(assets.getContent());
+			assetDao.fetchProductLinks(assets.getContent());
+			assetDao.fetchProperties(assets.getContent());
+		}
+		return assets;
 	}
 
 	public List<Asset> getAllSortedByName() {
@@ -202,12 +215,23 @@ public class AssetService implements TagableService<Asset> {
 	}
 
 	// The single place Asset.active should be toggled from - centralizes the
-	// "system-triggered deactivation" notification so callers don't need to know about it.
+	// "system-triggered deactivation" notification and the tagging of the asset's open tasks.
 	public void setActive(final Asset asset, final boolean active) {
 		final boolean wasActive = asset.isActive();
 		asset.setActive(active);
 		if (wasActive && !active && SecurityUtil.isSystemOrigin()) {
 			notifyService.notifyAssetSystemDeactivated(asset);
+		}
+
+		if (asset.getId() == null) {
+			return;
+		}
+
+		if (wasActive && !active) {
+			inactiveAssetTaskService.onAssetInactivated(asset);
+		}
+		else if (!wasActive && active) {
+			inactiveAssetTaskService.onAssetReactivated(asset);
 		}
 	}
 
@@ -224,6 +248,10 @@ public class AssetService implements TagableService<Asset> {
 
 	public Optional<Asset> findByProperty(final String key, final String value) {
 		return assetDao.findByPropertyValue(key, value);
+	}
+
+	public List<Asset> findWithProperty(final String key) {
+		return assetDao.findWithPropertyKey(key);
 	}
 
 	public List<Asset> findAllByRelations(final List<Relation> relations) {
@@ -284,6 +312,7 @@ public class AssetService implements TagableService<Asset> {
 			case YEAR -> date.plusYears(1);
 			case EVERY_2_YEARS -> date.plusYears(2);
 			case EVERY_3_YEARS -> date.plusYears(3);
+			case EVERY_4_YEARS -> date.plusYears(4);
 		};
 	}
 
@@ -374,6 +403,7 @@ public class AssetService implements TagableService<Asset> {
 			case YEARLY -> task.setRepetition(TaskRepetition.YEARLY);
 			case EVERY_SECOND_YEAR -> task.setRepetition(TaskRepetition.EVERY_SECOND_YEAR);
 			case EVERY_THIRD_YEAR -> task.setRepetition(TaskRepetition.EVERY_THIRD_YEAR);
+			case EVERY_FOURTH_YEAR -> task.setRepetition(TaskRepetition.EVERY_FOURTH_YEAR);
 			case NONE -> task.setRepetition(TaskRepetition.NONE);
 		}
 	}
@@ -415,8 +445,10 @@ public class AssetService implements TagableService<Asset> {
 		return new PlaceholderInfo(dataProcessing.getTypesOfPersonalInformationFreetext() == null ? "" : dataProcessing.getTypesOfPersonalInformationFreetext(), selectedAccessWhoTitles, selectedAccessCountTitle, howLongTitle, personalDataTypesTitles, categoriesOfRegisteredTitles);
 	}
 
-	public boolean isInUseOnAssets(Long assetTypeId) {
-		return assetDao.countByAssetType_Id(assetTypeId) > 0 || assetDao.existsBySupervisoryModelId(assetTypeId);
+	public boolean isInUseOnAssets(Long choiceValueId) {
+		return assetDao.countByAssetType_Id(choiceValueId) > 0
+				|| assetDao.existsBySupervisoryModelId(choiceValueId)
+				|| assetDao.existsByAssetCategoryId(choiceValueId);
 	}
 
 	@Override
@@ -688,15 +720,13 @@ public class AssetService implements TagableService<Asset> {
 		Elements imgTags = doc.select("img[src]");
 
 		for (Element img : imgTags) {
-			String src = img.attr("src");
-			try {
-				String processedSrc = convertImgSrcToBase64(src);
-				img.attr("src", processedSrc);
-				img = setImgResizedStyle(img);
+			String dataUri = uploadedImageAsDataUri(img.attr("src"));
+			if (dataUri == null) {
+				img.remove();
+				continue;
 			}
-			catch (IOException | InterruptedException ioE) {
-				System.out.println("Failed to convert image: " + src);
-			}
+			img.attr("src", dataUri);
+			setImgResizedStyle(img);
 		}
 
 		doc.outputSettings().syntax(Document.OutputSettings.Syntax.xml);
@@ -706,60 +736,29 @@ public class AssetService implements TagableService<Asset> {
 		return doc.body().html();
 	}
 
-	private String convertImgSrcToBase64(String imageUrl) throws IOException, InterruptedException {
-		String contentType = "image/png";
-		String result = "";
+	// Only images uploaded through the editor are embedded; the report never fetches a URL from the answer.
+	private String uploadedImageAsDataUri(String src) {
+		int keyIndex = src.indexOf("key=");
+		if (keyIndex < 0) {
+			return null;
+		}
 
-		int keyIndex = imageUrl.indexOf("key=");
-		if (imageUrl.contains("key=")) {
-			String key = imageUrl.substring(keyIndex + "key=".length());
-			String base64 = Base64.getEncoder().encodeToString(s3Service.downloadBytes(key));
-			if (key.endsWith(".jpg") || key.endsWith(".jpeg")) {
-				contentType = "image/jpeg";
-			}
-			else if (key.endsWith(".gif")) {
-				contentType = "image/gif";
-			}
-			else if (key.endsWith(".svg")) {
-				contentType = "image/svg";
-			}
-			result = "data:" + contentType + ";base64," + base64;
+		try {
+			byte[] bytes = s3Service.downloadBytes(src.substring(keyIndex + "key=".length()));
+			String mimeType = bytes == null ? null : imageMimeType(bytes);
+			return mimeType == null ? null : "data:" + mimeType + ";base64," + Base64.getEncoder().encodeToString(bytes);
 		}
-		else {
-			result = getExternalImgAsBase64(imageUrl);
+		catch (IOException e) {
+			log.warn("Could not embed image in DPIA report: {}", src);
+			return null;
 		}
-		return result;
 	}
 
-	private String getExternalImgAsBase64(String imageUrl) {
-		String contentType = "image/png";
-		String imageBytes = "";
-		try {
-			HttpClient client = HttpClient.newHttpClient();
-			HttpRequest request = HttpRequest.newBuilder()
-					.uri(URI.create(imageUrl))
-					.GET()
-					.build();
-
-			HttpResponse<byte[]> response = client.send(request, HttpResponse.BodyHandlers.ofByteArray());
-
-			if (response.statusCode() != 200) {
-				throw new IOException("Failed to fetch image from external URL: " + imageUrl);
-			}
-
-			imageBytes = Base64.getEncoder().encodeToString(response.body());
-			contentType = response.headers().firstValue("Content-Type").orElse("image/png");
-
-			// Strip any charset info, just keep the MIME type
-			int semicolonIndex = contentType.indexOf(";");
-			if (semicolonIndex != -1) {
-				contentType = contentType.substring(0, semicolonIndex);
-			}
+	private static String imageMimeType(byte[] bytes) throws IOException {
+		try (ImageInputStream in = ImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {
+			Iterator<ImageReader> readers = ImageIO.getImageReaders(in);
+			return readers.hasNext() ? readers.next().getOriginatingProvider().getMIMETypes()[0] : null;
 		}
-		catch (IOException | InterruptedException ioE) {
-			log.warn("Could not retrieve external image url for report");
-		}
-		return "data:" + contentType + ";base64," + imageBytes;
 	}
 
 	/**
@@ -994,12 +993,16 @@ public class AssetService implements TagableService<Asset> {
 		existingTia.setTransferCaseDescription(newTia.getTransferCaseDescription());
 	}
 
-	public void acceptTia(TransferImpactAssessment tia, String comment) {
+	public void acceptTia(final TransferImpactAssessment tia, final String comment) {
+		final User user = userService.findByUuid(SecurityUtil.getLoggedInUserUuid())
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Logged in user not found"));
+		acceptTia(tia, user, comment);
+	}
+
+	public void acceptTia(final TransferImpactAssessment tia, final User user, final String comment) {
 		if (tia.isAccepted()) {
 			return; // idempotent - acceptance metadata is fixed once set
 		}
-		User user = userService.findByUuid(SecurityUtil.getLoggedInUserUuid())
-				.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Logged in user not found"));
 		tia.setAccepted(true);
 		tia.setAcceptedDate(LocalDate.now());
 		tia.setAcceptedByUuid(user.getUuid());
@@ -1019,6 +1022,8 @@ public class AssetService implements TagableService<Asset> {
 		final List<OrganisationUnit> departments = departmentsEO.stream()
 				.map(d -> organisationService.findByUuid(d.getUuid())
 						.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Department not found")))
+				// After the lookup, as the uuid column ignores case
+				.distinct()
 				.toList();
 		asset.setDepartments(departments);
 	}
@@ -1031,5 +1036,37 @@ public class AssetService implements TagableService<Asset> {
 				.findAny()
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "AssetType identifier is not valid"));
 		asset.setAssetType(assetType);
+	}
+
+	/**
+	 * The original categories are found by their API name (GREEN, YELLOW, WHITE, RED) also when they have been
+	 * renamed. Any other value is looked up by its name in the choice list. No value clears the category.
+	 */
+	public void setAssetCategory(final String category, final Asset asset) {
+		if (!StringUtils.hasText(category)) {
+			asset.setAssetCategory(null);
+			return;
+		}
+
+		final Optional<String> standardIdentifier = StandardAssetCategory.fromApiName(category)
+				.map(StandardAssetCategory::getIdentifier);
+		final ChoiceValue value = choiceService.getAssetCategoryChoiceList().getValues().stream()
+				.filter(candidate -> standardIdentifier
+						.map(identifier -> identifier.equals(candidate.getIdentifier()))
+						.orElseGet(() -> candidate.getCaption().equalsIgnoreCase(category.trim())))
+				.findFirst()
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "AssetCategory is not valid"));
+		asset.setAssetCategory(value);
+	}
+
+	/**
+	 * A submitted form can carry the id of any choice value, so it has to belong to the category list.
+	 */
+	public ChoiceValue validAssetCategory(final ChoiceValue submitted) {
+		if (submitted == null) {
+			return null;
+		}
+		return choiceService.findValueInList(choiceService.getAssetCategoryChoiceList(), submitted.getId())
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Kategorien findes ikke"));
 	}
 }

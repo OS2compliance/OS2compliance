@@ -109,6 +109,12 @@
             width:33%;
         }
 
+        .generalInfoTable .preserve-linebreaks {
+            white-space: pre-wrap;
+            word-break: break-word;
+            overflow-wrap: break-word;
+        }
+
         .threatAndTasksTables .preserve-linebreaks {
             white-space: pre-wrap;
             word-break: break-word;
@@ -130,12 +136,14 @@
 
     <table class="generalInfoTable">
         <tbody>
-            <tr><td class="generalInfoFirstColumn" th:if="${purpose != null}">Formål:</td><td th:text="${purpose}"></td></tr>
+            <tr th:if="${assetDescription != null}"><td class="generalInfoFirstColumn">Beskrivelse:</td><td class="preserve-linebreaks" th:text="${assetDescription}"></td></tr>
+            <tr th:if="${purpose != null}"><td class="generalInfoFirstColumn">Formål:</td><td th:text="${purpose}"></td></tr>
             <tr><td class="generalInfoFirstColumn" th:if="${systemType != null}">Systemtype:</td><td th:text="${systemType}"></td></tr>
             <tr><td class="generalInfoFirstColumn" th:if="${systemOwners != null}" th:text="${customSystemOwnerInput + ':'}"></td><td th:text="${systemOwners}"></td></tr>
             <tr><td class="generalInfoFirstColumn" th:if="${systemResponsible != null}" th:text="${customSystemResponsibleInput + ':'}"></td><td th:text="${systemResponsible}"></td></tr>
             <tr><td class="generalInfoFirstColumn" th:if="${operationResponsible != null}" th:text="${customSystemOperationResponsibleInput + ':'}"></td><td th:text="${operationResponsible}"></td></tr>
-            <tr><td class="generalInfoFirstColumn" th:if="${supplier != null}">Leverandør: </td><td th:text="${supplier}"></td></tr>
+            <tr th:if="${supplier != null}"><td class="generalInfoFirstColumn">Leverandør: </td><td th:text="${supplier}"></td></tr>
+            <tr th:if="${supplierDescription != null}"><td class="generalInfoFirstColumn">Leverandørbeskrivelse:</td><td class="preserve-linebreaks" th:text="${supplierDescription}"></td></tr>
             <tr><td class="generalInfoFirstColumn" style="padding-top:12px;" th:if="${dataAccessPersons != null}">Hvem har adgang til personoplysningerne?: </td><td style="padding-top:12px;" th:text="${dataAccessPersons}"></td></tr>
             <tr><td  class="generalInfoFirstColumn" th:if="${dataAccessCount != null}">Hvor mange har adgang til personoplysningerne?: </td><td th:text="${dataAccessCount}"></td></tr>
             <tr><td  class="generalInfoFirstColumn" th:if="${deletionProcedureCreated != null}">Sletteprocedure udarbejdet: </td><td th:text="${deletionProcedureCreated}"></td></tr>

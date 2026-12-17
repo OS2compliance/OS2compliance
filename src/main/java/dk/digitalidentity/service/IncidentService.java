@@ -19,7 +19,9 @@ import lombok.RequiredArgsConstructor;
 import org.apache.commons.collections4.IterableUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -63,6 +65,10 @@ public class IncidentService {
     public List<IncidentField> getAllObligatoryFields() {
         return incidentFieldDao.findAllByObligatoryAnswerTrue();
     }
+
+	public Page<Incident> getPaged(final int pageSize, final int page) {
+		return incidentDao.findAll(PageRequest.of(page, pageSize, Sort.by("id")));
+	}
 
     public void deleteField(final IncidentField incidentField) {
         incidentFieldDao.delete(incidentField);

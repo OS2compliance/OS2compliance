@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -92,6 +93,13 @@ public class SupplierService implements TagableService<Supplier> {
 
     public Optional<Supplier> findByCvr(final String cvr) {
         return supplierDao.findFirstByCvrAndDeletedFalse(cvr);
+    }
+
+    // Duplicates exist, and the oldest is the one users have filled in.
+    public Optional<Supplier> findByProperty(final String key, final String value) {
+        return supplierDao.findByPropertyKeyValue(key, value).stream()
+            .filter(s -> !s.isDeleted())
+            .min(Comparator.comparing(Supplier::getId));
     }
 
 	public Page<SupplierGrid> getSuppliers(String sortColumn, String sortDirection, Map<String, String> filters, int page, int pageLimit, User user) {

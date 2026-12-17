@@ -14,6 +14,12 @@ public class SpringSecurityAuditorAware implements AuditorAware<String> {
         if (authentication == null || !authentication.isAuthenticated()) {
             return Optional.of("ukendt");
         }
+        if (SecurityUtil.isSystemOrigin()) {
+            final Optional<String> apiClientName = SecurityUtil.getApiClient().map(SecurityUtil.ApiClientIdentity::name);
+            if (apiClientName.isPresent()) {
+                return apiClientName;
+            }
+        }
         return Optional.of(SecurityUtil.getPrincipalUuid());
     }
 }

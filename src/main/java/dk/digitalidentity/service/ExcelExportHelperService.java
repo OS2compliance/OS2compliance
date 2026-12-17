@@ -30,6 +30,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class ExcelExportHelperService {
 	private final ExcelExportService excelExportService;
+	private final FieldVisibilityService fieldVisibilityService;
 
 	/**
 	 * Get export metadata for a DTO class
@@ -110,7 +111,7 @@ public class ExcelExportHelperService {
 		excelExportService.exportToExcelWithColumns(
 				dtos,
 				dtoClass,
-				request.getSelectedColumns(),
+				allowedColumns(dtoClass, request.getSelectedColumns()),
 				request.getFileName(),
 				response
 		);
@@ -144,7 +145,7 @@ public class ExcelExportHelperService {
 		excelExportService.exportToExcelWithColumns(
 				dtos,
 				dtoClass,
-				request.getSelectedColumns(),
+				allowedColumns(dtoClass, request.getSelectedColumns()),
 				request.getFileName(),
 				response
 		);
@@ -173,7 +174,7 @@ public class ExcelExportHelperService {
 		excelExportService.exportToExcelWithColumns(
 				dtos,
 				dtoClass,
-				request.getSelectedColumns(),
+				allowedColumns(dtoClass, request.getSelectedColumns()),
 				request.getFileName(),
 				response
 		);
@@ -188,11 +189,25 @@ public class ExcelExportHelperService {
 	}
 
 	/**
-	 * Get available columns from a DTO class
+	 * The selected columns minus fields hidden in the field settings. Filtered here and not only in the column
+	 * list the dialog gets, so a hidden field cannot be exported by posting its name.
+	 */
+	private List<String> allowedColumns(final Class<?> dtoClass, final List<String> selectedColumns) {
+		if (selectedColumns == null) {
+			return null; // unchanged behaviour for a request without columns
+		}
+		final Set<String> hidden = fieldVisibilityService.getHiddenExcelFields(dtoClass);
+		return selectedColumns.stream().filter(c -> !hidden.contains(c)).toList();
+	}
+
+	/**
+	 * Get available columns from a DTO class, without fields hidden in the field settings
 	 */
 	public List<ColumnInfo> getAvailableColumnsFromDTO(Class<?> dtoClass) {
+		final Set<String> hidden = fieldVisibilityService.getHiddenExcelFields(dtoClass);
 		return Arrays.stream(dtoClass.getDeclaredFields())
 				.filter(f -> f.isAnnotationPresent(ExcelColumn.class))
+				.filter(f -> !hidden.contains(f.getName()))
 				.sorted(Comparator.comparingInt(f -> f.getAnnotation(ExcelColumn.class).order()))
 				.map(f -> {
 					ExcelColumn annotation = f.getAnnotation(ExcelColumn.class);

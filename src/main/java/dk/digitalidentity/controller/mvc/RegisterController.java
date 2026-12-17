@@ -35,8 +35,8 @@ import dk.digitalidentity.model.entity.kle.KLEMainGroup;
 import dk.digitalidentity.model.entity.kle.KLESubject;
 import dk.digitalidentity.security.Roles;
 import dk.digitalidentity.security.SecurityUtil;
-import dk.digitalidentity.security.annotations.crud.RequireCreateOwnerOnly;
-import dk.digitalidentity.security.annotations.crud.RequireDeleteAll;
+import dk.digitalidentity.security.annotations.crud.RequireCreateAll;
+import dk.digitalidentity.security.annotations.crud.RequireDeleteOwnerOnly;
 import dk.digitalidentity.security.annotations.crud.RequireReadOwnerOnly;
 import dk.digitalidentity.security.annotations.crud.RequireUpdateAll;
 import dk.digitalidentity.security.annotations.crud.RequireUpdateOwnerOnly;
@@ -61,6 +61,7 @@ import dk.digitalidentity.service.kle.KLESubjectService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.tuple.Pair;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
@@ -124,10 +125,13 @@ public class RegisterController {
 		return "registers/index";
 	}
 
-	@RequireCreateOwnerOnly
+	@RequireReadOwnerOnly
     @GetMapping("form")
     public String form(final Model model, @RequestParam(name = "id", required = false) final Long id) {
         if (id == null) {
+			if (!SecurityUtil.isOperationAllowed(Roles.CREATE_ALL)) {
+				throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+			}
             model.addAttribute("register", new Register());
             model.addAttribute("formId", "createForm");
             model.addAttribute("formTitle", "Ny behandlingsaktivitet");
@@ -135,6 +139,7 @@ public class RegisterController {
         } else {
             final Register register = registerService.findById(id)
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+			ensureEditingIsAllowed(register);
             model.addAttribute("register", register);
             model.addAttribute("formId", "editForm");
             model.addAttribute("formTitle", "Rediger behandlingsaktivitet");
@@ -143,15 +148,52 @@ public class RegisterController {
         return "registers/form";
     }
 
-    @RequireCreateOwnerOnly
+    @RequireCreateAll
     @Transactional
     @PostMapping("create")
     public String create(@ModelAttribute @Valid final Register register) {
 		ChoiceValue choiceValue = choiceValueService.findByIdentifier(Constants.CHOICE_LIST_REGISTER_STATUS_NOT_STARTED_ID);
 		register.setStatus(choiceValue);
+		// Et medsendt id ville få save() til at overskrive en eksisterende række
+		register.setId(null);
         final Register saved = registerService.save(register);
         return "redirect:/registers/" + saved.getId();
     }
+
+	@RequireCreateAll
+	@Transactional
+	@GetMapping("{id}/copy")
+	public String copyForm(final Model model, @PathVariable final Long id) {
+		final Register source = findReadableRegister(id);
+		model.addAttribute("register", source);
+		model.addAttribute("suggestedName", StringUtils.truncate("Kopi af " + source.getName(), RegisterService.NAME_MAX_LENGTH));
+		model.addAttribute("nameMaxLength", RegisterService.NAME_MAX_LENGTH);
+		return "registers/copyForm";
+	}
+
+	@RequireCreateAll
+	@Transactional
+	@PostMapping("{id}/copy")
+	public String copy(@PathVariable final Long id, @RequestParam final String name) {
+		final Register source = findReadableRegister(id);
+		final String trimmedName = StringUtils.trimToEmpty(name);
+		if (trimmedName.isEmpty() || trimmedName.length() > RegisterService.NAME_MAX_LENGTH) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ugyldigt navn");
+		}
+
+		final Register copy = registerService.copy(source, trimmedName);
+		return "redirect:/registers/" + copy.getId();
+	}
+
+	// Same access rule as the view page
+	private Register findReadableRegister(final Long id) {
+		final Register register = registerService.findNotDeleted(id)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+		if (!SecurityUtil.isOperationAllowed(Roles.READ_ALL) && !registerService.isResponsibleFor(register)) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
+		return register;
+	}
 
 	@RequireUpdateOwnerOnly
 	@Transactional
@@ -442,6 +484,10 @@ public class RegisterController {
                        @RequestParam(required = false) final String section) {
         final Register register = registerService.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+		// Users without read-all may only open what they are responsible for (same rule as the list)
+		if (!SecurityUtil.isOperationAllowed(Roles.READ_ALL) && !registerService.isResponsibleFor(register)) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
         final ConsequenceAssessment assessment = consequenceAssessmentDao.findById(id)
                 .orElse(new ConsequenceAssessment());
         final List<Relatable> allRelatedTo = relationService.findAllRelatedTo(register);
@@ -611,13 +657,17 @@ public class RegisterController {
 				legalReference.getParagraph());
 	}
 
-    @RequireDeleteAll
+    @RequireDeleteOwnerOnly
     @DeleteMapping("{id}")
     @ResponseStatus(value = HttpStatus.OK)
     @Transactional
     public void registerDelete(@PathVariable final Long id) {
         final Register register = registerService.findById(id)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+
+		if (!SecurityUtil.isOperationAllowed(Roles.DELETE_ALL) && !registerService.isResponsibleFor(register)) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
 
         // All related checks should be deleted along with the register
         final List<Task> tasks = taskService.findRelatedTasks(register, t -> t.getTaskType() == TaskType.CHECK);

@@ -12,7 +12,8 @@ public enum EmailTemplatePlaceholder {
     USER_LIST("{brugere}", "Liste over de brugere, som mailen drejer sig om"),
     SENDER("{afsender}", "Navnet på brugeren, der sender mailen"),
     SOURCE_ID_PLACEHOLDER("{ekstern_id}", "Ekstern identifikator for systemet, hvis tilgængelig"),
-    EVENT_TIME_PLACEHOLDER("{tidspunkt}", "Tidspunktet hændelsen skete");
+    EVENT_TIME_PLACEHOLDER("{tidspunkt}", "Tidspunktet hændelsen skete"),
+    TASK_LIST("{opgaver}", "Liste over opgaver med titel, deadline og link");
 
     private final String placeholder;
     private final String description;

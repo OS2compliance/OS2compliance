@@ -1,5 +1,6 @@
 package dk.digitalidentity.controller.rest;
 
+import dk.digitalidentity.exception.ThreatInUseException;
 import dk.digitalidentity.mapping.ThreatMapper;
 import dk.digitalidentity.model.ExcelColumn;
 import dk.digitalidentity.model.ExcludeFromExport;
@@ -11,18 +12,22 @@ import dk.digitalidentity.model.dto.excel.ExportMetadataDTO;
 import dk.digitalidentity.model.entity.ThreatCatalog;
 import dk.digitalidentity.model.entity.ThreatCatalogThreat;
 import dk.digitalidentity.model.entity.grid.ThreatCatalogGrid;
-import dk.digitalidentity.security.annotations.crud.RequireDeleteAll;
-import dk.digitalidentity.security.annotations.crud.RequireReadAll;
-import dk.digitalidentity.security.annotations.crud.RequireUpdateAll;
+import dk.digitalidentity.security.annotations.crud.RequireDeleteOwnerOnly;
+import dk.digitalidentity.security.annotations.crud.RequireUpdateOwnerOnly;
+import dk.digitalidentity.security.annotations.crud.RequireReadOwnerOnly;
 import dk.digitalidentity.security.annotations.sections.RequireConfiguration;
 import dk.digitalidentity.service.CatalogService;
 import dk.digitalidentity.service.ExcelExportHelperService;
+import dk.digitalidentity.service.catalogimport.ThreatExcelWriter;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.data.domain.Page;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -36,7 +41,8 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
-import java.util.Comparator;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -51,10 +57,12 @@ public class CatalogRestController {
     private final CatalogService catalogService;
     private final ThreatMapper threatMapper;
 	private final ExcelExportHelperService excelExportHelperService;
+	private final ThreatExcelWriter threatExcelWriter;
+	private static final MediaType XLSX = MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
 
 	record CatalogGridDTO(String identifier, String name, int threatCount, boolean hidden, boolean inUse) {}
 
-	@RequireReadAll
+	@RequireReadOwnerOnly
     @PostMapping("list")
     public PageDTO<CatalogGridDTO> list(
             @RequestParam(value = "page", defaultValue = "0") final int page,
@@ -70,7 +78,7 @@ public class CatalogRestController {
         return new PageDTO<>(catalogs.getTotalElements(), content);
     }
 
-	@RequireDeleteAll
+	@RequireDeleteOwnerOnly
     @Transactional
     @DeleteMapping(value = "{catalogIdentifier}", consumes = "application/json", produces = "application/json")
     public ResponseEntity<?> delete(@PathVariable("catalogIdentifier") final String catalogIdentifier) {
@@ -80,7 +88,7 @@ public class CatalogRestController {
         return new ResponseEntity<>(HttpStatus.NO_CONTENT);
     }
 
-	@RequireReadAll
+	@RequireReadOwnerOnly
     @Transactional
     @GetMapping(value = "{catalogIdentifier}", produces = "application/json")
     public List<ThreatCatalogThreatDTO> list(@PathVariable("catalogIdentifier") final String catalogIdentifier) {
@@ -95,20 +103,39 @@ public class CatalogRestController {
             .collect(Collectors.toList());
     }
 
-	@RequireDeleteAll
+	@RequireReadOwnerOnly
+	@Transactional
+	@GetMapping("{catalogIdentifier}/export")
+	public ResponseEntity<byte[]> exportThreats(@PathVariable("catalogIdentifier") final String catalogIdentifier) {
+		final ThreatCatalog catalog = catalogService.get(catalogIdentifier)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+		final String name = StringUtils.defaultIfBlank(catalog.getName(), "trusselkatalog").replaceAll("[\\\\/:*?\"<>|]", "_");
+		final String filename = name + " " + LocalDate.now() + ".xlsx";
+
+		return ResponseEntity.ok()
+				.header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(filename, StandardCharsets.UTF_8).build().toString())
+				.contentType(XLSX)
+				.body(threatExcelWriter.write(catalog.getThreats()));
+	}
+
+	@RequireDeleteOwnerOnly
     @Transactional
     @DeleteMapping(value = "{catalogIdentifier}/{identifier}", consumes = "application/json", produces = "application/json")
-    public ResponseEntity<?> delete(@PathVariable("catalogIdentifier") final String catalogIdentifier,
-                                    @PathVariable("identifier") final String identifier) {
-        final ThreatCatalog catalog = catalogService.get(catalogIdentifier)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        final ThreatCatalogThreat threat = catalogService.getThreat(identifier)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        catalogService.deleteThreat(threat);
-        return new ResponseEntity<>(HttpStatus.NO_CONTENT);
-    }
+	public ResponseEntity<?> delete(@PathVariable("catalogIdentifier") final String catalogIdentifier,
+			@PathVariable("identifier") final String identifier) {
+		final ThreatCatalog catalog = catalogService.get(catalogIdentifier)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+		final ThreatCatalogThreat threat = catalogService.getThreat(catalog, identifier)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+		try {
+			catalogService.deleteThreat(catalog, threat);
+		} catch (final ThreatInUseException e) {
+			return new ResponseEntity<>(HttpStatus.CONFLICT);
+		}
+		return new ResponseEntity<>(HttpStatus.NO_CONTENT);
+	}
 
-	@RequireUpdateAll
+	@RequireUpdateOwnerOnly
     @Transactional
     @PostMapping(value = "{catalogIdentifier}/{identifier}/up", consumes = "application/json", produces = "application/json")
     public ResponseEntity<?> reorderUp(@PathVariable("catalogIdentifier") final String catalogIdentifier,
@@ -117,7 +144,7 @@ public class CatalogRestController {
         return new ResponseEntity<>(HttpStatus.NO_CONTENT);
     }
 
-	@RequireUpdateAll
+	@RequireUpdateOwnerOnly
     @Transactional
     @PostMapping(value = "{catalogIdentifier}/{identifier}/down", consumes = "application/json", produces = "application/json")
     public ResponseEntity<?> reorderDown(@PathVariable("catalogIdentifier") final String catalogIdentifier,
@@ -126,35 +153,13 @@ public class CatalogRestController {
         return new ResponseEntity<>(HttpStatus.NO_CONTENT);
     }
 
-    private void reorder(final String catalogIdentifier, final String identifier, final boolean backwards) {
-        final ThreatCatalog catalog = catalogService.get(catalogIdentifier)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        final ThreatCatalogThreat threat = catalogService.getThreat(identifier)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        // Threats an only be reordered between threats of same type
-        final List<ThreatCatalogThreat> threatsWithSameType = catalog.getThreats().stream()
-            .filter(t -> StringUtils.equalsIgnoreCase(threat.getThreatType(), t.getThreatType()))
-            .sorted(sortCatalogThreatsComparator(backwards))
-            .toList();
-        if (!threatsWithSameType.isEmpty()) {
-            // Lowest is ordered on top
-            ThreatCatalogThreat last = null;
-            for (final ThreatCatalogThreat currentThreat : threatsWithSameType) {
-                if (last != null && currentThreat.getIdentifier().equals(identifier)) {
-                    final Long newKey = last.getSortKey();
-                    last.setSortKey(currentThreat.getSortKey());
-                    currentThreat.setSortKey(newKey);
-                    break;
-                }
-                last = currentThreat;
-            }
-        }
-    }
-
-    private static Comparator<ThreatCatalogThreat> sortCatalogThreatsComparator(final boolean backwards) {
-        final Comparator<ThreatCatalogThreat> comparator = Comparator.comparing(ThreatCatalogThreat::getSortKey);
-        return backwards ? comparator.reversed() : comparator;
-    }
+	private void reorder(final String catalogIdentifier, final String identifier, final boolean backwards) {
+		final ThreatCatalog catalog = catalogService.get(catalogIdentifier)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+		final ThreatCatalogThreat threat = catalogService.getThreat(catalog, identifier)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+		catalogService.moveThreat(catalog, threat, backwards);
+	}
 
 	record CatalogExportDTO(
 			@ExcludeFromExport
@@ -168,7 +173,7 @@ public class CatalogRestController {
 	) {}
 
 	@GetMapping("export-metadata")
-	@RequireReadAll
+	@RequireReadOwnerOnly
 	public ExportMetadataDTO getExportMetadata() {
 		return excelExportHelperService.getMetadata(CatalogExportDTO.class);
 	}
@@ -176,7 +181,7 @@ public class CatalogRestController {
 	record CatalogEntityListItemDTO(String id, String name) {}
 
 	@PostMapping("export-entities")
-	@RequireReadAll
+	@RequireReadOwnerOnly
 	public List<CatalogEntityListItemDTO> getEntitiesForExport(@RequestBody final EntityListRequest request) {
 		final Page<ThreatCatalogGrid> catalogs = catalogService.getCatalogs(
 			request.getSortColumn(),
@@ -191,7 +196,7 @@ public class CatalogRestController {
 	}
 
 	@PostMapping("export-custom")
-	@RequireReadAll
+	@RequireReadOwnerOnly
 	public void exportCustom(
 			@RequestBody ExcelExportRequest request,
 			HttpServletResponse response

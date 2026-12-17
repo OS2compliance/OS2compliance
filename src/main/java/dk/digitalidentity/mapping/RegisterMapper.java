@@ -44,6 +44,10 @@ public interface RegisterMapper {
 		if (deleteAllowed) {
 			allowedActions.add(AllowedAction.DELETE);
 		}
+		boolean copyAllowed = SecurityUtil.isOperationAllowed(Roles.CREATE_ALL);
+		if (copyAllowed) {
+			allowedActions.add(AllowedAction.COPY);
+		}
 		boolean printAllowed = SecurityUtil.isOperationAllowed(Roles.READ_ALL) || isResponsible;
 		if (printAllowed) {
 			allowedActions.add(AllowedAction.PRINT);

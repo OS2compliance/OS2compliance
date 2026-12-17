@@ -1,3 +1,26 @@
+function escapeHtml(value) {
+    return String(value ?? '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
+}
+
+// Choices viser 'escaped' under allowHTML, men lægger 'raw' i den skjulte <option>, så teksten ikke dobbelt-encodes
+function choiceLabel(text) {
+    return { escaped: escapeHtml(text), raw: String(text ?? '') };
+}
+
+// Same rule as AbstractLink.withScheme: other schemes, e.g. javascript:, would run on click
+function safeUrl(url) {
+    const trimmed = String(url ?? '').trim();
+    if (trimmed === '') {
+        return '#';
+    }
+    return /^(https?:\/\/|mailto:)/i.test(trimmed) ? trimmed : 'https://' + trimmed;
+}
+
 function truncateString(str, num) {
     if (str.length <= num) {
         return str

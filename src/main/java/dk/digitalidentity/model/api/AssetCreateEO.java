@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import dk.digitalidentity.model.entity.ChoiceValue;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -27,9 +28,15 @@ public class AssetCreateEO {
     private String name;
     @Schema(description = "System owners")
     private List<UserWriteEO> systemOwners;
+	@Schema(description = "Operation responsible users, who must be active. Left out, the asset has none")
+	private List<UserWriteEO> operationResponsibleUsers;
+	@Schema(description = "Whether the asset is active. Left out, it is created as active")
+	private Boolean active;
+	@Schema(description = "The fields your system maintains on the asset. They are locked in OS2compliance and marked with the name and icon of your API key")
+	private List<@NotNull AssetFieldEO> maintainedFields;
     @Schema(description = "Asset description", example = ASSET_DESCRIPTION_EXAMPLE)
     private String description;
-	@Schema(description = "Usage of AI in the asset")
+	@Schema(description = "Usage of AI in the asset. Left out, it is UNDECIDED")
 	private AssetEO.AiStatus aiStatus;
     @Schema(description = "Type of the asset")
     private AssetTypeUpdateEO assetType;
@@ -49,8 +56,8 @@ public class AssetCreateEO {
     private AssetEO.AssetStatus assetStatus;
     @Schema(description = "Criticality of the asset", example = ASSET_CRITICALITY_EXAMPLE)
     private AssetEO.Criticality criticality;
-    @Schema(description = "Category of the asset")
-    private AssetEO.AssetCategory assetCategory;
+	@Schema(description = "Category of the asset. GREEN, YELLOW, WHITE and RED always refer to the original categories, even if they have been renamed. Any other value is the name of a category in the 'Kategori af aktiv' choice list", example = "GREEN")
+	private String assetCategory;
     @Schema(description = "Socially critical flag", example = ASSET_SOC_CRITICALITY_EXAMPLE)
     private boolean sociallyCritical;
     @Schema(description = "Emergency plan link", example = ASSET_EMERGENCY_LINK_EXAMPLE)

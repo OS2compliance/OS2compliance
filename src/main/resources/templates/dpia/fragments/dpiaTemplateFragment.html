@@ -18,7 +18,7 @@
                 </tr>
                 <tr th:classappend="'sectionRow' + ${section.id}" style="border: 0.5px solid #E8E8E8;">
                     <td style="padding: 30px;">
-                        <p th:utext="${section.explainer}"></p>
+                        <p th:utext="${@htmlSanitizer.clean(section.explainer)}"></p>
                         <table class="table">
                             <thead>
                                 <tr>
@@ -64,9 +64,9 @@
                             <tr th:each="question : ${section.dpiaTemplateQuestions}">
                                 <td th:text="${question.question}"></td>
                                 <td>
-                                    <p th:utext="${question.instructions}"></p>
+                                    <p th:utext="${@htmlSanitizer.clean(question.instructions)}"></p>
                                 </td>
-                                <td th:utext="${question.answerTemplate}"></td>
+                                <td th:utext="${@htmlSanitizer.clean(question.answerTemplate)}"></td>
                                 <td>
                                     <button type="button" class="btn btn-icon btn-outline-light btn-xs me-1 editQuestion" th:data-questionid="${question.id}"><i class="pli-pencil fs-5"></i></button>
                                     <button type="button" class="btn btn-icon btn-outline-light btn-xs me-1 deleteQuestion" th:data-questionid="${question.id}"><i class="pli-trash fs-5"></i></button>

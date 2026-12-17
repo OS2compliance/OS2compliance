@@ -1,5 +1,8 @@
 package dk.digitalidentity.controller.rest;
 
+import dk.digitalidentity.security.annotations.sections.RequireNoSection;
+import dk.digitalidentity.security.SecurityUtil;
+
 import dk.digitalidentity.dao.RelatableDao;
 import dk.digitalidentity.dao.TagDao;
 import dk.digitalidentity.mapping.RelatableMapper;
@@ -15,6 +18,7 @@ import dk.digitalidentity.model.entity.ThreatAssessmentResponse;
 import dk.digitalidentity.model.entity.ThreatCatalogThreat;
 import dk.digitalidentity.model.entity.enums.RelationType;
 import dk.digitalidentity.model.entity.enums.ThreatDatabaseType;
+import dk.digitalidentity.security.Roles;
 import dk.digitalidentity.security.annotations.RequireAuthenticated;
 import dk.digitalidentity.security.annotations.crud.RequireCreateOwnerOnly;
 import dk.digitalidentity.security.annotations.crud.RequireReadOwnerOnly;
@@ -41,6 +45,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -50,6 +55,7 @@ import java.util.Set;
 @SuppressWarnings("ClassEscapesDefinedScope")
 @Slf4j
 @RestController
+@RequireNoSection
 @RequestMapping("rest/relatable")
 @RequireAuthenticated
 @RequiredArgsConstructor
@@ -70,22 +76,18 @@ public class RelatableRestController {
                                               @RequestParam(value = "dir", defaultValue = "DESC") final String direction) {
         final Pageable page = PageRequest.of(0, 25, Sort.by(Sort.Direction.fromString(direction), orderBy));
 
-        if (types == null || types.isEmpty()) {
-            if (StringUtils.length(search) == 0) {
-                final Page<Relatable> all = relatableDao.findAllByDeletedFalse(page);
-                return mapper.toDTO(all);
-            } else {
-                return mapper.toDTO(relatableDao.searchByNameLikeIgnoreCaseAndDeletedFalse("%" + search + "%", page));
-            }
-        } else {
-            if (StringUtils.length(search) == 0) {
-                final Page<Relatable> all = relatableDao.findByRelationTypeInAndDeletedFalse(types, page);
-                return mapper.toDTO(all);
-            } else {
-                return mapper.toDTO(relatableDao.searchByRelationTypeInAndNameLikeIgnoreCaseAndDeletedFalse(types, "%" + search + "%", page));
-            }
+        // Kun typer fra moduler brugeren har adgang til
+        final List<RelationType> visibleTypes = (types == null || types.isEmpty() ? Arrays.asList(RelationType.values()) : types).stream()
+                .filter(SecurityUtil::hasSectionFor)
+                .distinct()
+                .toList();
+        if (visibleTypes.isEmpty()) {
+            return mapper.toDTO(Page.empty(page));
         }
-
+        if (StringUtils.length(search) == 0) {
+            return mapper.toDTO(relatableDao.findByRelationTypeInAndDeletedFalse(visibleTypes, page));
+        }
+        return mapper.toDTO(relatableDao.searchByRelationTypeInAndNameLikeIgnoreCaseAndDeletedFalse(visibleTypes, "%" + search + "%", page));
     }
 
 	@RequireReadOwnerOnly
@@ -105,6 +107,9 @@ public class RelatableRestController {
 	@RequireReadOwnerOnly
     @GetMapping("autocomplete/relatedprecautions")
     public PageDTO<RelatedPrecautionDTO> autocompletePrecautions(@RequestParam("search") final String search, @RequestParam("threatId") final long threatId, @RequestParam("threatType") final ThreatDatabaseType threatType, @RequestParam("threatIdentifier") final String threatIdentifier, @RequestParam("riskId") final long riskId) {
+        if (!SecurityUtil.isOperationAllowed(Roles.SECTION_RISK_ASSESSMENT)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
         final ThreatAssessment threatAssessment = threatAssessmentService.findById(riskId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 
         if (threatAssessment.getThreatAssessmentResponses() == null) {
@@ -203,11 +208,21 @@ public class RelatableRestController {
             return new ResponseEntity<>(HttpStatus.OK);
         }
 
-		dto.relations().stream()
+		if (!SecurityUtil.hasSectionFor(relateTo.getRelationType())) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
+
+		// Resolve and validate everything first, so nothing is related if any of the entities is forbidden
+		final List<Relatable> toRelate = dto.relations().stream()
 				.map(relatedId -> relatableDao.findById(relatedId)
 						.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Relateret entitet ikke fundet")))
-				// Via addRelation, so an already existing relation is reused instead of duplicated.
-				.forEach(relatable -> relationService.addRelation(relateTo, relatable));
+				.toList();
+		if (toRelate.stream().anyMatch(related -> !SecurityUtil.hasSectionFor(related.getRelationType()))) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
+
+		// Via addRelation, so an already existing relation is reused instead of duplicated.
+		toRelate.forEach(relatable -> relationService.addRelation(relateTo, relatable));
 
         final Set<Long> addedIds = new HashSet<>();
         final List<AddedRelationDTO> relationsToReturn = new ArrayList<>();

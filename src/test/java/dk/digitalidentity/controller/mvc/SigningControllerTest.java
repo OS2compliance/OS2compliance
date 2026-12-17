@@ -9,6 +9,7 @@ import dk.digitalidentity.model.entity.User;
 import dk.digitalidentity.model.entity.enums.ThreatAssessmentReportApprovalStatus;
 import dk.digitalidentity.samlmodule.model.TokenUser;
 import dk.digitalidentity.service.DPIAReportService;
+import dk.digitalidentity.service.DPIAService;
 import dk.digitalidentity.service.S3DocumentService;
 import dk.digitalidentity.service.S3Service;
 import dk.digitalidentity.service.ThreatAssessmentService;
@@ -74,7 +75,7 @@ class SigningControllerTest {
 		configuration.getPdfCertificate().setPath("src/main/resources/OS2compliance.p12");
 		configuration.getPdfCertificate().setPassword("Test1234");
 		configuration.getPdfCertificate().setAlias("digital identity aps");
-		return new SigningController(threatAssessmentService, s3DocumentService, s3Service, userService, configuration, mock(DPIAReportService.class));
+		return new SigningController(threatAssessmentService, s3DocumentService, s3Service, userService, configuration, mock(DPIAReportService.class), mock(DPIAService.class));
 	}
 
 	private static void login(final User user) {

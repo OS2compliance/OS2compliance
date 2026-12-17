@@ -5,6 +5,7 @@ import dk.dbs.platform.api.model.AuditDto;
 import dk.dbs.platform.api.model.AuditDtoListPagedResponse;
 import dk.dbs.platform.api.model.AuditSupplierDto;
 import dk.dbs.platform.api.model.AuditSystemDto;
+import dk.dbs.platform.api.model.ComplianceTypeDto;
 import dk.digitalidentity.dao.DBSAssetDao;
 import dk.digitalidentity.dao.DBSOversightDao;
 import dk.digitalidentity.dao.DBSSupplierDao;
@@ -25,6 +26,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZonedDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -53,6 +55,7 @@ public class DBSPlatformSyncService {
 	private final AssetService assetService;
 	private final RelationService relationService;
 	private final AssetOversightService assetOversightService;
+	private final DBSService dbsService;
 
 	/**
 	 * Fetches all audits from the DBS Platform API, handling pagination.
@@ -313,12 +316,18 @@ public class DBSPlatformSyncService {
 				if (updateOversightAssets(oversight, auditAssets)) {
 					changed = true;
 				}
+				// Ingen reset af taskCreated: en ny kategori er ikke en genudgivelse
+				Set<String> complianceTypes = complianceTypeNames(audit);
+				if (!oversight.getComplianceTypes().equals(complianceTypes)) {
+					oversight.getComplianceTypes().clear();
+					oversight.getComplianceTypes().addAll(complianceTypes);
+					dbsService.tagOpenTasksListing(oversight);
+					changed = true;
+				}
 
 				// Normaliseret til dansk tid - toLocalDateTime() afhænger af Jackson/JVM-tidszonen,
 				// og et miljøskifte ville få alle audits til at ligne genudgivelser (masse-reset)
-				LocalDateTime published = audit.getPublishedDate() != null
-						? audit.getPublishedDate().atZoneSameInstant(LOCAL_TZ_ID).toLocalDateTime()
-						: null;
+				LocalDateTime published = toLocalPublishedDate(audit);
 				if (published != null && oversight.getPublishedDate() == null) {
 					// Første platform-sighting (adopteret række eller ældre end kolonnen): created
 					// kan stamme fra den gamle integration og er usammenlignelig med publishedDate,
@@ -358,10 +367,7 @@ public class DBSPlatformSyncService {
 				DBSOversight oversight = new DBSOversight();
 				oversight.setDbsId(auditId);
 				oversight.setName(audit.getName());
-				// Samme normalisering som i opdaterings-stien ovenfor
-				LocalDateTime publishedAtCreate = audit.getPublishedDate() != null
-						? audit.getPublishedDate().atZoneSameInstant(LOCAL_TZ_ID).toLocalDateTime()
-						: null;
+				LocalDateTime publishedAtCreate = toLocalPublishedDate(audit);
 				oversight.setPublishedDate(publishedAtCreate);
 				oversight.setCreated(publishedAtCreate != null ? publishedAtCreate : LocalDateTime.now());
 				oversight.setLocked(false);
@@ -369,6 +375,7 @@ public class DBSPlatformSyncService {
 				oversight.setTaskCreated(false);
 				oversight.setAuditLink(audit.getAuditLink());
 				oversight.getAssets().addAll(auditAssets);
+				oversight.getComplianceTypes().addAll(complianceTypeNames(audit));
 				dbsOversightDao.save(oversight);
 				created++;
 			}
@@ -446,6 +453,25 @@ public class DBSPlatformSyncService {
 		oversight.getAssets().clear();
 		oversight.getAssets().addAll(auditAssets);
 		return true;
+	}
+
+	// Kolonnen gemmer mikrosekunder; flere decimaler fra DBS ville ligne en genudgivelse ved hver genhentning
+	private static LocalDateTime toLocalPublishedDate(AuditDto audit) {
+		return audit.getPublishedDate() != null
+				? audit.getPublishedDate().atZoneSameInstant(LOCAL_TZ_ID).toLocalDateTime().truncatedTo(ChronoUnit.MICROS)
+				: null;
+	}
+
+	private static Set<String> complianceTypeNames(AuditDto audit) {
+		if (audit.getComplianceTypes() == null) {
+			return Set.of();
+		}
+		return audit.getComplianceTypes().stream()
+				.map(ComplianceTypeDto::getName)
+				.filter(Objects::nonNull)
+				.map(String::trim)
+				.filter(name -> !name.isEmpty())
+				.collect(Collectors.toSet());
 	}
 
 	private record SystemWithSupplier(AuditSystemDto system, AuditSupplierDto supplier, String kitosUuid) {}

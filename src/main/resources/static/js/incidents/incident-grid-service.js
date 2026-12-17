@@ -233,7 +233,7 @@ export default function IncidentGridService () {
                 return "";
             }
             return response.linkable
-                ? formatAsLink(response.answerValue, response.answerValue, true)
+                ? formatAsLink(response.answerValue, safeUrl(response.answerValue), true)
                 : response.answerValue;
         });
         return [field.id, field.draft, field.name, field.createdAt, ...columnValues, field.updatedAt, field.allowedActions];
@@ -339,9 +339,7 @@ function parseDkDate(value) {
 }
 
 function formatAsLink(label, href, shouldOpenInWindow = false, isDraft = false) {
-    const nullSafeLabel = label === null || label === undefined ? '' : label;
-    const nullSafeHref = href === null || href === undefined ? '#' : href;
     const target = shouldOpenInWindow ? ' target="_blank" rel="noopener noreferrer"' : '';
     const draftBadge = isDraft ? ' <span class="badge bg-warning">Kladde</span>' : '';
-    return gridjs.html(`<a href="${nullSafeHref}" ${target}>${nullSafeLabel}</a>${draftBadge}`);
+    return gridjs.html(`<a href="${escapeHtml(href)}" ${target}>${escapeHtml(label)}</a>${draftBadge}`);
 }

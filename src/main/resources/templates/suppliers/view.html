@@ -45,7 +45,7 @@
                     <div class="tab-content">
                         <div id="_dm-tabsGenerelt" class="tab-pane fade active show" role="tabpanel" aria-labelledby="generelt-tab">
                             <div th:replace="~{suppliers/generelt :: generelt(${supplier})}" ></div>
-                            <div class="card shadow-none">
+                            <div class="card shadow-none" th:classappend="${@fieldVisibilityService.hiddenClass('SUPPLIER', 'contacts')}">
                                 <div class="card-header toolbar">
                                     <h5 class="toolbar-start m-0">Kontakter</h5>
                                     <div class="toolbar-end">
@@ -68,7 +68,7 @@
                                     </table>
                                 </div>
                             </div>
-                            <div class="card shadow-none">
+                            <div sec:authorize="@accessEvaluator.asset()" class="card shadow-none">
                                 <div class="card-header toolbar">
                                     <h5 class="toolbar-start m-0">Aktiver</h5>
                                     <div class="toolbar-end">
@@ -90,7 +90,7 @@
                                         <tbody>
                                         <tr th:each="asset : ${assetRelationListDTOs}">
                                             <td>
-                                                <a th:text="${asset?.assetName}" th:href="@{ '/assets/' + ${asset?.assetId}}"></a>
+                                                <th:block th:replace="~{fragments/sectionLink :: link(${@accessEvaluator.canOpen('ASSET', asset?.assetId)}, '/assets/' + ${asset?.assetId}, ${asset?.assetName})}"></th:block>
                                             </td>
                                             <td>
                                                 <a th:text="${primaryFor.contains(asset.assetId()) ? 'Primær' : 'Underleverandør'}"></a>
@@ -108,9 +108,11 @@
                                     </table>
                                 </div>
                             </div>
-                            <div th:replace="~{fragments/risks :: risksfragment(threatAssessments=${threatAssessments})}"></div>
+                            <div th:classappend="${@fieldVisibilityService.hiddenClass('SUPPLIER', 'risks')}">
+                                <div th:replace="~{fragments/risks :: risksfragment(threatAssessments=${threatAssessments})}"></div>
+                            </div>
                             <div class="row">
-                                <div class="card shadow-none col-md-4 col-sm-12">
+                                <div sec:authorize="@accessEvaluator.document()" class="card shadow-none col-md-4 col-sm-12" th:classappend="${@fieldVisibilityService.hiddenClass('SUPPLIER', 'documents')}">
                                     <div class="card-header toolbar">
                                         <h5 class="toolbar-start m-0">Dokumenter</h5>
                                         <div class="toolbar-end">
@@ -132,7 +134,7 @@
                                         </table>
                                     </div>
                                 </div>
-                                <div class="card shadow-none col-md-4 col-sm-12">
+                                <div sec:authorize="@accessEvaluator.task()" class="card shadow-none col-md-4 col-sm-12" th:classappend="${@fieldVisibilityService.hiddenClass('SUPPLIER', 'tasks')}">
                                     <div class="card-header toolbar">
                                         <h5 class="toolbar-start m-0">Opgaver</h5>
                                         <div class="toolbar-end">
@@ -144,7 +146,7 @@
                                             <tbody>
                                             <tr th:each="task : ${tasks}">
                                                 <td class="col-lg-10">
-                                                    <a th:text="${task.name}" th:href="@{ '/tasks/' + ${task.id}}"></a>
+                                                    <th:block th:replace="~{fragments/sectionLink :: link(${@accessEvaluator.canOpen('TASK', task.id)}, '/tasks/' + ${task.id}, ${task.name})}"></th:block>
                                                 </td>
                                                 <td class="col-lg-2" title="Fjern relation" style="text-align: right;">
                                                     <i class="pli-cross fs-5 me-2" onclick="relationService.deleteRelation(this)" th:attr="data-relatableid=${supplier.id}, data-relationid=${task.id}, data-relationtype=${task.relationType}"></i>
@@ -155,7 +157,7 @@
                                     </div>
                                 </div>
 
-                                <div class="card shadow-none col-md-4 col-sm-12">
+                                <div class="card shadow-none col-md-4 col-sm-12" th:classappend="${@fieldVisibilityService.hiddenClass('SUPPLIER', 'incidents')}">
                                     <div class="card-header toolbar">
                                         <h5 class="toolbar-start m-0">Hændelser</h5>
                                         <div class="toolbar-end">
@@ -178,10 +180,12 @@
                                     </div>
                                 </div>
 
-                                <div th:replace="~{tags/fragment/related_tag_list :: related_tag_list (
-                                        tags=${supplier.tags}, parentId=${supplier.id}, parentType='supplier',
-                                        allowAdd=${#authorization.expression('hasAnyRole(''ROLE_update_owner'',''ROLE_update_all'')')},
-                                        allowRemove=${#authorization.expression('hasAnyRole(''ROLE_update_owner'',''ROLE_update_all'')')})}"></div>
+                                <div th:classappend="${@fieldVisibilityService.hiddenClass('SUPPLIER', 'tags')}">
+                                    <div th:replace="~{tags/fragment/related_tag_list :: related_tag_list (
+                                            tags=${supplier.tags}, parentId=${supplier.id}, parentType='supplier',
+                                            allowAdd=${changeableSupplier},
+                                            allowRemove=${changeableSupplier})}"></div>
+                                </div>
 
                             </div>
                         </div>

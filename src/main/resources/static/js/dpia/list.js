@@ -91,9 +91,9 @@ function initGrid() {
                     const url = baseUrl + "/" + row.cells[columnProperties.indexOf('id')]['data'];
                     const isExternal = row.cells[columnProperties.indexOf('isExternal')]['data']; //last cell in row contains the external boolean
                     if (isExternal) {
-                        return gridjs.html(`<a href="${url}" target="_blank">${cell} (Ekstern)</a>`);
+                        return gridjs.html(`<a href="${url}" target="_blank">${escapeHtml(cell)} (Ekstern)</a>`);
                     } else {
-                        return gridjs.html(`<a href="${url}">${cell}</a>`);
+                        return gridjs.html(`<a href="${url}">${escapeHtml(cell)}</a>`);
                     }
                 }
             },
@@ -243,7 +243,7 @@ function initGrid() {
         grid,
         ['titel', 'allowedActions'],
         ['titel', 'allowedActions', 'screening', 'status', 'opgaver'],
-        ['id', 'isExternal'])
+        ['id', 'isExternal', ...(window.hiddenColumnIds ?? [])])
 
     initSaveAsExcelButton(customGridFunctions, 'dpia', 'dpia', 'Konsekvensanalyser')
 

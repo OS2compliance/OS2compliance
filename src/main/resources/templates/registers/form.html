@@ -13,7 +13,7 @@
           </div>
         </div>
 
-        <div class="form-group row mt-3">
+        <div class="form-group row mt-3" th:classappend="${@fieldVisibilityService.hiddenClass('REGISTER', 'responsibleOus')}">
           <label th:for="${formId + 'OuSelect'}" class="col-sm-3 col-form-label">Ansvarlige afdelinger</label>
           <div class="col-sm-9">
             <select class="form-control form-select choices__input" th:field="*{responsibleOus}"

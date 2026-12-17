@@ -17,12 +17,16 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import org.springframework.web.util.HtmlUtils;
 
 import java.time.LocalDate;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 @Slf4j
@@ -186,6 +190,70 @@ public class NotifyService {
             .email(email)
             .templateType(template.getTemplateType())
             .build());
+    }
+
+    public void notifyResponsiblesAboutInactiveAsset(final Asset asset, final List<Task> openTasks) {
+        final EmailTemplate template = emailTemplateService.findByTemplateType(EmailTemplateType.ASSET_INACTIVATED_TASKS);
+        if (!template.isEnabled()) {
+            log.info("Email template with type {} is disabled. Email was not sent.", template.getTemplateType());
+            return;
+        }
+
+        final Map<String, User> responsibleByUuid = new LinkedHashMap<>();
+        final Map<String, List<Task>> tasksByResponsible = new LinkedHashMap<>();
+        for (final Task task : openTasks) {
+            for (final User responsibleUser : task.getResponsibleUsers()) {
+                if (StringUtils.hasLength(responsibleUser.getEmail())) {
+                    responsibleByUuid.putIfAbsent(responsibleUser.getUuid(), responsibleUser);
+                    tasksByResponsible.computeIfAbsent(responsibleUser.getUuid(), uuid -> new ArrayList<>()).add(task);
+                }
+            }
+        }
+
+        final String baseUrl = diSamlConfiguration.getSp().getBaseUrl();
+        final String assetUrl = baseUrl + "/assets/" + asset.getId();
+        final String assetLink = "<a href=\"" + assetUrl + "\">" + assetUrl + "</a>";
+        final String assetName = HtmlUtils.htmlEscape(asset.getName(), "UTF-8");
+
+        tasksByResponsible.forEach((uuid, tasks) -> {
+            final User user = responsibleByUuid.get(uuid);
+            final String taskList = buildTaskList(baseUrl, tasks);
+            final String name = user.getName() == null ? "" : user.getName();
+            final String receiver = HtmlUtils.htmlEscape(name, "UTF-8");
+
+            final String title = template.getTitle()
+                .replace(EmailTemplatePlaceholder.RECEIVER_PLACEHOLDER.getPlaceholder(), name)
+                .replace(EmailTemplatePlaceholder.OBJECT_PLACEHOLDER.getPlaceholder(), asset.getName())
+                .replace(EmailTemplatePlaceholder.LINK_PLACEHOLDER.getPlaceholder(), assetUrl)
+                .replace(EmailTemplatePlaceholder.TASK_LIST.getPlaceholder(), "");
+
+            final String message = template.getMessage()
+                .replace(EmailTemplatePlaceholder.RECEIVER_PLACEHOLDER.getPlaceholder(), receiver)
+                .replace(EmailTemplatePlaceholder.OBJECT_PLACEHOLDER.getPlaceholder(), assetName)
+                .replace(EmailTemplatePlaceholder.LINK_PLACEHOLDER.getPlaceholder(), assetLink)
+                .replace(EmailTemplatePlaceholder.TASK_LIST.getPlaceholder(), taskList);
+
+            eventPublisher.publishEvent(EmailEvent.builder()
+                .message(message)
+                .subject(title)
+                .email(user.getEmail())
+                .templateType(template.getTemplateType())
+                .build());
+        });
+    }
+
+    private static String buildTaskList(final String baseUrl, final List<Task> tasks) {
+        final DateTimeFormatter deadlineFormat = DateTimeFormatter.ofPattern("dd-MM-yyyy");
+        final StringBuilder list = new StringBuilder("<ul>");
+        for (final Task task : tasks) {
+            final String url = baseUrl + "/tasks/" + task.getId();
+            final String deadline = task.getNextDeadline() == null ? "ingen deadline" : task.getNextDeadline().format(deadlineFormat);
+            list.append("<li><a href=\"").append(url).append("\">")
+                .append(HtmlUtils.htmlEscape(task.getName(), "UTF-8"))
+                .append("</a> - deadline ").append(deadline)
+                .append("</li>");
+        }
+        return list.append("</ul>").toString();
     }
 
 	private void sendTaskEmail(EmailTemplate template, Task task, String recipientName, String recipientEmail) {

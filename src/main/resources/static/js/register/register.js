@@ -38,7 +38,7 @@ function initGridActionButtons() {
         "registersDatatable",
         (id) => editRegisterService.show(id),
         (id, name)=> deleteClicked(id, name),
-        undefined,
+        (id) => copyRegisterService.show(id),
         undefined,
         (id, button) => printRegister(id, button)
     )
@@ -78,7 +78,7 @@ function initGrid() {
                 },
                 formatter: (cell, row) => {
                     const url = viewUrl + row.cells[0]['data'];
-                    return gridjs.html(`<a href="${url}">${cell}</a>`);
+                    return gridjs.html(`<a href="${url}">${escapeHtml(cell)}</a>`);
                 }
             },
             {
@@ -250,7 +250,7 @@ function initGrid() {
                 id: 'allowedActions',
                 name: 'Handlinger',
                 sort: 0,
-                width: '120px',
+                width: '150px',
                 formatter: (cell, row) => {
                     const identifier = row.cells[0]['data'];
                     const name = row.cells[1]['data'].replaceAll("'", "\\'");
@@ -336,7 +336,7 @@ function initGrid() {
         grid,
         ['titel', 'allowedActions'],
         ['titel','risikoVurdering','status', 'aktiver'],
-        ['id', 'riskScore', 'riskData'])
+        ['id', 'riskScore', 'riskData', ...(window.hiddenColumnIds ?? [])])
 
     initSaveAsExcelButton(customGridFunctions, 'register', 'registers', 'Fortegnelse')
 

@@ -15,28 +15,28 @@
             </div>
             <div class="card-body pt-0">
                 <div class="form-group row mt-0">
-                    <div class="col-sm-12">
+                    <div class="col-sm-12" th:classappend="${@fieldVisibilityService.hiddenClass('REGISTER', 'description')}">
                         <label for="description" class="col-form-label">Beskrivelse</label>
                         <textarea name="description" th:field="*{description}" id="description" class="p-2 form-control" th:text="${register.description}" rows="6" readonly></textarea>
                     </div>
 
                     <div class="col-sm-12 col-lg-6">
                         <div class="form-group row">
-                            <div class="col-sm-12">
+                            <div class="col-sm-12" th:classappend="${@fieldVisibilityService.hiddenClass('REGISTER', 'mainGroups')}">
                                 <label for="mainGroupSelector" class="col-form-label">KLE Hovedgrupper</label>
                                 <select class="form-control form-select" multiple="multiple" id="mainGroupSelector" name="mainGroups" th:attr="data-register-id=${register.id}" disabled>
                                     <option th:each="group : ${mainGroups}" th:selected="${group.selected}" th:text="${group.display}" th:value="${group.value}"></option>
                                 </select>
                             </div>
 
-                            <div class="col-sm-12">
+                            <div class="col-sm-12" th:classappend="${@fieldVisibilityService.hiddenClass('REGISTER', 'groups')}">
                                 <label for="groupSelector" class="col-form-label">KLE Grupper</label>
                                 <select class="form-control form-select" multiple="multiple" id="groupSelector" name="groups" disabled>
                                     <option th:each="group : ${kleGroups}" th:selected="${group.selected}" th:text="${group.display}" th:value="${group.value}"></option>
                                 </select>
                             </div>
 
-                            <div class="col-sm-12">
+                            <div class="col-sm-12" th:classappend="${@fieldVisibilityService.hiddenClass('REGISTER', 'subjects')}">
                                 <label for="secondaryGroupSelector" class="col-form-label">KLE Emner</label>
                                 <select class="form-control form-select" multiple="multiple" id="secondaryGroupSelector" name="subjects" disabled>
                                     <option th:each="group : ${groupSubjects}" th:selected="${group.selected}" th:text="${group.display}" th:value="${group.value}"></option>
@@ -44,14 +44,14 @@
                             </div>
                         </div>
 
-                        <div class="form-group row">
+                        <div class="form-group row" th:classappend="${@fieldVisibilityService.hiddenClass('REGISTER', 'status')}">
                             <label for="status" class="col-form-label">Status</label>
                             <select class="form-control form-select" name="status" id="status" tabindex="-1" disabled>
                                 <option value="">-- Vælg status --</option>
                                 <option th:each="statusChoice : ${statusChoices}" th:value="${statusChoice.id}" th:text="${statusChoice.caption}" th:selected="${register.status != null && statusChoice.id == register.status.id}"></option>
                             </select>
                         </div>
-                        <div class="form-group row">
+                        <div class="form-group row" th:classappend="${@fieldVisibilityService.hiddenClass('REGISTER', 'criticality')}">
                             <label for="criticality" class="col-form-label">Kritikalitet</label>
                             <select class="form-control form-select" th:field="*{criticality}" name="criticality" id="criticality" tabindex="-1" disabled>
                                 <option value=""></option>
@@ -59,34 +59,34 @@
                                         th:value="${crit.name}" th:text="${crit.message}"></option>
                             </select>
                         </div>
-                        <div class="form-group row">
+                        <div class="form-group row" th:classappend="${@fieldVisibilityService.hiddenClass('REGISTER', 'emergencyPlanLink')}">
                             <label for="emergencyPlanLink" class="col-form-label">Nødplan</label>
                             <input class="form-control" id="emergencyPlanLink" name="emergencyPlanLink" th:field="*{emergencyPlanLink}" type="text" readonly>
                         </div>
                     </div>
                     <div class="col-sm-12 col-lg-6">
-                        <div class="form-group row">
+                        <div class="form-group row" th:classappend="${@fieldVisibilityService.hiddenClass('REGISTER', 'departments')}">
                             <label for="departmentSelect" class="col-form-label">Ansvarlige forvaltninger</label>
                             <select class="form-select choices__input" th:field="*{departments}"
                                     data-trigger="" name="forvaltning" id="departmentSelect" tabindex="-1" multiple="multiple" disabled>
                                 <option th:each="department : *{departments}" th:value="${department.uuid}" th:text="${department.name}" selected></option>
                             </select>
                         </div>
-                        <div class="form-group row">
+                        <div class="form-group row" th:classappend="${@fieldVisibilityService.hiddenClass('REGISTER', 'responsibleOus')}">
                             <label for="ouSelect" class="col-form-label">Ansvarlige afdelinger</label>
                             <select class="form-select choices__input" th:field="*{responsibleOus}"
                                     data-trigger="" name="afdeling" id="ouSelect" tabindex="-1" multiple="multiple" disabled>
                                 <option th:each="ou : *{responsibleOus}" th:value="${ou.uuid}" th:text="${ou.name}" selected></option>
                             </select>
                         </div>
-                        <div class="form-group row">
+                        <div class="form-group row" th:classappend="${@fieldVisibilityService.hiddenClass('REGISTER', 'responsibleUsers')}">
                             <label for="userSelect" class="col-form-label">Behandlingsansvarlige</label>
                             <select class="form-select choices__input" th:field="*{responsibleUsers}"
                                     data-trigger="" name="ansvarlig" id="userSelect" tabindex="-1" multiple="multiple" disabled>
                                 <option th:each="user : *{responsibleUsers}" th:value="${user.uuid}" th:text="${user.name}" selected></option>
                             </select>
                         </div>
-                        <div class="form-group row">
+                        <div class="form-group row" th:classappend="${@fieldVisibilityService.hiddenClass('REGISTER', 'customResponsibleUsers')}">
                             <label for="customUserField" class="col-form-label" th:text="${customResponsibleUserFieldName}"></label>
                             <select class="form-select choices__input" th:field="*{customResponsibleUsers}"
                                     data-trigger="" name="ansvarlig" id="customUserField" tabindex="-1" multiple="multiple" disabled>
@@ -95,19 +95,19 @@
                         </div>
                     </div>
                     <div class="col-sm-12">
-                        <div class="form-group row">
+                        <div class="form-group row" th:classappend="${@fieldVisibilityService.hiddenClass('REGISTER', 'informationResponsible')}">
                             <label for="informationResponsible" class="col-form-label">Hvem er ansvarlig for behandling af personoplysningerne</label>
                             <input class="form-control" id="informationResponsible" name="informationResponsible" th:field="*{informationResponsible}" type="text" readonly>
                         </div>
 
-                        <div class="form-group row">
+                        <div class="form-group row" th:classappend="${@fieldVisibilityService.hiddenClass('REGISTER', 'registerRegarding')}">
                             <label for="registerRegarding" class="col-form-label">Fortegnelse over behandlingsaktivitet angående</label>
                             <select class="form-select choices__input" id="registerRegarding" name="registerRegarding" multiple disabled>
                                 <option th:each="option : ${recordOfProcessingActivityRegardingChoices}"
                                         th:text="${option.label}" th:value="${option.value}" th:selected="${option.selected}"></option>
                             </select>
                         </div>
-                        <div class="form-group row">
+                        <div class="form-group row" th:classappend="${@fieldVisibilityService.hiddenClass('REGISTER', 'securityPrecautions')}">
                             <label for="securityPrecautions" class="col-form-label">Sikkerhedsforanstaltninger</label>
                             <input class="form-control" id="securityPrecautions" name="securityPrecautions" th:field="*{securityPrecautions}" type="text" readonly>
                         </div>
@@ -117,7 +117,7 @@
         </form>
     </div>
 
-    <div class="row mb-3">
+    <div class="row mb-3" sec:authorize="@accessEvaluator.asset()">
         <div class="col-sm-12">
             <div class="card h-100 shadow-none border-1">
                 <div class="card-header toolbar">
@@ -146,7 +146,7 @@
                             <tbody>
                             <tr th:with="relatedAsset = ${relatedAssetEntry.value}" th:each="relatedAssetEntry : ${relatedAssetsSubSuppliers}">
                                 <td>
-                                    <a th:text="${relatedAsset.asset.name + ' (' + relatedAsset.asset.assetType.caption + ')'}" th:href="@{/assets/{id}(id=${relatedAsset.asset.id})}"></a>
+                                    <th:block th:replace="~{fragments/sectionLink :: link(${@accessEvaluator.canOpen('ASSET', relatedAsset.asset.id)}, @{/assets/{id}(id=${relatedAsset.asset.id})}, ${relatedAsset.asset.name + ' (' + relatedAsset.asset.assetType.caption + ')'})}"></th:block>
                                 </td>
                                 <td th:text="${relatedAsset.asset.supplier?.name}"></td>
                                 <td th:text="${relatedAsset.asset.DataProcessingAgreementStatus?.message}"></td>
@@ -174,7 +174,7 @@
             </div>
         </div>
     </div>
-    <div class="row mb-3">
+    <div class="row mb-3" sec:authorize="@accessEvaluator.task()">
         <div class="col-sm-12">
             <div class="card h-100 shadow-none border-1">
                 <div class="card-header toolbar">
@@ -202,7 +202,7 @@
                             <tbody>
                             <tr th:each="task : ${tasks}">
                                 <td>
-                                    <a th:text="${task.title}" th:href="@{/tasks/{id}(id=${task.id},referral='register-' + ${register.id})}"></a>
+                                    <th:block th:replace="~{fragments/sectionLink :: link(${@accessEvaluator.canOpen('TASK', task.id)}, @{/tasks/{id}(id=${task.id},referral='register-' + ${register.id})}, ${task.title})}"></th:block>
                                 </td>
                                 <td th:text="${task.responsibleUserName}"></td>
                                 <td th:text="${task.responsibleOuName}"></td>
@@ -226,7 +226,7 @@
 
     <div class="row">
 
-        <div class="col-6 mb-3">
+        <div class="col-6 mb-3" sec:authorize="@accessEvaluator.document()">
             <div class="card h-100 shadow-none border-1">
                 <div class="card-header toolbar">
                     <h5 class="toolbar-start m-0">Dokumenter</h5>
@@ -240,7 +240,7 @@
                             <tbody>
                             <tr th:each="document : ${documents}">
                                 <td class="col-lg-10">
-                                    <a th:text="${document.name} + ' - ' + ${document.nextRevision}" th:href="@{/documents/{id}(id=${document.id})}"></a>
+                                    <th:block th:replace="~{fragments/sectionLink :: link(${@accessEvaluator.canOpen('DOCUMENT', document.id)}, @{/documents/{id}(id=${document.id})}, ${document.name} + ' - ' + ${document.nextRevision})}"></th:block>
                                 </td>
                                 <td class="col-lg-2 text-end ps-3 pe-3" title="Fjern relation">
                                     <i class="pli-cross fs-5 me-2" onclick="relationService.deleteRelation(this)" th:attr="data-relatableid=${register.id}, data-relationid=${document.id}, data-relationtype=${document.relationType}"></i>
@@ -256,8 +256,8 @@
         <div class="col-6 mb-3">
             <div th:replace="~{tags/fragment/related_tag_list :: related_tag_list (
                                         tags=${register.tags}, parentId=${register.id}, parentType='register',
-                                        allowAdd=${#authorization.expression('hasAnyRole(''ROLE_update_owner'',''ROLE_update_all'')')},
-                                        allowRemove=${#authorization.expression('hasAnyRole(''ROLE_update_owner'',''ROLE_update_all'')')})}"></div>
+                                        allowAdd=${changeableRegister},
+                                        allowRemove=${changeableRegister})}"></div>
         </div>
     </div>
 

@@ -3,18 +3,26 @@ package dk.digitalidentity.integration.kitos;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
+import java.util.Locale;
 
 public interface KitosConstants {
 
     String IT_SYSTEM_OFFSET_SETTING_KEY = "kitos_itsystems_offset";
     String IT_CONTRACT_OFFSET_SETTING_KEY = "kitos_itcontracts_offset";
     String IT_SYSTEM_USAGE_OFFSET_SETTING_KEY = "kitos_itsystem_usage_offset";
-    String USAGE_DELETION_OFFSET_USAGE_SETTING_KEY = "kitos_deletion_usage_offset";
-    String IT_SYSTEM_DELETION_OFFSET_USAGE_SETTING_KEY = "kitos_deletion_it_system_offset";
 
     String KITOS_UUID_PROPERTY_KEY = "kitos_uuid";
     String KITOS_USAGE_UUID_PROPERTY_KEY = "kitos_usage_uuid";
     String X_KITOS_USAGE_UUID_PROPERTY_KEY = "old_kitos_usage_uuid";
+
+    // Normalized like the database compares keys
+    static boolean isKitosProperty(final String key) {
+        if (key == null) {
+            return false;
+        }
+        final String normalized = key.strip().toLowerCase(Locale.ROOT);
+        return normalized.startsWith("kitos_") || normalized.equals(X_KITOS_USAGE_UUID_PROPERTY_KEY);
+    }
     /** Set while every Kitos contract on the asset's it-system usage has ended. */
     String KITOS_CONTRACT_ENDED_PROPERTY_KEY = "kitos_contract_ended";
 	String KITOS_RISK_LAST_SYNC_PROPERTY_KEY = "kitos_risk_last_sync";

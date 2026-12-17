@@ -25,3 +25,18 @@ export function formatColorStatus(cell) {
 
     return gridjs.html(badge.outerHTML, 'div');
 }
+
+const categoryBadgeValues = ['Grøn', 'Gul', 'Hvid', 'Rød'];
+
+/**
+ * Category is a choice list the municipality maintains. The original values keep their badge, any other value is plain text.
+ */
+export function formatCategory(cell) {
+    if (!cell) {
+        return '';
+    }
+    if (categoryBadgeValues.includes(cell)) {
+        return formatColorStatus(cell);
+    }
+    return cell;
+}

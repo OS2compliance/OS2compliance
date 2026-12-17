@@ -28,15 +28,6 @@ const DateDiff = {
     }
 };
 
-function escapeAttribute(value) {
-    return String(value ?? '')
-        .replaceAll('&', '&amp;')
-        .replaceAll('<', '&lt;')
-        .replaceAll('>', '&gt;')
-        .replaceAll('"', '&quot;')
-        .replaceAll("'", '&#39;');
-}
-
 const defaultClassName = {
     table: 'table table-striped',
     search: "form-control",
@@ -77,7 +68,7 @@ function initGrid() {
                 },
                 formatter: (cell, row) => {
                     const url = viewUrl + row.cells[0]['data'];
-                    return gridjs.html(`<a href="${url}">${cell}</a>`);
+                    return gridjs.html(`<a href="${url}">${escapeHtml(cell)}</a>`);
                 }
             },
             {
@@ -171,6 +162,7 @@ function initGrid() {
                 name: "Gentages",
                 searchable: {
                     searchKey: 'taskRepetition',
+                    sortKey: 'taskRepetitionOrder',
                     fieldId:'taskRepetitionSelector'
                 },
                 width: '95px'
@@ -220,7 +212,7 @@ function initGrid() {
                     if (completed) {
                         status = '<div class="d-block badge bg-success">Udført</div>'
                     } else if (inProgress === true) {
-                        let noteAttribute = note ? ` title="${escapeAttribute(note)}"` : '';
+                        let noteAttribute = note ? ` title="${escapeHtml(note)}"` : '';
                         status = `<div class="d-block badge bg-lightblue"${noteAttribute}>I gang</div>`
                     } else if (deadline) {
                         let dateString = deadline.replace(" ", "/");
@@ -333,7 +325,7 @@ function initGrid() {
         grid,
         ['opgavenavn', 'allowedActions'],
         ['opgavenavn', 'allowedActions', 'opgaveType', 'ansvarlig', 'startdato', 'slutdato', 'status', 'resultat'],
-        ['id', 'inProgress', 'note'])
+        ['id', 'inProgress', 'note', ...(window.hiddenColumnIds ?? [])])
 
     initGridActions()
 

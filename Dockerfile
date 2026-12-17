@@ -1,5 +1,5 @@
 # compile source
-FROM amazoncorretto:21-alpine as build
+FROM amazoncorretto:21-alpine AS build
 
 RUN mkdir -p /workspace/app
 WORKDIR /workspace/app
@@ -23,17 +23,24 @@ RUN ./mvnw clean package -DskipTests
 
 FROM amazoncorretto:21
 
-# Danish timezone
-RUN ln -fs /usr/share/zoneinfo/Europe/Copenhagen /etc/localtime
+# TZ rather than a symlink to /etc/localtime, so it also works read-only
+ENV TZ="Europe/Copenhagen"
+
+# Run as a normal user, not root
+RUN yum install -y shadow-utils \
+    && groupadd --gid 1000 app \
+    && useradd --uid 1000 --gid 1000 --no-create-home --home-dir /app --shell /sbin/nologin app \
+    && yum clean all
+
 RUN mkdir -p /app
 WORKDIR /app
-VOLUME /tmp
 
+# Explicit chmod, so the build host's file modes do not decide what uid 1000 can read
 ARG TARGET=/workspace/app/target
-COPY --from=build ${TARGET}/os2compliance.jar .
+COPY --chmod=0644 --from=build ${TARGET}/os2compliance.jar .
 
-COPY /deploy .
-RUN chmod +x run.sh
-EXPOSE 8085
+COPY --chmod=0755 /deploy .
+EXPOSE 8343
 
+USER 1000:1000
 ENTRYPOINT ["/bin/bash", "run.sh"]

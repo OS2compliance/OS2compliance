@@ -44,8 +44,7 @@ function DBSOversightService() {
                     name: "Navn",
                     formatter: (cell, row) => {
                         let assetId = row.cells[0].data;
-                        let html = `<a href="${assetsUrl}${assetId}">${cell}</a>`
-                        return gridjs.html(html);
+                        return gridSectionLink(`${assetsUrl}${assetId}`, cell);
                     },
                     searchable: {
                         searchKey: 'name'
@@ -55,8 +54,7 @@ function DBSOversightService() {
                     name: "Leverandør",
                     formatter: (cell, row) => {
                         let supplierId = row.cells[1].data;
-                        let html = `<a href="${suppliersUrl}${supplierId}">${cell}</a>`
-                        return gridjs.html(html);
+                        return gridSectionLink(`${suppliersUrl}${supplierId}`, cell);
                     },
                     searchable: {
                         searchKey: 'supplier'
@@ -79,7 +77,7 @@ function DBSOversightService() {
                         let html = '<ul>'
 
                         for (let i = 0; i < cell.length; i++) {
-                            html += '<li>' + cell[i].name + '</li>'
+                            html += '<li>' + escapeHtml(cell[i].name) + '</li>'
                         }
 
                         html += '</ul>'
@@ -94,7 +92,7 @@ function DBSOversightService() {
                     width: "250px",
                     formatter: (cell, row) => {
                         const assetId = row.cells[0]['data'];
-                        const option = cell !== null ? `<option selected>${cell}</option>` : '';
+                        const option = cell !== null ? `<option selected>${escapeHtml(cell)}</option>` : '';
                         const disabled = !superUser ? 'disabled="true"' : '';
                         return gridjs.html(
                             `<select class="form-control form-select choices__input" data-assetid="${assetId}" name="assets" id="responsibleSelect${assetId}" tabindex="-1" ${disabled}>` +
@@ -137,14 +135,47 @@ function DBSOversightService() {
                     }
                 },
                 {
+                    id: 'lastInspectionSupervisionModel',
+                    name: "Seneste tilsyns form",
+                    searchable: {
+                        searchKey: 'lastInspectionSupervisionModel',
+                        fieldId: 'lastInspectionSupervisionModelSelector'
+                    }
+                },
+                {
+                    id: 'dataProcessingAgreementStatus',
+                    name: "Databehandleraftale",
+                    searchable: {
+                        searchKey: 'dataProcessingAgreementStatus',
+                        sortKey: 'dataProcessingAgreementStatusOrder',
+                        fieldId: 'dataProcessingAgreementStatusSearchSelector'
+                    }
+                },
+                {
+                    id: 'dataProcessingAgreementDate',
+                    name: "DBA-dato",
+                    searchable: {
+                        searchKey: 'dataProcessingAgreementDate',
+                        sortKey: 'dataProcessingAgreementDateOrder'
+                    }
+                },
+                {
+                    id: 'dataProcessingAgreementLink',
+                    name: "DBA-link",
+                    formatter: (cell) => this.formatLink(cell),
+                    searchable: {
+                        searchKey: 'dataProcessingAgreementLink',
+                        sortKey: 'dataProcessingAgreementLinkOrder'
+                    }
+                },
+                {
                     name: "Ubehandlet tilsyn",
                     formatter: (cell, row) => {
                         let taskId = row.cells[2].data;
                         if (taskId == null) {
                             return "";
                         }
-                        let html = `<a href="${tasksUrl}${taskId}">${cell}</a>`
-                        return gridjs.html(html);
+                        return gridSectionLink(`${tasksUrl}${taskId}`, cell);
                     },
                     searchable: {
                         searchKey: 'outstandingTask.createdAt'
@@ -158,7 +189,7 @@ function DBSOversightService() {
                     'X-CSRF-TOKEN': token
                 },
                 then: data => data.content.map(asset =>
-                    [ asset.id, asset.supplierId, asset.outstandingId, asset.name, asset.supplier, asset.supervisoryModel, asset.dbsAssets, asset.oversightResponsible, asset.lastInspection, asset.lastInspectionStatus, asset.outstandingSince ],
+                    [ asset.id, asset.supplierId, asset.outstandingId, asset.name, asset.supplier, asset.supervisoryModel, asset.dbsAssets, asset.oversightResponsible, asset.lastInspection, asset.lastInspectionStatus, asset.lastInspectionSupervisionModel, asset.dataProcessingAgreementStatus, asset.dataProcessingAgreementDate, asset.dataProcessingAgreementLink, asset.outstandingSince ],
                 ),
                 total: data => data.totalCount
             },
@@ -200,7 +231,7 @@ function DBSOversightService() {
             'assetsDatatable',
             grid,
             ['navn', 'allowedActions'],
-            ['navn', 'leverandør', 'tilsynsForm','ansvarlig', 'resultat', 'sidsteTilsyn', 'ubehandletTilsyn'],
+            ['navn', 'leverandør', 'tilsynsform', 'ansvarlig', 'resultat', 'sidsteTilsyn', 'ubehandletTilsyn'],
             ['id', 'supplierId', 'outstandingTaskId'])
     }
 
@@ -217,6 +248,23 @@ function DBSOversightService() {
         putData(`/rest/assets/${assetId}/oversightresponsible?userUuid=${userUuid}`, {})
             .then(defaultResponseHandler)
             .catch(defaultErrorHandler);
+    }
+
+    this.formatLink = (url) => {
+        const trimmed = url?.trim();
+        if (!trimmed) {
+            return '';
+        }
+
+        const hasScheme = /^[a-z][a-z0-9+.-]*:/i.test(trimmed);
+        if (hasScheme && !/^https?:\/\//i.test(trimmed)) {
+            return '';
+        }
+
+        const link = document.getElementById('dataProcessingAgreementLinkTemplate').content.firstElementChild.cloneNode(true);
+        link.href = hasScheme ? trimmed : `https://${trimmed}`;
+        link.title = trimmed;
+        return gridjs.html(link.outerHTML);
     }
 
     this.updateUrl = (prev, query) => {

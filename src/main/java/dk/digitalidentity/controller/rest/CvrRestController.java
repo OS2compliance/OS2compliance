@@ -1,5 +1,6 @@
 package dk.digitalidentity.controller.rest;
 
+import dk.digitalidentity.security.annotations.sections.RequireNoSection;
 import dk.digitalidentity.integration.cvr.CvrService;
 import dk.digitalidentity.integration.cvr.dto.CvrSearchResultDTO;
 import dk.digitalidentity.security.annotations.RequireAuthenticated;
@@ -15,6 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Slf4j
 @RestController
+@RequireNoSection
 @RequestMapping("rest/cvr")
 @RequireAuthenticated
 @RequiredArgsConstructor

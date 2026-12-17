@@ -1,5 +1,6 @@
 package dk.digitalidentity.controller.mvc.Assets;
 
+import dk.digitalidentity.security.annotations.sections.RequireConfiguration;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import dk.digitalidentity.Constants;
 import dk.digitalidentity.config.OS2complianceConfiguration;
@@ -39,11 +40,12 @@ import dk.digitalidentity.model.entity.Task;
 import dk.digitalidentity.model.entity.ThreatAssessment;
 import dk.digitalidentity.model.entity.TransferImpactAssessment;
 import dk.digitalidentity.model.entity.User;
-import dk.digitalidentity.model.entity.enums.ColorStatus;
 import dk.digitalidentity.model.entity.enums.AssetStatus;
+import dk.digitalidentity.model.entity.enums.ColorStatus;
 import dk.digitalidentity.model.entity.enums.ContainsAITechnologyEnum;
 import dk.digitalidentity.model.entity.enums.Criticality;
 import dk.digitalidentity.model.entity.enums.DPIAScreeningConclusion;
+import dk.digitalidentity.model.entity.enums.OwnableAssetField;
 import dk.digitalidentity.model.entity.enums.RelationType;
 import dk.digitalidentity.model.entity.enums.RiskAssessment;
 import dk.digitalidentity.model.entity.enums.TaskType;
@@ -51,21 +53,25 @@ import dk.digitalidentity.model.entity.enums.ThirdCountryTransfer;
 import dk.digitalidentity.model.entity.enums.ThreatAssessmentType;
 import dk.digitalidentity.security.Roles;
 import dk.digitalidentity.security.SecurityUtil;
-import dk.digitalidentity.security.annotations.crud.RequireCreateAll;
 import dk.digitalidentity.security.annotations.crud.RequireDeleteOwnerOnly;
 import dk.digitalidentity.security.annotations.crud.RequireReadOwnerOnly;
-import dk.digitalidentity.security.annotations.crud.RequireUpdateAll;
 import dk.digitalidentity.security.annotations.crud.RequireUpdateOwnerOnly;
 import dk.digitalidentity.security.annotations.sections.RequireAsset;
 import dk.digitalidentity.service.AiAssessmentService;
+import dk.digitalidentity.service.AssetFieldOwnershipService;
+import dk.digitalidentity.service.AssetFieldOwnershipService.Client;
+import dk.digitalidentity.service.AssetFieldOwnershipService.Kitos;
 import dk.digitalidentity.service.AssetOversightService;
 import dk.digitalidentity.service.AssetService;
 import dk.digitalidentity.service.AssetSupplierMappingService;
+import dk.digitalidentity.service.CatalogService;
 import dk.digitalidentity.service.ChoiceService;
 import dk.digitalidentity.service.ChoiceValueService;
 import dk.digitalidentity.service.DPIATemplateQuestionService;
 import dk.digitalidentity.service.CatalogService;
 import dk.digitalidentity.service.DPIATemplateSectionService;
+import dk.digitalidentity.service.DPIATemplateService;
+import dk.digitalidentity.service.DPIATemplateService;
 import dk.digitalidentity.service.DataProcessingService;
 import dk.digitalidentity.service.RelationService;
 import dk.digitalidentity.service.ScaleService;
@@ -80,10 +86,6 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.htmlcleaner.BrowserCompactXmlSerializer;
-import org.htmlcleaner.CleanerProperties;
-import org.htmlcleaner.HtmlCleaner;
-import org.htmlcleaner.TagNode;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -103,9 +105,7 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.nio.charset.Charset;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -115,15 +115,16 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 import static dk.digitalidentity.integration.kitos.KitosConstants.*;
-import static dk.digitalidentity.util.LinkHelper.linkify;
 
 @SuppressWarnings("ClassEscapesDefinedScope")
 @Slf4j
@@ -142,6 +143,7 @@ public class AssetsController {
     private final ThreatAssessmentService threatAssessmentService;
     private final AssetOversightService assetOversightService;
     private final AssetService assetService;
+    private final AssetFieldOwnershipService assetFieldOwnershipService;
 	private final SettingsService settingsService;
     private final TaskService taskService;
     private final DPIATemplateSectionService dpiaTemplateSectionService;
@@ -154,37 +156,53 @@ public class AssetsController {
 	private final DBSAssetDao dBSAssetDao;
 	private final AiAssessmentService aiAssessmentService;
 	private final AiAssessmentMapper aiAssessmentMapper;
+	private final DPIATemplateService dpiaTemplateService;
 	private final CatalogService catalogService;
 
 	private static final List<DateTimeFormatter> DATE_TIME_FORMATTERS = List.of(DateTimeFormatter.ofPattern("dd/MM-yyyy"), DateTimeFormatter.ofPattern("d/MM-yyyy"), DateTimeFormatter.ofPattern("dd/M-yyyy"), DateTimeFormatter.ofPattern("d/M-yyyy"));
 
 	@RequireReadOwnerOnly
 	@GetMapping
-	public String assetsList() {
+	public String assetsList(final Model model) {
+		model.addAttribute("assetCategories", choiceService.getAssetCategories());
 		return "assets/index";
+	}
+
+	@RequireReadOwnerOnly
+	@GetMapping("link-row")
+	public String linkRow() {
+		return "fragments/linkRow :: linkRow(link=null, index=0, prefix='productLinks')";
 	}
 
 	@RequireUpdateOwnerOnly
 	@GetMapping("form")
 	public String form(final Model model, @RequestParam(name = "id", required = false) final Long id) {
 		if (id == null) {
+			// creating requires create-all, editing is checked against the asset below
+			if (!SecurityUtil.isOperationAllowed(Roles.CREATE_ALL)) {
+				throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+			}
 			model.addAttribute("asset", new Asset());
 			model.addAttribute("formId", "createForm");
 			model.addAttribute("formTitle", "Nyt aktiv");
             model.addAttribute("editMode", false);
+			model.addAttribute("fieldMarks", Map.of());
+			model.addAttribute("lockedFields", List.of());
 		} else {
 			final Asset asset = assetService.get(id)
 					.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+			ensureEditingIsAllowed(asset);
 			model.addAttribute("asset", asset);
 			model.addAttribute("formId", "editForm");
 			model.addAttribute("formTitle", "Rediger aktiv");
             model.addAttribute("editMode", true);
+			addFieldMarks(model, asset);
 		}
         model.addAttribute("allAssetTypes", choiceService.getAssetTypeChoiceList().getValues());
 		return "assets/form";
 	}
 
-	@RequireCreateAll
+	@RequireUpdateOwnerOnly
 	@Transactional
 	@PostMapping("form")
 	public String formCreate(@ModelAttribute final Asset asset) {
@@ -193,13 +211,22 @@ public class AssetsController {
         if (asset.getId() != null) {
             Asset existingAsset = assetService.findById(asset.getId())
                 .orElseThrow();
-            existingAsset.setName(asset.getName());
-            existingAsset.setAssetType(asset.getAssetType());
+			ensureEditingIsAllowed(existingAsset);
+			final Set<OwnableAssetField> locked = lockedInForm(existingAsset);
+			if (!locked.contains(OwnableAssetField.NAME)) {
+				existingAsset.setName(asset.getName());
+			}
+			if (!locked.contains(OwnableAssetField.ASSET_TYPE)) {
+				existingAsset.setAssetType(asset.getAssetType());
+			}
 
             assetService.save(existingAsset);
 
             return "redirect:/assets";
 		} else {
+			if (!SecurityUtil.isOperationAllowed(Roles.CREATE_ALL)) {
+				throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+			}
 			asset.setAssetStatus(AssetStatus.NOT_STARTED);
 			asset.setAiStatus(ContainsAITechnologyEnum.UNDECIDED);
 			asset.setCriticality(Criticality.NON_CRITICAL);
@@ -207,6 +234,41 @@ public class AssetsController {
             final Asset newAsset = assetService.create(asset);
             return "redirect:/assets/" + newAsset.getId();
         }
+	}
+
+	/** kitos: shown with the OS2kitos logo, in grayscale once the link to OS2kitos is removed. */
+	public record FieldMark(String owner, boolean kitos, boolean grayscale, boolean locked, String iconPath) {
+	}
+
+	// Those maintained by another system are locked in the form, so they are not submitted
+	private Set<OwnableAssetField> lockedInForm(final Asset asset) {
+		return assetFieldOwnershipService.lockedForCurrentUser(asset).keySet();
+	}
+
+	private void addFieldMarks(final Model model, final Asset asset) {
+		final Map<String, FieldMark> marks = fieldMarks(asset);
+		model.addAttribute("fieldMarks", marks);
+		model.addAttribute("lockedFields", marks.entrySet().stream().filter(entry -> entry.getValue().locked()).map(Map.Entry::getKey).toList());
+	}
+
+	private Map<String, FieldMark> fieldMarks(final Asset asset) {
+		final Map<String, FieldMark> marks = new HashMap<>();
+		// OS2kitos writes these, so they are marked though they can be changed
+		if (assetService.isKitosLinked(asset)) {
+			final FieldMark kitos = new FieldMark("OS2kitos", true, assetService.isOldKitos(asset), false, null);
+			marks.put(OwnableAssetField.ACTIVE.key(), kitos);
+			marks.put(OwnableAssetField.ARCHIVE.key(), kitos);
+		}
+		assetFieldOwnershipService.lockedForCurrentUser(asset).forEach((field, owner) -> marks.put(field.key(),
+				new FieldMark(owner.name(), owner instanceof Kitos, owner instanceof Kitos kitos && kitos.unlinked(), true,
+						owner instanceof Client client ? client.iconPath() : null)));
+		return marks;
+	}
+
+	private void ensureEditingIsAllowed(final Asset asset) {
+		if (!SecurityUtil.isOperationAllowed(Roles.UPDATE_ALL) && !assetService.isOwning(asset)) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
 	}
 
 	// the riskAssessmentConductedDate has to be of type Date because LocalDate can not be parsed by JsonSimpleMessage
@@ -220,6 +282,10 @@ public class AssetsController {
     @Transactional
 	public String view(final Model model, @PathVariable final long id) {
 		final Asset asset = assetService.get(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+		// Users without read-all may only open the assets they are responsible for (same rule as the list)
+		if (!SecurityUtil.isOperationAllowed(Roles.READ_ALL) && !assetService.isOwning(asset)) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
 
         final List<Relatable> allRelatedTo = relationService.findAllRelatedTo(asset);
         final List<Relatable> relatedAssets = allRelatedTo.stream().filter(r -> r.getRelationType() == RelationType.ASSET).toList();
@@ -305,6 +371,9 @@ public class AssetsController {
 					aiAssessmentService.getRequirementQuestions(), aiAssessmentService.getPersonalDataQuestions()));
 		}
 		model.addAttribute("relatedAssets", relatedAssets);
+		model.addAttribute("openableRelatedAssetIds", relatedAssets.stream()
+				.filter(r -> SecurityUtil.isOperationAllowed(Roles.READ_ALL) || (r instanceof Asset a && assetService.isOwning(a)))
+				.map(Relatable::getId).collect(Collectors.toSet()));
         model.addAttribute("relatedAssetsRiskMap", assetService.getLatestRiskAssessment(relatedAssets));
 		model.addAttribute("relatedIncidents", relatedIncidents);
 		model.addAttribute("registers", registers);
@@ -322,8 +391,7 @@ public class AssetsController {
 			dBSAssetDao.findById(dbsAssetId).ifPresent(dbsAsset -> model.addAttribute("dbsAssetLink", "https://www.dbstilsyn.dk/itsystem/" + dbsAsset.getDbsId() + "/view"));
 		}
         model.addAttribute("isKitos", assetService.isKitosLinked(asset));
-        model.addAttribute("isOldKitos", assetService.isOldKitos(asset));
-        model.addAttribute("isKitosUsage", asset.getProperties().stream().anyMatch(p -> p.getKey().equals(KitosConstants.KITOS_USAGE_UUID_PROPERTY_KEY)));
+		addFieldMarks(model, asset);
         model.addAttribute("oversight", oversights.isEmpty() ? null : oversights.get(0));
         model.addAttribute("oversights", oversights);
 		model.addAttribute("measuresForm", measuresForm);
@@ -368,7 +436,7 @@ public class AssetsController {
         }
 
 		final boolean canCreateThreatAssessment = SecurityUtil.isOperationAllowed(Roles.CREATE_ALL)
-				|| (SecurityUtil.isOperationAllowed(Roles.CREATE_OWNER_ONLY) && assetService.isOwning(asset));
+				|| (SecurityUtil.canCreateAnalysis() && assetService.isOwning(asset));
 		model.addAttribute("canCreateThreatAssessment", canCreateThreatAssessment);
 		if (canCreateThreatAssessment) {
 			final ThreatAssessment newRisk = new ThreatAssessment();
@@ -381,6 +449,7 @@ public class AssetsController {
 		model.addAttribute("customSystemResponsibleInput", settingsService.findBySettingKey(KITOS_RESPONSIBLE_ROLE_SETTING_INPUT_FIELD_NAME));
 		model.addAttribute("customSystemOperationResponsibleInput", settingsService.findBySettingKey(KITOS_OPERATION_RESPONSIBLE_ROLE_SETTING_INPUT_FIELD_NAME));
         model.addAttribute("allAssetTypes", choiceService.getAssetTypeChoiceList().getValues());
+		model.addAttribute("allAssetCategories", choiceService.getAssetCategories());
 
 		model.addAttribute("responsibleFieldChangeable", (SecurityUtil.isOperationAllowed(Roles.UPDATE_ALL) || assetService.isResponsibleFor(asset))); // Those responsible for an asset can change who is responsible
 		return "assets/view";
@@ -450,6 +519,7 @@ public class AssetsController {
     @Transactional
     public void assetDelete(@PathVariable final Long id) {
         final Asset asset = assetService.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        ensureDeleteAllowed(asset);
 
         // All related checks should be deleted along with the asset
         final List<Task> tasks = taskService.findRelatedTasks(asset, t -> t.getTaskType() == TaskType.CHECK);
@@ -575,6 +645,8 @@ public class AssetsController {
     @Transactional
     @PostMapping("dpia")
     public String dpia(@ModelAttribute final AssetDPIAPageDTO dpiaForm) {
+		// assets (class level) + DPIA are both required
+		SecurityUtil.requireSection(Roles.SECTION_DPIA);
         final Asset asset = assetService.get(dpiaForm.getAssetId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         if(!SecurityUtil.isOperationAllowed(Roles.UPDATE_ALL) && !assetService.isOwning(asset)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
@@ -623,45 +695,11 @@ public class AssetsController {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
 
-		existingAsset.setAssetType(asset.getAssetType());
-		existingAsset.setCriticality(asset.getCriticality());
-		existingAsset.setSociallyCritical(asset.isSociallyCritical());
-		existingAsset.setEmergencyPlanLink(asset.getEmergencyPlanLink());
-		existingAsset.setReEstablishmentPlanLink(asset.getReEstablishmentPlanLink());
-		existingAsset.setContractLink(asset.getContractLink());
-		existingAsset.setAssetStatus(asset.getAssetStatus());
-		existingAsset.setAssetCategory(asset.getAssetCategory());
-		existingAsset.setDepartments(asset.getDepartments());
-		// Editable for kitos assets as well, the value is pushed back to OS2kitos by AssetUpdatedEvent.
-		existingAsset.setArchive(asset.getArchive());
-
-		if (existingAsset.getProperties().stream().noneMatch(p -> p.getKey().equals(KitosConstants.KITOS_USAGE_UUID_PROPERTY_KEY))) {
-			assetService.setActive(existingAsset, asset.isActive());
-		}
-
-		// These fields cannot be changed when the asset comes from OS2kitos, and the form locks them, so they are
-		// not submitted at all. The check must match the "isKitos" flag the view is rendered with.
-		if (!assetService.isKitosLinked(existingAsset)) {
-			existingAsset.setSupplier(asset.getSupplier());
-			existingAsset.getProductLinks().clear();
-			for (AssetProductLink link : asset.getProductLinks()) {
-				if (link.getUrl() != null && !link.getUrl().isBlank()) {
-					link.setAsset(existingAsset);
-					existingAsset.getProductLinks().add(link);
-				}
+		final Set<OwnableAssetField> locked = lockedInForm(existingAsset);
+		for (final OwnableAssetField field : OwnableAssetField.values()) {
+			if (!locked.contains(field)) {
+				copyFromForm(field, asset, existingAsset);
 			}
-			existingAsset.setOperationResponsibleUsers(asset.getOperationResponsibleUsers());
-			existingAsset.setResponsibleUsers(asset.getResponsibleUsers());
-			existingAsset.getManagers().clear();
-			existingAsset.getManagers().addAll(asset.getManagers());
-			existingAsset.setDescription(asset.getDescription());
-			// ai_status is not nullable, so an empty selection keeps the current value.
-			if (asset.getAiStatus() != null) {
-				existingAsset.setAiStatus(asset.getAiStatus());
-			}
-			existingAsset.setContractDate(asset.getContractDate());
-			existingAsset.setContractTermination(asset.getContractTermination());
-			existingAsset.setTerminationNotice(asset.getTerminationNotice());
 		}
         eventPublisher.publishEvent(AssetUpdatedEvent.builder()
                 .asset(assetMapper.toEO(existingAsset))
@@ -670,6 +708,53 @@ public class AssetsController {
 
 		return "redirect:/assets/" + existingAsset.getId();
     }
+
+	private void copyFromForm(final OwnableAssetField field, final Asset form, final Asset asset) {
+		switch (field) {
+			case NAME -> {
+				// The form has no name, it is changed in the dialog of the asset list
+			}
+			case ASSET_TYPE -> asset.setAssetType(form.getAssetType());
+			case DESCRIPTION -> asset.setDescription(form.getDescription());
+			case RESPONSIBLE_USERS -> asset.setResponsibleUsers(form.getResponsibleUsers());
+			case MANAGERS -> {
+				asset.getManagers().clear();
+				asset.getManagers().addAll(form.getManagers());
+			}
+			case OPERATION_RESPONSIBLE_USERS -> asset.setOperationResponsibleUsers(form.getOperationResponsibleUsers());
+			case DEPARTMENTS -> asset.setDepartments(form.getDepartments());
+			case SUPPLIER -> asset.setSupplier(form.getSupplier());
+			case ACTIVE -> assetService.setActive(asset, form.isActive());
+			case CRITICALITY -> asset.setCriticality(form.getCriticality());
+			case ASSET_STATUS -> asset.setAssetStatus(form.getAssetStatus());
+			case ASSET_CATEGORY -> asset.setAssetCategory(assetService.validAssetCategory(form.getAssetCategory()));
+			case SOCIALLY_CRITICAL -> asset.setSociallyCritical(form.isSociallyCritical());
+			case AI_STATUS -> {
+				// ai_status is not nullable, so an empty selection keeps the current value
+				if (form.getAiStatus() != null) {
+					asset.setAiStatus(form.getAiStatus());
+				}
+			}
+			case EMERGENCY_PLAN_LINK -> asset.setEmergencyPlanLink(form.getEmergencyPlanLink());
+			case RE_ESTABLISHMENT_PLAN_LINK -> asset.setReEstablishmentPlanLink(form.getReEstablishmentPlanLink());
+			case CONTRACT_LINK -> asset.setContractLink(form.getContractLink());
+			case CONTRACT_DATE -> asset.setContractDate(form.getContractDate());
+			case CONTRACT_TERMINATION -> asset.setContractTermination(form.getContractTermination());
+			case TERMINATION_NOTICE -> asset.setTerminationNotice(form.getTerminationNotice());
+			// Editable for kitos assets as well, the value is pushed back to OS2kitos by AssetUpdatedEvent
+			case ARCHIVE -> asset.setArchive(form.getArchive());
+			case PRODUCT_LINKS -> {
+				asset.getProductLinks().clear();
+				for (final AssetProductLink link : form.getProductLinks()) {
+					if (link.getUrl() != null && !link.getUrl().isBlank()) {
+						link.setAsset(asset);
+						asset.getProductLinks().add(link);
+					}
+				}
+			}
+			default -> throw new IllegalStateException("The asset form does not handle " + field);
+		}
+	}
 
 	@RequireUpdateOwnerOnly
     @GetMapping("subsupplier")
@@ -747,10 +832,17 @@ public class AssetsController {
 	public String subSupplierDelete(@RequestParam(name = "id") final Long id, @RequestParam(name = "asset") final Long assetId) {
 		final Asset asset = assetService.get(assetId)
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+		ensureDeleteAllowed(asset);
 		final AssetSupplierMapping subsupplier = asset.getSuppliers().stream().filter(s -> Objects.equals(s.getId(), id)).findAny()
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 		asset.getSuppliers().remove(subsupplier);
 		return "/assets/" + asset.getId();
+	}
+
+	private void ensureDeleteAllowed(final Asset asset) {
+		if (!(SecurityUtil.isOperationAllowed(Roles.DELETE_ALL) || (SecurityUtil.isOperationAllowed(Roles.DELETE_OWNER_ONLY) && assetService.isOwning(asset)))) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
 	}
 
 	@RequireUpdateOwnerOnly
@@ -826,8 +918,8 @@ public class AssetsController {
 				oversight.get().setSupervisionModel(supervisionModel);
 				oversight.get().setConclusion(dto.conclusion);
 				oversight.get().setStatus(dto.status);
-				oversight.get().setDbsLink(linkify(dto.dbsLink));
-				oversight.get().setInternalDocumentationLink(linkify(dto.internalDocumentationLink));
+				oversight.get().setDbsLink(dto.dbsLink);
+				oversight.get().setInternalDocumentationLink(dto.internalDocumentationLink);
 
 				if (dto.newInspectionDate == null) {
 					asset.setNextInspectionDate(assetService.getNextInspectionByInterval(asset, oversight.get().getCreationDate()));
@@ -836,30 +928,16 @@ public class AssetsController {
 				}
 				oversight.get().setNewInspectionDate(asset.getNextInspectionDate());
 			} else {
-				//Create
-				AssetOversight newOversight = new AssetOversight();
-				newOversight.setAsset(asset);
+				final AssetOversight newOversight = new AssetOversight();
 				newOversight.setConclusion(dto.conclusion);
-				if (Objects.isNull(dto.creationDate)) {
-					newOversight.setCreationDate(LocalDate.now());
-				} else {
-					newOversight.setCreationDate(dto.creationDate);
-				}
+				newOversight.setCreationDate(dto.creationDate);
 				newOversight.setResponsibleUser(dto.responsibleUser);
 				newOversight.setStatus(dto.status);
 				newOversight.setSupervisionModel(supervisionModel);
-				newOversight.setDbsLink(linkify(dto.dbsLink));
-				newOversight.setInternalDocumentationLink(linkify(dto.internalDocumentationLink));
-
-				if (dto.newInspectionDate == null) {
-					asset.setNextInspectionDate(assetService.getNextInspectionByInterval(asset, newOversight.getCreationDate()));
-				} else {
-					asset.setNextInspectionDate(dto.newInspectionDate);
-				}
-				newOversight.setNewInspectionDate(asset.getNextInspectionDate());
-				final AssetOversight attachedOversight = assetOversightService.create(newOversight);
-				assetOversightService.createTaskLogForAssociatedTask(attachedOversight);
-				asset.getAssetOversights().add(attachedOversight);
+				newOversight.setDbsLink(dto.dbsLink);
+				newOversight.setInternalDocumentationLink(dto.internalDocumentationLink);
+				newOversight.setNewInspectionDate(dto.newInspectionDate);
+				assetOversightService.registerOversight(asset, newOversight);
 			}
 
 			if (redirectId == 0) {
@@ -945,6 +1023,7 @@ public class AssetsController {
 	}
 
 	@RequireReadOwnerOnly
+    @RequireConfiguration
     @GetMapping("dpia/schema")
     public String dpiaSchema(final Model model) {
         return "dpia/schema";
@@ -953,6 +1032,7 @@ public class AssetsController {
 
     record TemplateSectionDTO(long id, Long sortKey, String identifier, String heading, String explainer, boolean canOptOut, boolean hasOptedOut, List<DPIATemplateQuestion> dpiaTemplateQuestions, long minQuestionSortKey, long maxQuestionSortKey) {}
 	@RequireReadOwnerOnly
+	@RequireConfiguration
 	@GetMapping("dpia/schema/fragment")
     @Transactional
     public String editRelation(final Model model) {
@@ -979,6 +1059,7 @@ public class AssetsController {
 
     record DPIATemplateQuestionForm(Long id, String title, String instructions, Long sectionId) {}
 	@RequireReadOwnerOnly
+    @RequireConfiguration
     @GetMapping("dpia/schema/question/form")
     public String questionForm(final Model model, @RequestParam(name = "id", required = false) final Long id) {
         model.addAttribute("action", "schema/question/form");
@@ -1004,42 +1085,24 @@ public class AssetsController {
         return "dpia/fragments/questionForm";
     }
 
-    @RequireUpdateAll
-    @PostMapping("dpia/schema/question/form")
-    public String formPost(@ModelAttribute final DPIATemplateQuestionForm dpiaTemplateQuestionForm) throws IOException {
-        DPIATemplateSection section = dpiaTemplateSectionService.findById(dpiaTemplateQuestionForm.sectionId).orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST));
-        if (!StringUtils.hasLength(dpiaTemplateQuestionForm.title)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
-        }
+	@RequireUpdateOwnerOnly
+	@Transactional
+	@RequireConfiguration
+	@PostMapping("dpia/schema/question/form")
+	public String formPost(@ModelAttribute final DPIATemplateQuestionForm dpiaTemplateQuestionForm) throws IOException {
+		DPIATemplateSection section = dpiaTemplateSectionService.findById(dpiaTemplateQuestionForm.sectionId).orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST));
+		if (!StringUtils.hasLength(dpiaTemplateQuestionForm.title)) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+		}
 
-        if (dpiaTemplateQuestionForm.id != null) {
-            DPIATemplateQuestion dpiaTemplateQuestion = dpiaTemplateQuestionService.findById(dpiaTemplateQuestionForm.id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-            dpiaTemplateQuestion.setQuestion(dpiaTemplateQuestionForm.title);
-            dpiaTemplateQuestion.setInstructions(dpiaTemplateQuestionForm.instructions);
-
-            if (dpiaTemplateQuestion.getDpiaTemplateSection().getId() != section.getId()) {
-                long maxSortKey = section.getDpiaTemplateQuestions().stream().max(Comparator.comparing(q -> q.getSortKey())).get().getSortKey();
-                dpiaTemplateQuestion.setDpiaTemplateSection(section);
-                dpiaTemplateQuestion.setSortKey(maxSortKey);
-            }
-
-            dpiaTemplateQuestionService.save(dpiaTemplateQuestion);
-        } else {
-
-            long maxSortKey = section.getDpiaTemplateQuestions().stream().max(Comparator.comparing(q -> q.getSortKey())).get().getSortKey();
-
-            DPIATemplateQuestion dpiaTemplateQuestion = new DPIATemplateQuestion();
-            dpiaTemplateQuestion.setQuestion(dpiaTemplateQuestionForm.title);
-            dpiaTemplateQuestion.setInstructions(toXHTML(dpiaTemplateQuestionForm.instructions));
-            dpiaTemplateQuestion.setDpiaTemplateSection(section);
-            dpiaTemplateQuestion.setSortKey(maxSortKey);
-
-            section.getDpiaTemplateQuestions().add(dpiaTemplateQuestion);
-            dpiaTemplateSectionService.save(section);
-
-        }
-        return "redirect:/assets/dpia/schema";
-    }
+		if (dpiaTemplateQuestionForm.id != null) {
+			DPIATemplateQuestion dpiaTemplateQuestion = dpiaTemplateQuestionService.findById(dpiaTemplateQuestionForm.id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+			dpiaTemplateService.updateQuestion(dpiaTemplateQuestion, dpiaTemplateQuestionForm.title, dpiaTemplateQuestionForm.instructions, section);
+		} else {
+			dpiaTemplateService.createQuestion(section, dpiaTemplateQuestionForm.title, dpiaTemplateQuestionForm.instructions);
+		}
+		return "redirect:/assets/dpia/schema";
+	}
 
     record DPIAReportDTO(long s3DocumentId, String approverName, String status, String date) {}
     private List<DPIAReportDTO> buildDPIAReports(Asset asset) {
@@ -1054,20 +1117,4 @@ public class AssetsController {
             return new DPIAReportDTO(report.getDpiaReportS3Document().getId(), report.getReportApproverName(), report.getDpiaReportApprovalStatus().getMessage(), date);
         }).toList();
     }
-
-    /**
-     * editor does not generate valid XHTML. At least the <br/> and <img/> tags are not closed,
-     * so we need to close them, otherwise our PDF processing will fail.
-     */
-    private String toXHTML(String html) throws IOException {
-        CleanerProperties properties = new CleanerProperties();
-        properties.setOmitXmlDeclaration(true);
-        TagNode tagNode = new HtmlCleaner(properties).clean(html);
-
-        ByteArrayOutputStream bos = new ByteArrayOutputStream();
-        new BrowserCompactXmlSerializer(properties).writeToStream(tagNode, bos);
-
-        return (new String(bos.toByteArray(), Charset.forName("UTF-8")));
-    }
-
 }

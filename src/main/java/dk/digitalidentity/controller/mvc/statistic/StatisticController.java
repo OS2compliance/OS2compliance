@@ -1,5 +1,6 @@
 package dk.digitalidentity.controller.mvc.statistic;
 
+import dk.digitalidentity.security.annotations.sections.RequireNoSection;
 import dk.digitalidentity.model.entity.Asset;
 import dk.digitalidentity.model.entity.DPIA;
 import dk.digitalidentity.model.entity.Incident;
@@ -11,6 +12,7 @@ import dk.digitalidentity.service.DPIAService;
 import dk.digitalidentity.service.IncidentService;
 import dk.digitalidentity.service.TaskService;
 import dk.digitalidentity.service.ThreatAssessmentService;
+import dk.digitalidentity.statistic.StatisticSectionAccess;
 import dk.digitalidentity.statistic.interfaces.StatisticEnabled;
 import dk.digitalidentity.statistic.model.ChartConfiguration.ChartConfiguration;
 import dk.digitalidentity.statistic.model.ChartConfiguration.ChartConfigurationService;
@@ -31,6 +33,7 @@ import java.util.Set;
 // No section security annotation as this is accessible for many different sections
 @Slf4j
 @Controller
+@RequireNoSection
 @RequestMapping("statistic")
 @RequiredArgsConstructor
 public class StatisticController {
@@ -75,6 +78,8 @@ public class StatisticController {
 			throw new IllegalArgumentException();
 		}
 
+		StatisticSectionAccess.ensureSectionFor(lowercaseSection);
+
 		List<ChartConfiguration> chartConfigs = chartConfigurationService.getChartConfigurationsForSection(lowercaseSection);
 
 		model.addAttribute("availableDiagrams", chartConfigs.stream()
@@ -88,25 +93,30 @@ public class StatisticController {
 		return "statistic/pageView/" + lowercaseSection;
 	}
 
+	@RequireReadAll
 	@GetMapping("chart/{entityName}/{id}")
 	public String getDiagramConfig(final Model model, @PathVariable String entityName, @PathVariable Long id) {
-
 		ChartConfiguration chartConfig = chartConfigurationService.findById(id)
 				.orElseThrow();
 
-		model.addAttribute("config", chartConfigurationService.toDTO(chartConfig, entityMap.get(entityName.toLowerCase())));
+		// The path says which entity the chart is for, but the stored chart decides what it exposes
+		StatisticSectionAccess.ensureSectionFor(chartConfig.getEntityName());
+
+		model.addAttribute("config", chartConfigurationService.toDTO(chartConfig, entityMap.get(chartConfig.getEntityName().toLowerCase())));
 		return "statistic/fragment/chartConfig";
 	}
 
 	record EntityListDTO(String name, String url) {
 	}
 
+	@RequireReadAll
 	@GetMapping("chart/{entityName}/entityList")
 	public String getRelevantEntitiesForChart(
 			final Model model,
 			@PathVariable String entityName,
 			@RequestParam List<Long> entityIds
 	) {
+		StatisticSectionAccess.ensureSectionFor(entityName);
 		String lowerCaseEntityName = entityName.toLowerCase();
 
 		if (!entityMap.containsKey(lowerCaseEntityName)) {

@@ -75,8 +75,8 @@ function initEditButtons() {
     });
 
     if (editForm) {
-        // The supplier is locked for kitos assets, so an empty one must not block saving the other fields.
-        initFormValidationForFormChoicesOnly('editForm', () => isKitos || validateChoices(suppliersChoicesEditSelect));
+        // A locked supplier is not submitted, so an empty one must not block saving the other fields.
+        initFormValidationForFormChoicesOnly('editForm', () => lockedFields.includes('supplier') || validateChoices(suppliersChoicesEditSelect));
     }
 }
 
@@ -226,7 +226,8 @@ function rememberSelectedTab() {
 }
 
 function initDatePickers() {
-    if (!isKitos) {
+    // A locked date is shown read-only, without the button
+    if (document.getElementById('contractDateBtn')) {
         const contractDatePicker = MCDatepicker.create({
             el: '#contractDate',
             autoClose: true,
@@ -241,7 +242,8 @@ function initDatePickers() {
         document.querySelector( "#contractDateBtn" ).addEventListener( "click", () => {
             contractDatePicker.open();
         });
-
+    }
+    if (document.getElementById('contractTerminationBtn')) {
         const contractTerminationPicker = MCDatepicker.create({
             el: '#contractTermination',
             autoClose: true,
@@ -292,7 +294,7 @@ function updateSuppliers(choices, search) {
                 choices.setChoices(data.content.map(e => {
                     return {
                         value: e.id,
-                        label: `${e.name}`}
+                        label: choiceLabel(e.name)}
                 }), 'value', 'label', true); //false to not override already selected choices
             }))
         .catch(error => toastService.error(error));
@@ -311,13 +313,24 @@ function initSuppliersSelect() {
     return supplierChoices;
 }
 
+// Fields another system maintains stay disabled, so they are not submitted
+function isLocked(elem) {
+    return lockedFields.includes(elem.closest('[data-field]')?.dataset.field);
+}
+
+function enableUnlessLocked(choices) {
+    if (!isLocked(choices.passedElement.element)) {
+        choices.enable();
+    }
+}
+
 function editMode(enabled, responsibleFieldChangeable) {
     const rootElement = document.getElementById('editForm');
-    const aiStatus = document.getElementById('aiStatus');
-    const active = document.getElementById('activeAsset');
-    const responsibleUsers = document.getElementById('responsibleUsers');
     if (enabled) {
         rootElement.querySelectorAll('.editField').forEach(elem => {
+            if (isLocked(elem)) {
+                return;
+            }
             elem.disabled = false;
             if (elem.tagName === "A") {
                 elem.hidden = true;
@@ -338,31 +351,19 @@ function editMode(enabled, responsibleFieldChangeable) {
         document.getElementById('cancelBtn').hidden = false;
         document.getElementById('editAssetBtn').hidden = true;
 
-        if (isKitosUsage) {
-            active.disabled = true;
+        if (responsibleFieldChangeable === 'true') {
+            enableUnlessLocked(managersChoicesEditSelect);
+            enableUnlessLocked(responsibleChoicesEditSelect);
+            enableUnlessLocked(operationResponsibleChoicesEditSelect);
         }
-
-        if (!isKitos) {
-            if (responsibleFieldChangeable=== 'true') {
-                managersChoicesEditSelect.enable();
-                responsibleChoicesEditSelect.enable();
-                operationResponsibleChoicesEditSelect.enable();
-            }
+        const productLinksEdit = document.getElementById("productLinksEditContainer");
+        if (!isLocked(productLinksEdit)) {
             document.getElementById("productLinksViewContainer").hidden = true;
-            document.getElementById("productLinksEditContainer").hidden = false;
+            productLinksEdit.hidden = false;
             document.getElementById("addProductLinkBtn").hidden = false;
-            suppliersChoicesEditSelect.enable();
         }
-        else {
-            suppliersChoicesEditSelect.disable();
-            responsibleChoicesEditSelect.disable();
-            let descriptionInput = document.getElementById("description");
-            if (descriptionInput) {
-                descriptionInput.disabled = true;
-            }
-        }
-
-        departmentChoices.enable();
+        enableUnlessLocked(suppliersChoicesEditSelect);
+        enableUnlessLocked(departmentChoices);
     } else {
         rootElement.querySelectorAll('.editField').forEach(elem => {
             elem.disabled = true;
@@ -397,21 +398,11 @@ function editMode(enabled, responsibleFieldChangeable) {
         responsibleChoicesEditSelect.disable();
         operationResponsibleChoicesEditSelect.disable();
 
-        if (!isKitos) {
-            active.disabled = true;
-            document.getElementById("productLinksViewContainer").hidden = false;
-            document.getElementById("productLinksEditContainer").hidden = true;
-            document.getElementById("addProductLinkBtn").hidden = true;
-        }
+        document.getElementById("productLinksViewContainer").hidden = false;
+        document.getElementById("productLinksEditContainer").hidden = true;
+        document.getElementById("addProductLinkBtn").hidden = true;
 
         departmentChoices.disable();
-    }
-    if (isKitos) {
-        aiStatus.disabled = true;
-        let descriptionInput = document.getElementById("description");
-        if (descriptionInput) {
-            descriptionInput.disabled = true;
-        }
     }
 }
 

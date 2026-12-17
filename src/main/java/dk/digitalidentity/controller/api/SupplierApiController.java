@@ -36,6 +36,8 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.HashSet;
+
 import static dk.digitalidentity.util.NullSafe.nullSafe;
 
 @RestController
@@ -85,6 +87,9 @@ public class SupplierApiController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Responsible user not valid"));
         final Supplier supplier = supplierMapper.fromEO(supplierCreateEO);
         supplier.setResponsibleUser(responsibleUser);
+        if (supplier.getProperties() == null) {
+            supplier.setProperties(new HashSet<>());
+        }
         return supplierMapper.toEO(supplierService.create(supplier));
     }
 

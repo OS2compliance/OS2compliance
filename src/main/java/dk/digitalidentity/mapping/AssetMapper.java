@@ -22,6 +22,7 @@ import dk.digitalidentity.model.entity.Property;
 import dk.digitalidentity.model.entity.Supplier;
 import dk.digitalidentity.model.entity.Tag;
 import dk.digitalidentity.model.entity.User;
+import dk.digitalidentity.model.entity.enums.StandardAssetCategory;
 import dk.digitalidentity.model.entity.grid.AssetGrid;
 import dk.digitalidentity.security.Roles;
 import dk.digitalidentity.security.SecurityUtil;
@@ -73,8 +74,8 @@ public interface AssetMapper {
             .assessment(nullSafe(() -> assetGrid.getAssessment().getMessage()))
             .assessmentOrder(assetGrid.getAssessmentOrder())
             .assetStatus(nullSafe(() -> assetGrid.getAssetStatus().getMessage()))
-            .assetCategory(nullSafe(() -> assetGrid.getAssetCategory().getMessage()))
-            .assetCategoryOrder(nullSafe(assetGrid::getAssetCategoryOrder))
+			.assetCategory(assetGrid.getAssetCategory())
+			.assetCategoryOrder(nullSafe(assetGrid::getAssetCategoryOrder))
 
             .kitos(nullSafe(() -> BooleanUtils.toStringTrueFalse(assetGrid.isKitos() || assetGrid.isOldKitos())))
 			.registers(nullSafe(assetGrid::getRegisters))
@@ -177,6 +178,9 @@ public interface AssetMapper {
         @Mapping(source = "suppliers", target = "subSuppliers"),
         @Mapping(source = "assetType", target = "assetType"),
         @Mapping(source = "productLinks", target = "productLinks"),
+		@Mapping(source = "assetCategory", target = "assetCategory", qualifiedByName = "assetCategoryApiName"),
+		@Mapping(target = "maintainedFields", ignore = true),
+		@Mapping(target = "lockedFields", ignore = true),
     })
     AssetEO toEO(Asset asset);
 
@@ -201,22 +205,15 @@ public interface AssetMapper {
             .build();
     }
 
+	@Named("assetCategoryApiName")
+	default String assetCategoryApiName(final ChoiceValue category) {
+		return category == null ? null : StandardAssetCategory.apiNameOf(category);
+	}
+
 	default List<String> map(List<AssetProductLink> links) {
 		if (links == null) return null;
 		return links.stream()
 				.map(AssetProductLink::getUrl)
-				.toList();
-	}
-
-	@Named("mapToProductLinks")
-	default List<AssetProductLink> mapToProductLinks(List<String> urls) {
-		if (urls == null) return null;
-		return urls.stream()
-				.map(url -> {
-					AssetProductLink link = new AssetProductLink();
-					link.setUrl(url);
-					return link;
-				})
 				.toList();
 	}
 
@@ -232,6 +229,9 @@ public interface AssetMapper {
     List<Supplier> fromEO(final List<SupplierWriteEO> suppliers);
 
     default Supplier fromWriteEO(final SupplierWriteEO supplierWriteEO) {
+        if (supplierWriteEO == null) {
+            return null;
+        }
         final Supplier supplier = new Supplier();
         supplier.setId(supplierWriteEO.getId());
         return supplier;
@@ -253,7 +253,7 @@ public interface AssetMapper {
         @Mapping(target = "tia", ignore = true),
         @Mapping(target = "assetOversights", ignore = true),
         @Mapping(target = "responsibleUsers", source = "systemOwners"),
-        @Mapping(target = "operationResponsibleUsers", source = "systemOwners"),
+        @Mapping(target = "operationResponsibleUsers", ignore = true),
         @Mapping(target = "suppliers", ignore = true),
         @Mapping(target = "measures", ignore = true),
         @Mapping(target = "dpias", ignore = true),
@@ -268,13 +268,13 @@ public interface AssetMapper {
         @Mapping(target = "dpiaOptOutReason", ignore = true),
         @Mapping(target = "oversightResponsibleUser", ignore = true),
         @Mapping(target = "assetType", ignore = true),
-		// Not taken from the payload; the asset starts out "uafklaret" like the other create paths.
-		@Mapping(target = "aiStatus", constant = "UNDECIDED"),
+		@Mapping(target = "assetCategory", ignore = true),
+		@Mapping(target = "aiStatus", source = "aiStatus", defaultValue = "UNDECIDED"),
 		@Mapping(target = "active", ignore = true),
 		@Mapping(target = "dpiaCompletionStatus", ignore = true),
 		@Mapping(target = "threatAssessmentCompletionStatus", ignore = true),
 		@Mapping(target = "tags", ignore = true),
-		@Mapping(source = "productLinks", target = "productLinks", qualifiedByName = "mapToProductLinks"),
+		@Mapping(target = "productLinks", ignore = true),
 		@Mapping(target = "departments", source = "departments"),
 		@Mapping(target = "assetMeasureStatus", ignore = true),
 		@Mapping(target = "additionalSupervisoryModels", ignore = true)

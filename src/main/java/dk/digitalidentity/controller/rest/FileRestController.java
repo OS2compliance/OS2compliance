@@ -1,5 +1,6 @@
 package dk.digitalidentity.controller.rest;
 
+import dk.digitalidentity.security.annotations.sections.RequireNoSection;
 import dk.digitalidentity.security.annotations.RequireAuthenticated;
 import dk.digitalidentity.security.annotations.crud.RequireCreateOwnerOnly;
 import dk.digitalidentity.service.S3Service;
@@ -18,6 +19,7 @@ import java.io.IOException;
 
 @Slf4j
 @RestController
+@RequireNoSection
 @RequestMapping("rest/file")
 @RequireAuthenticated
 @RequiredArgsConstructor

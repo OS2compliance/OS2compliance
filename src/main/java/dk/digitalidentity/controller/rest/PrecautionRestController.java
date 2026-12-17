@@ -6,7 +6,7 @@ import dk.digitalidentity.model.ExcludeFromExport;
 import dk.digitalidentity.model.dto.excel.ExcelExportRequest;
 import dk.digitalidentity.model.dto.excel.ExportMetadataDTO;
 import dk.digitalidentity.model.entity.Precaution;
-import dk.digitalidentity.security.annotations.crud.RequireDeleteAll;
+import dk.digitalidentity.security.annotations.crud.RequireDeleteOwnerOnly;
 import dk.digitalidentity.security.annotations.crud.RequireReadOwnerOnly;
 import dk.digitalidentity.security.annotations.sections.RequireConfiguration;
 import dk.digitalidentity.service.ExcelExportHelperService;
@@ -39,7 +39,7 @@ public class PrecautionRestController {
     private final ThreatMapper threatMapper;
 	private final ExcelExportHelperService excelExportHelperService;
 
-	@RequireDeleteAll
+	@RequireDeleteOwnerOnly
     @Transactional
     @DeleteMapping(value = "{precautionIdentifier}")
     public ResponseEntity<?> delete(@PathVariable("precautionIdentifier") final Long precautionIdentifier) {
@@ -49,7 +49,7 @@ public class PrecautionRestController {
         return new ResponseEntity<>(HttpStatus.NO_CONTENT);
     }
 
-	record PrecautionListExportDTO(
+	public record PrecautionListExportDTO(
 			@ExcludeFromExport
 			Long id,
 			@ExcelColumn(headerName = "Foranstaltning", order = 1)
@@ -98,5 +98,3 @@ public class PrecautionRestController {
 	}
 
 }
-
-

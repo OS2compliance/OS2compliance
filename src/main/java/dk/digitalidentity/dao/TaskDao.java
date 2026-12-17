@@ -1,9 +1,14 @@
 package dk.digitalidentity.dao;
 
+import static dk.digitalidentity.Constants.ASSOCIATED_DOCUMENT_PROPERTY;
+
 import dk.digitalidentity.model.entity.ChoiceValue;
 import dk.digitalidentity.model.entity.Task;
 import dk.digitalidentity.model.entity.User;
+import dk.digitalidentity.model.entity.enums.TaskType;
 import dk.digitalidentity.service.tag.TagableRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -13,6 +18,14 @@ import java.util.List;
 import java.util.Set;
 
 public interface TaskDao extends TagableRepository<Task> {
+	interface DocumentCheck {
+		String getDocumentId();
+		Boolean getIncludeInReport();
+	}
+
+	@Query("SELECT p.value AS documentId, t.includeInReport AS includeInReport FROM Task t JOIN t.properties p WHERE p.key = '" + ASSOCIATED_DOCUMENT_PROPERTY + "' AND p.value IN :documentIds ORDER BY t.id")
+	List<DocumentCheck> findDocumentChecks(@Param("documentIds") Collection<String> documentIds);
+
 	// No reminders before the task has started; today is passed in, as CURRENT_DATE follows the database's time zone
 	String STARTED = " AND (t.startDate IS NULL OR t.startDate <= :today)";
 
@@ -60,4 +73,10 @@ public interface TaskDao extends TagableRepository<Task> {
 
     @Query("SELECT DISTINCT t FROM Task t LEFT JOIN FETCH t.responsibleUsers LEFT JOIN FETCH t.responsibleOu WHERE t.id IN :ids")
     List<Task> findAllByIdInWithResponsible(@Param("ids") Collection<Long> ids);
+
+	@Query("select t from Task t where t.deleted = false")
+	Page<Task> findNonDeleted(Pageable pageable);
+
+	@Query("select t from Task t where t.deleted = false and t.taskType = :taskType")
+	Page<Task> findNonDeletedByTaskType(@Param("taskType") final TaskType taskType, Pageable pageable);
 }

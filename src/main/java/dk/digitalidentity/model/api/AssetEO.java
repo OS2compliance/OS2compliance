@@ -25,7 +25,7 @@ public class AssetEO {
         YES, NO, ON_GOING, NOT_RELEVANT
     }
     public enum NextInspection {
-        DATE, MONTH, QUARTER, HALF_YEAR, YEAR, EVERY_2_YEARS, EVERY_3_YEARS, DBS
+        DATE, MONTH, QUARTER, HALF_YEAR, YEAR, EVERY_2_YEARS, EVERY_3_YEARS, EVERY_4_YEARS, DBS
     }
     public enum AssetStatus {
         READY, ON_GOING, NOT_STARTED
@@ -35,9 +35,6 @@ public class AssetEO {
 	}
     public enum Criticality {
         CRITICAL, NON_CRITICAL
-    }
-    public enum AssetCategory {
-        GREEN, YELLOW, WHITE, RED
     }
 	public enum ArchiveDuty {
 		UNDECIDED,B,K,BK,KD,KB,DK,DD,UNKNOWN,PRESERVEDATACANDISCARDDOCUMENTS
@@ -59,8 +56,18 @@ public class AssetEO {
     private String name;
     @Schema(description = "System owners")
     private List<UserEO> systemOwners;
+	@Schema(description = "Operation responsible users")
+	private List<UserEO> operationResponsibleUsers;
+	@Schema(description = "Whether the asset is active")
+	private boolean active;
     @Schema(description = "Asset description", example = ASSET_DESCRIPTION_EXAMPLE)
     private String description;
+	@Schema(description = "Usage of AI in the asset")
+	private AiStatus aiStatus;
+	@Schema(description = "The fields your API key maintains on the asset. They are locked in OS2compliance")
+	private List<AssetFieldEO> maintainedFields;
+	@Schema(description = "The fields another system maintains on the asset, OS2kitos included. Your API key can neither change nor maintain them")
+	private List<AssetFieldEO> lockedFields;
     @Schema(description = "Type of the asset")
     private AssetTypeEO assetType;
     @Schema(description = "Status of the data processing agreement", example = ASSET_DPA_EXAMPLE)
@@ -79,8 +86,8 @@ public class AssetEO {
     private AssetStatus assetStatus;
     @Schema(description = "Criticality of the asset", example = ASSET_CRITICALITY_EXAMPLE)
     private Criticality criticality;
-    @Schema(description = "Category of the asset")
-    private AssetCategory assetCategory;
+	@Schema(description = "Category of the asset. GREEN, YELLOW, WHITE and RED are the original categories and are returned for them even if they have been renamed. Any other category is returned by its name", example = "GREEN")
+	private String assetCategory;
     @Schema(description = "Socially critical flag", example = ASSET_SOC_CRITICALITY_EXAMPLE)
     private boolean sociallyCritical;
     @Schema(description = "Emergency plan link", example = ASSET_EMERGENCY_LINK_EXAMPLE)

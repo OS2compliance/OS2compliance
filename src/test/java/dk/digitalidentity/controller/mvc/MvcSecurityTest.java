@@ -44,6 +44,7 @@ public class MvcSecurityTest {
         assertUrlProtected("/standards");
         assertUrlProtected("/suppliers");
         assertUrlProtected("/tasks");
+		assertUrlProtected("/developer/datamodel");
     }
 
     private void assertUrlProtected(final String url) throws Exception {

@@ -55,7 +55,7 @@
 	</div>
 
 	<div sec:authorize="hasRole('ROLE_create_all')" class="modal fade" id="formDialog" tabindex="-1" aria-hidden="true"></div>
-	<div sec:authorize="hasRole('ROLE_update_all')" class="modal fade" id="formEditDialog" tabindex="-1" aria-hidden="true"></div>
+	<div sec:authorize="hasAnyRole('ROLE_update_all','ROLE_user')" class="modal fade" id="formEditDialog" tabindex="-1" aria-hidden="true"></div>
     <div th:replace="~{fragments/excel-export-modal :: excelExportModal}"></div>
 
 	<div th:replace="~{fragments/footer :: footer (taskDialog = true, gridjs = true, sweetalerts = true)}"></div>
@@ -72,6 +72,7 @@
 			var viewUrl = [[@{/suppliers/}]];
 			var restUrl = [[@{/rest/suppliers}]];
 			var superuser = [[${superuser}]];
+			var hiddenColumnIds = [[${@fieldVisibilityService.getHiddenGridColumnIds('SUPPLIER')}]];
 		+]*/
 		let token = document.getElementsByName("_csrf")[0].getAttribute("content");
 

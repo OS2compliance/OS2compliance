@@ -15,10 +15,9 @@ import dk.digitalidentity.model.entity.enums.SupplierStatus;
 import dk.digitalidentity.model.entity.enums.TaskType;
 import dk.digitalidentity.security.Roles;
 import dk.digitalidentity.security.SecurityUtil;
-import dk.digitalidentity.security.annotations.crud.RequireCreateAll;
-import dk.digitalidentity.security.annotations.crud.RequireDeleteAll;
+import dk.digitalidentity.security.annotations.crud.RequireDeleteAllOrUser;
 import dk.digitalidentity.security.annotations.crud.RequireReadOwnerOnly;
-import dk.digitalidentity.security.annotations.crud.RequireUpdateAll;
+import dk.digitalidentity.security.annotations.crud.RequireUpdateAllOrUser;
 import dk.digitalidentity.security.annotations.sections.RequireSupplier;
 import dk.digitalidentity.service.AssetSupplierMappingService;
 import dk.digitalidentity.service.RelationService;
@@ -120,7 +119,7 @@ public class SupplierController {
 
         model.addAttribute("oversights", assetOversights);
 		model.addAttribute("primaryFor", primaryFor);
-        model.addAttribute("changeableSupplier", SecurityUtil.isOperationAllowed(Roles.UPDATE_ALL) );
+        model.addAttribute("changeableSupplier", SecurityUtil.canUpdateAllOrUser());
 		model.addAttribute("supplier", supplier);
         model.addAttribute("tasks", tasks);
         model.addAttribute("documents", documents);
@@ -170,7 +169,7 @@ public class SupplierController {
 				.toList();
 	}
 
-    @RequireDeleteAll
+    @RequireDeleteAllOrUser
     @DeleteMapping("{id}")
 	@ResponseStatus(value = HttpStatus.OK)
 	@Transactional
@@ -183,9 +182,12 @@ public class SupplierController {
         supplierService.delete(supplier);
 	}
 
-	@RequireCreateAll
+	@RequireReadOwnerOnly
 	@GetMapping("form")
 	public String form(final Model model, @RequestParam(name = "id", required = false) final Long id) {
+		if (id == null ? !SecurityUtil.isOperationAllowed(Roles.CREATE_ALL) : !SecurityUtil.canUpdateAllOrUser()) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
 		if (id == null) {
 			model.addAttribute("supplier", new Supplier());
 			model.addAttribute("formId", "createForm");
@@ -200,10 +202,13 @@ public class SupplierController {
 		return "suppliers/form";
 	}
 
-	@RequireCreateAll
+	@RequireReadOwnerOnly
 	@Transactional
 	@PostMapping("form")
 	public String formPost(@ModelAttribute final Supplier supplier) {
+		if (supplier.getId() == null ? !SecurityUtil.isOperationAllowed(Roles.CREATE_ALL) : !SecurityUtil.canUpdateAllOrUser()) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
 
 		// Validate lengths
 		if (supplier.getName() == null || supplier.getName().trim().isEmpty()) {
@@ -241,10 +246,6 @@ public class SupplierController {
 			final Supplier existingSupplier = supplierService.get(supplier.getId())
 					.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 
-			if (!SecurityUtil.isOperationAllowed(Roles.UPDATE_ALL)) {
-				throw new ResponseStatusException(HttpStatus.FORBIDDEN);
-			}
-
 			existingSupplier.setName(supplier.getName());
 			existingSupplier.setStatus(supplier.getStatus());
 			existingSupplier.setCvr(supplier.getCvr());
@@ -266,7 +267,7 @@ public class SupplierController {
 		return "redirect:/suppliers";
 	}
 
-	@RequireUpdateAll
+	@RequireUpdateAllOrUser
 	@Transactional
 	@PostMapping(value = "edit", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
 	public String descriptionPost(@RequestParam("id") final String id,

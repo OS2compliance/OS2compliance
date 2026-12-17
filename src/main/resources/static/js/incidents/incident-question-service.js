@@ -39,7 +39,7 @@ export default function IncidentQuestionService() {
         let choices = dialog.querySelectorAll(".choices");
         [...choices].forEach(c => {
             new Choices(c, {
-                allowHTML: true,
+                allowHTML: false,
                 delimiter: ',',
                 removeItemButton: true,
                 addItemText: (value) => {

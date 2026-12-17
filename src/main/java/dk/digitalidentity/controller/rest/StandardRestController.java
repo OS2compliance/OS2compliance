@@ -4,6 +4,7 @@ import dk.digitalidentity.dao.StandardSectionDao;
 import dk.digitalidentity.dao.StandardTemplateDao;
 import dk.digitalidentity.dao.StandardTemplateSectionDao;
 import dk.digitalidentity.dao.UserDao;
+import dk.digitalidentity.exception.StandardStructureException;
 import dk.digitalidentity.model.dto.enums.SetFieldStandardType;
 import dk.digitalidentity.model.entity.StandardSection;
 import dk.digitalidentity.model.entity.StandardTemplate;
@@ -12,11 +13,11 @@ import dk.digitalidentity.model.entity.User;
 import dk.digitalidentity.model.entity.enums.StandardSectionStatus;
 import dk.digitalidentity.security.SecurityUtil;
 import dk.digitalidentity.security.annotations.crud.RequireCreateOwnerOnly;
-import dk.digitalidentity.security.annotations.crud.RequireUpdateAll;
+import dk.digitalidentity.security.annotations.crud.RequireUpdateAllOrUser;
 import dk.digitalidentity.security.annotations.sections.RequireStandard;
-import dk.digitalidentity.security.annotations.crud.RequireDeleteOwnerOnly;
+import dk.digitalidentity.security.annotations.crud.RequireDeleteAllOrUser;
 import dk.digitalidentity.service.RelationService;
-import dk.digitalidentity.util.StandardSectionNumbering;
+import dk.digitalidentity.service.StandardStructureService;
 import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -32,10 +33,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 
 @Slf4j
 @RestController
@@ -48,12 +47,13 @@ public class StandardRestController {
     private final RelationService relationService;
 	private final StandardTemplateSectionDao standardTemplateSectionDao;
 	private final StandardTemplateDao standardTemplateDao;
+	private final StandardStructureService standardStructureService;
 
 	/** Afviser absurd store kald foer de rammer findAllById; gruppens faktiske stoerrelse tjekkes bagefter. */
 	private static final int MAX_REORDER_SECTIONS = 1000;
 
 	record SetFieldDTO(@NotNull SetFieldStandardType setFieldType, @NotNull String value) {}
-	@RequireUpdateAll
+	@RequireUpdateAllOrUser
     @PostMapping("{templateIdentifier}/supporting/standardsection/{id}")
     public ResponseEntity<HttpStatus> setField(@PathVariable final String templateIdentifier, @PathVariable final long id, @Valid @RequestBody final SetFieldDTO dto) {
         final StandardSection standardSection = standardSectionDao.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
@@ -98,33 +98,24 @@ public class StandardRestController {
         return new ResponseEntity<>(HttpStatus.OK);
     }
 
-	@RequireDeleteOwnerOnly
+	@RequireDeleteAllOrUser
 	@Transactional
 	@PostMapping("/section/delete/{identifier}")
 	public ResponseEntity<?> deleteSection(@PathVariable(name = "identifier") final String identifier) {
 		StandardTemplateSection template = standardTemplateSectionDao.findById(identifier).orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST));
-		// Kravet kan mangle sin StandardSection (bad-state fra tidligere fejl) - slet alligevel
-		// template-sektionen, saa brugeren kan komme af med et krav der ellers ikke kan slettes.
-		standardSectionDao.findByTemplateSectionIdentifier(identifier).ifPresent(standardSectionDao::delete);
-		standardTemplateSectionDao.delete(template);
-
-		StandardTemplateSection parent = template.getParent();
-		if (parent == null) {
-			return new ResponseEntity<>(HttpStatus.OK);
-		}
-		renumberInOrder(parent, standardTemplateSectionDao.findByParentOrderBySortKey(parent));
+		standardStructureService.deleteSection(template);
 		return new ResponseEntity<>(HttpStatus.OK);
 	}
 
-	@RequireUpdateAll
+	@RequireUpdateAllOrUser
 	@Transactional
 	@PostMapping("{templateIdentifier}/section/reorder")
 	public ResponseEntity<?> reorderSections(@PathVariable(name = "templateIdentifier") final String templateIdentifier,
-											 @RequestBody final List<String> identifiers) {
+			@RequestBody final List<String> identifiers) {
 		if (identifiers == null || identifiers.isEmpty() || identifiers.size() > MAX_REORDER_SECTIONS) {
 			return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
 		}
-		// Faerre fundne end sendt = ukendte identifiere eller dubletter; findAllById er distinkt.
+		// Færre fundne end sendt = ukendte identifiere eller dubletter; findAllById er distinkt.
 		List<StandardTemplateSection> sections = standardTemplateSectionDao.findAllById(identifiers);
 		if (sections.size() != identifiers.size()) {
 			return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
@@ -133,67 +124,31 @@ public class StandardRestController {
 		if (parent == null) {
 			return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
 		}
-		// Uden denne kunne et kald omdoebe de indbyggede ISO 27001-punkter, hvis navne bruges i
-		// relationer, opgaver, rapporter og global soegning.
+		// Uden denne kunne et kald omdøbe de indbyggede ISO 27001-punkter, hvis navne bruges i
+		// relationer, opgaver, rapporter og global søgning.
 		StandardTemplate template = parent.getStandardTemplate();
 		if (template == null || !template.getIdentifier().equals(templateIdentifier) || !template.isSupporting()) {
 			return new ResponseEntity<>(HttpStatus.FORBIDDEN);
 		}
-		// Hele gruppen og kun gruppen: omnummerering af en delmaengde ville efterlade dubletter.
-		long siblingCount = standardTemplateSectionDao.findByParentOrderBySortKey(parent).size();
-		if (sections.stream().anyMatch(s -> s.getParent() == null || !s.getParent().getIdentifier().equals(parent.getIdentifier()))
-				|| identifiers.size() != siblingCount) {
+		try {
+			standardStructureService.reorderSections(parent, identifiers);
+		} catch (final StandardStructureException e) {
 			return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
 		}
-		Map<String, StandardTemplateSection> byId = sections.stream()
-				.collect(java.util.stream.Collectors.toMap(StandardTemplateSection::getIdentifier, s -> s));
-		renumberInOrder(parent, identifiers.stream().map(byId::get).toList());
 		return new ResponseEntity<>(HttpStatus.OK);
 	}
 
-	/**
-	 * Nummererer gruppens krav 1, 2, 3 ... i listens raekkefoelge. Skriver ogsaa
-	 * StandardSection.name, saa nummeret er det samme i oversigten og de steder navnet bruges -
-	 * relationer, opgaver, rapporter og global soegning.
-	 */
-	private void renumberInOrder(final StandardTemplateSection parent, final List<StandardTemplateSection> ordered) {
-		String baseSection = parent.getSection();
-		List<StandardTemplateSection> toBeUpdatedstandardTemplateSection = new ArrayList<>();
-		List<StandardSection> toBeUpdatedStandardSection = new ArrayList<>();
-		int version = 1;
-		for (StandardTemplateSection sibling : ordered) {
-			String newSectionName = baseSection + "." + version;
-
-			sibling.setSection(newSectionName);
-			sibling.setSortKey(StandardSectionNumbering.sortKeyOf(baseSection, version));
-			toBeUpdatedstandardTemplateSection.add(sibling);
-
-			// Et krav uden StandardSection (bad-state) nummereres alligevel ovenfor - springes det
-			// over, beholder det sit gamle nummer og kolliderer med et af de nyudstedte.
-			StandardSection section = sibling.getStandardSection();
-			if (section != null) {
-				// Bevar titel-teksten efter det gamle nummer-token (null-sikkert).
-				String title = section.getName() == null ? "" : section.getName().replaceFirst("^\\S+\\s*", "");
-				section.setName(title.isEmpty() ? newSectionName : newSectionName + " " + title);
-				toBeUpdatedStandardSection.add(section);
-			}
-
-			version++;
-		}
-
-		standardSectionDao.saveAll(toBeUpdatedStandardSection);
-		standardTemplateSectionDao.saveAll(toBeUpdatedstandardTemplateSection);
-	}
-
 	@Transactional
+	@RequireDeleteAllOrUser
 	@PostMapping("/header/delete/{identifier}")
 	public ResponseEntity<HttpStatus> deleteHeader(@PathVariable(name = "identifier") final String identifier) {
-		StandardTemplateSection section =  standardTemplateSectionDao.findById(identifier).orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST));
-		standardTemplateSectionDao.delete(section);
+		StandardTemplateSection section = standardTemplateSectionDao.findById(identifier).orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST));
+		standardStructureService.deleteGroup(section);
 		return new ResponseEntity<>(HttpStatus.OK);
 	}
 
 	@Transactional
+	@RequireDeleteAllOrUser
 	@PostMapping("/delete/{id}")
 	public ResponseEntity<HttpStatus> deleteStandard(@PathVariable(name = "id") final String id) {
 		StandardTemplate template = standardTemplateDao.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST));

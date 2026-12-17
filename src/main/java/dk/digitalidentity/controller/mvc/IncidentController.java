@@ -1,14 +1,16 @@
 package dk.digitalidentity.controller.mvc;
 
+import dk.digitalidentity.security.annotations.sections.RequireIncident;
+import dk.digitalidentity.security.annotations.sections.RequireConfiguration;
 import dk.digitalidentity.event.IncidentFieldsUpdatedEvent;
 import dk.digitalidentity.model.entity.Incident;
 import dk.digitalidentity.model.entity.IncidentField;
 import dk.digitalidentity.security.Roles;
 import dk.digitalidentity.security.SecurityUtil;
-import dk.digitalidentity.security.annotations.crud.RequireCreateAll;
+import dk.digitalidentity.security.annotations.crud.RequireUpdateOwnerOnly;
+import dk.digitalidentity.security.annotations.crud.RequireCreateOwnerOnly;
+import dk.digitalidentity.security.annotations.crud.RequireReadOwnerOnly;
 import dk.digitalidentity.security.annotations.crud.RequireReadAll;
-import dk.digitalidentity.security.annotations.crud.RequireUpdateAll;
-import dk.digitalidentity.security.annotations.sections.RequireConfiguration;
 import dk.digitalidentity.service.IncidentService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -32,7 +34,7 @@ import java.util.UUID;
 @Slf4j
 @Controller
 @RequestMapping("incidents")
-@RequireConfiguration
+@RequireIncident
 @RequiredArgsConstructor
 public class IncidentController {
     private final IncidentService incidentService;
@@ -46,13 +48,15 @@ public class IncidentController {
         return "incidents/logs/index";
     }
 
-    @RequireReadAll
+    @RequireReadOwnerOnly
+    @RequireConfiguration
     @GetMapping("questions")
     public String incidentQuestions() {
         return "incidents/questions/index";
     }
 
-    @RequireCreateAll
+    @RequireCreateOwnerOnly
+    @RequireConfiguration
     @GetMapping("questionForm")
     public String questionForm(final Model model, @RequestParam(name = "id", required = false) Long questionId) {
         if (questionId != null) {
@@ -68,7 +72,8 @@ public class IncidentController {
         return "incidents/questions/form";
     }
 
-    @RequireUpdateAll
+    @RequireUpdateOwnerOnly
+    @RequireConfiguration
     @PostMapping("questionForm")
     public String questionForm(@Valid @ModelAttribute final IncidentField form) {
         if (form.getId() != null) {
@@ -87,13 +92,14 @@ public class IncidentController {
         return "redirect:/incidents/questions";
     }
 
-	@RequireUpdateAll
+	// editing needs update-all and creating needs create-all, so the role is checked below for the case at hand
+	@RequireReadAll
     @GetMapping("logForm")
     public String logForm(final Model model, @RequestParam(name = "id", required = false) final Long incidentId) {
 
         if (incidentId != null) {
 
-			if (!SecurityUtil.isOperationAllowed(Roles.CREATE_ALL)) {
+			if (!SecurityUtil.isOperationAllowed(Roles.UPDATE_ALL)) {
 				throw new ResponseStatusException(HttpStatus.FORBIDDEN);
 			}
         	model.addAttribute("superuser", true);
@@ -110,7 +116,7 @@ public class IncidentController {
             model.addAttribute("responseOrganisations", incidentService.lookupResponseOrganisations(incident));
         } else {
 
-			if (!SecurityUtil.isOperationAllowed(Roles.UPDATE_ALL)) {
+			if (!SecurityUtil.isOperationAllowed(Roles.CREATE_ALL)) {
 				throw new ResponseStatusException(HttpStatus.FORBIDDEN);
 			}
         	model.addAttribute("superuser", true);
@@ -142,10 +148,14 @@ public class IncidentController {
         return "incidents/logs/view";
     }
 
-	@RequireCreateAll
+	// saves both new and existing incidents: update-all for existing ones, create-all for new ones
+	@RequireReadAll
     @PostMapping("log")
     public String createOrUpdateIncident(@ModelAttribute final Incident incident,
                                          @RequestParam(name = "formToken", required = false) final String formToken) {
+		if (!SecurityUtil.isOperationAllowed(incident.getId() != null ? Roles.UPDATE_ALL : Roles.CREATE_ALL)) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
 		if (!incident.isDraft() && incident.getResponses().stream().anyMatch(r ->
 				r.getIncidentField().isObligatoryAnswer() && (
 						(r.getAnswerText() == null || r.getAnswerText().isEmpty())

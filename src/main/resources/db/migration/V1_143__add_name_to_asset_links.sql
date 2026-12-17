@@ -1,0 +1,1 @@
+ALTER TABLE assets_product_links ADD COLUMN name VARCHAR(255) DEFAULT NULL;

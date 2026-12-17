@@ -54,7 +54,7 @@ class TaskServiceTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = TaskRepetition.class, names = {"YEARLY", "HALF_YEARLY", "QUARTERLY"})
+    @EnumSource(value = TaskRepetition.class, names = {"WEEKLY", "YEARLY", "HALF_YEARLY", "QUARTERLY"})
     void onTimeCompletionAdvancesOneInterval(final TaskRepetition repetition) {
         final LocalDate deadline = intervalDeadline(repetition);
         final Task task = checkTask(deadline, repetition);
@@ -231,6 +231,7 @@ class TaskServiceTest {
 
     private LocalDate addInterval(final LocalDate date, final TaskRepetition repetition) {
         return switch (repetition) {
+            case WEEKLY -> date.plusWeeks(1);
             case QUARTERLY -> date.plusMonths(3);
             case HALF_YEARLY -> date.plusMonths(6);
             case YEARLY -> date.plusYears(1);

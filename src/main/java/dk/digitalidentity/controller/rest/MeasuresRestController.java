@@ -1,5 +1,6 @@
 package dk.digitalidentity.controller.rest;
 
+import dk.digitalidentity.security.annotations.sections.RequireNoSection;
 import dk.digitalidentity.dao.ChoiceMeasuresDao;
 import dk.digitalidentity.mapping.ChoiceMeasuresMapper;
 import dk.digitalidentity.model.dto.ChoiceMeasureDTO;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
+@RequireNoSection
 @RequestMapping("rest/measures")
 @RequiredArgsConstructor
 @RequireAuthenticated
