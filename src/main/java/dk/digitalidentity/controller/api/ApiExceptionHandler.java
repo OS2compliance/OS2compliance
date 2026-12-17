@@ -1,5 +1,10 @@
 package dk.digitalidentity.controller.api;
 
+import com.fasterxml.jackson.core.JsonParseException;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonMappingException;
+import com.fasterxml.jackson.databind.exc.InvalidFormatException;
+import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import dk.digitalidentity.exception.ChoiceValueException;
 import dk.digitalidentity.exception.DpiaTemplateException;
 import dk.digitalidentity.exception.LockedFieldsException;
@@ -14,12 +19,14 @@ import dk.digitalidentity.model.entity.enums.ThreatDatabaseType;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.OffsetDateTime;
+import java.util.Arrays;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
@@ -47,6 +54,22 @@ public class ApiExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(errorEO(HttpStatus.BAD_REQUEST.value(), message, request));
     }
+
+	// Spring's own message names our classes, so only the field, the value and the enum values are passed on
+	@ExceptionHandler(HttpMessageNotReadableException.class)
+	public ResponseEntity<ErrorEO> handleNotReadableException(final HttpMessageNotReadableException e, final HttpServletRequest request) {
+		final String message = switch (e.getCause()) {
+			// Jackson wraps a syntax error inside a nested object in a mapping exception with a path
+			case JsonProcessingException p when p instanceof JsonParseException || p.getCause() instanceof JsonParseException ->
+					"The request body is not valid JSON";
+			case InvalidFormatException f when !f.getPath().isEmpty() ->
+					"Invalid value '" + f.getValue() + "' for the field '" + fieldPath(f) + "'" + validValues(f);
+			case JsonMappingException m when !m.getPath().isEmpty() -> "The field '" + fieldPath(m) + "' could not be read" + validValues(m);
+			case null, default -> "The request body is missing or could not be read";
+		};
+		return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+				.body(errorEO(HttpStatus.BAD_REQUEST.value(), message, request));
+	}
 
 	@ExceptionHandler(TaskCompletionException.class)
 	public ResponseEntity<ErrorEO> handleTaskCompletionException(final TaskCompletionException e, final HttpServletRequest request) {
@@ -131,6 +154,27 @@ public class ApiExceptionHandler {
 	public ResponseEntity<ErrorEO> handleThreatInUseException(final ThreatInUseException e, final HttpServletRequest request) {
 		return ResponseEntity.status(HttpStatus.CONFLICT)
 				.body(errorEO(HttpStatus.CONFLICT.value(), "The threat has been answered in a risk assessment and cannot be deleted", request));
+	}
+
+	private static String fieldPath(final JsonMappingException e) {
+		final StringBuilder path = new StringBuilder();
+		for (final JsonMappingException.Reference reference : e.getPath()) {
+			if (reference.getFieldName() == null) {
+				path.append('[').append(reference.getIndex()).append(']');
+			} else {
+				path.append(path.isEmpty() ? "" : ".").append(reference.getFieldName());
+			}
+		}
+		return path.toString();
+	}
+
+	private static String validValues(final JsonMappingException e) {
+		if (!(e instanceof MismatchedInputException m) || m.getTargetType() == null || !m.getTargetType().isEnum()) {
+			return "";
+		}
+		return Arrays.stream(m.getTargetType().getEnumConstants())
+				.map(constant -> ((Enum<?>) constant).name())
+				.collect(Collectors.joining(", ", ", valid values are [", "]"));
 	}
 
     private static ErrorEO errorEO(final int status, final String message, final HttpServletRequest request) {

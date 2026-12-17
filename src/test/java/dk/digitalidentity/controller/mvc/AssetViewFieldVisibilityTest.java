@@ -21,9 +21,11 @@ import dk.digitalidentity.BaseIntegrationTest;
 import dk.digitalidentity.Constants;
 import dk.digitalidentity.dao.ApiClientDao;
 import dk.digitalidentity.dao.ChoiceValueDao;
+import dk.digitalidentity.dao.UserDao;
 import dk.digitalidentity.model.entity.ApiClient;
 import dk.digitalidentity.model.entity.Asset;
 import dk.digitalidentity.model.entity.ChoiceList;
+import dk.digitalidentity.model.entity.User;
 import dk.digitalidentity.model.entity.enums.ArchiveDuty;
 import dk.digitalidentity.model.entity.enums.AssetStatus;
 import dk.digitalidentity.model.entity.enums.ContainsAITechnologyEnum;
@@ -56,6 +58,9 @@ public class AssetViewFieldVisibilityTest extends BaseIntegrationTest {
 	@Autowired private SettingsService settingsService;
 	@Autowired private ApiClientDao apiClientDao;
 	@Autowired private AssetFieldOwnershipService assetFieldOwnershipService;
+	@Autowired private UserDao userDao;
+
+	private static final String TEST_USER_UUID = "ff6fc101-aeb2-486e-8d39-5d8e718abdec";
 
 	@Test
 	public void hiddenFieldIsRenderedHiddenWithItsValue() throws Exception {
@@ -138,6 +143,37 @@ public class AssetViewFieldVisibilityTest extends BaseIntegrationTest {
 				.andExpect(status().isOk())
 				.andExpect(content().string(containsString("\"fieldName\":\"description\"")))
 				.andExpect(content().string(not(containsString("\"fieldName\":\"operationResponsibleUsers\""))));
+	}
+
+	@Test
+	public void hiddenFieldIsNotSearchable() throws Exception {
+		persistAsset();
+		// the global search looks up the logged in user
+		if (userDao.findById(TEST_USER_UUID).isEmpty()) {
+			final User user = new User();
+			user.setUuid(TEST_USER_UUID);
+			user.setName("Testbruger");
+			user.setActive(true);
+			userDao.save(user);
+		}
+
+		// the global search finds the asset through its description while the field is shown
+		fieldVisibilityService.setHiddenKeys(FieldModule.ASSET, List.of());
+		mockMvc.perform(get("/rest/search/more").param("q", "Gemt beskrivelse").param("section", "ASSET").param("page", "0"))
+				.andExpect(status().isOk())
+				.andExpect(content().string(containsString("\"name\":\"Synlighedsaktiv\"")));
+
+		// and not once it is hidden, so the hit can't show the field's content
+		fieldVisibilityService.setHiddenKeys(FieldModule.ASSET, List.of("description"));
+		mockMvc.perform(get("/rest/search/more").param("q", "Gemt beskrivelse").param("section", "ASSET").param("page", "0"))
+				.andExpect(status().isNotFound());
+		mockMvc.perform(get("/search-results").param("q", "Gemt beskrivelse"))
+				.andExpect(status().isOk())
+				.andExpect(content().string(not(containsString("Synlighedsaktiv"))));
+
+		// the name is still searchable
+		mockMvc.perform(get("/rest/search/more").param("q", "Synlighedsaktiv").param("section", "ASSET").param("page", "0"))
+				.andExpect(status().isOk());
 	}
 
 	private Asset persistAsset() {

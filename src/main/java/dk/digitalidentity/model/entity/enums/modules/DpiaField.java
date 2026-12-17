@@ -16,7 +16,8 @@ import lombok.Getter;
  */
 @Getter
 public enum DpiaField implements ConfigurableField {
-	ASSETS(Group.GENERAL, "assets", "Aktiver", null, null, null),
+	// without create_all a DPIA may only be created for assets the user is responsible for
+	ASSETS(Group.GENERAL, "assets", "Aktiver", FieldLock.ACCESS, null, null),
 	NAME(Group.GENERAL, "name", "Titel", FieldLock.REQUIRED, "titel", "name"),
 	APPROVAL_DATE(Group.GENERAL, "userUpdatedDate", "Godkendelsesdato", null, "godkendelsesdato", "userUpdatedDate"),
 	// the risk owner may edit the DPIA

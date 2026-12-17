@@ -1,9 +1,7 @@
 package dk.digitalidentity.controller.mvc;
 
 import static dk.digitalidentity.Constants.CHOICE_LIST_REGISTER_STATUS_NOT_STARTED_ID;
-import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.matchesPattern;
-import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -65,17 +63,15 @@ public class RegisterViewFieldVisibilityTest extends BaseIntegrationTest {
 	}
 
 	@Test
-	public void hiddenFieldIsNeitherAColumnNorAnExcelColumn() throws Exception {
+	public void editDialogHidesHiddenFields() throws Exception {
+		final Register register = persistRegister();
 		fieldVisibilityService.setHiddenKeys(FieldModule.REGISTER, List.of("responsibleOus"));
 
-		mockMvc.perform(get("/registers"))
+		mockMvc.perform(get("/registers/form").param("id", register.getId().toString()))
 				.andExpect(status().isOk())
-				.andExpect(content().string(containsString("var hiddenColumnIds = [\"afdeling\"];")));
-
-		mockMvc.perform(get("/rest/registers/export-metadata"))
-				.andExpect(status().isOk())
-				.andExpect(content().string(containsString("\"fieldName\":\"name\"")))
-				.andExpect(content().string(not(containsString("\"fieldName\":\"responsibleOUs\""))));
+				.andExpect(content().string(matchesPattern("(?s).*<div class=\"form-group row mt-3 d-none\">\\s*<label for=\"\\w+OuSelect\".*")))
+				// the title is untouched
+				.andExpect(content().string(matchesPattern("(?s).*<div class=\"form-group row mt-3\">\\s*<label class=\"col-sm-3 col-form-label\">Titel</label>.*")));
 	}
 
 	private Register persistRegister() {

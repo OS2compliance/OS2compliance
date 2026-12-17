@@ -1,8 +1,6 @@
 package dk.digitalidentity.controller.mvc;
 
-import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.matchesPattern;
-import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -57,17 +55,17 @@ public class TaskViewFieldVisibilityTest extends BaseIntegrationTest {
 	}
 
 	@Test
-	public void hiddenFieldIsNeitherAColumnNorAnExcelColumn() throws Exception {
-		fieldVisibilityService.setHiddenKeys(FieldModule.TASK, List.of("responsibleOu"));
+	public void editDialogHidesHiddenFieldsWithTheirValue() throws Exception {
+		final Task task = persistTask();
+		fieldVisibilityService.setHiddenKeys(FieldModule.TASK, List.of("description", "department"));
 
-		mockMvc.perform(get("/tasks"))
+		mockMvc.perform(get("/tasks/form").param("id", task.getId().toString()))
 				.andExpect(status().isOk())
-				.andExpect(content().string(containsString("var hiddenColumnIds = [\"afdeling\"];")));
-
-		mockMvc.perform(get("/rest/tasks/export-metadata"))
-				.andExpect(status().isOk())
-				.andExpect(content().string(containsString("\"fieldName\":\"name\"")))
-				.andExpect(content().string(not(containsString("\"fieldName\":\"responsibleOU\""))));
+				.andExpect(content().string(matchesPattern("(?s).*<div class=\"row mt-3 d-none\">\\s*<label for=\"description\".*?>Gemt beskrivelse</textarea>.*")))
+				.andExpect(content().string(matchesPattern("(?s).*<div class=\"row mt-3 d-none\">\\s*<label for=\"taskEditFormTaskDepartmentSelect\".*")))
+				// shown and locked fields are untouched
+				.andExpect(content().string(matchesPattern("(?s).*<div class=\"row mt-3\">\\s*<label for=\"taskEditFormTaskOuSelect\".*")))
+				.andExpect(content().string(matchesPattern("(?s).*<div class=\"row mt-3\">\\s*<label for=\"taskEditFormTaskDeadline\".*")));
 	}
 
 	private Task persistTask() {

@@ -176,7 +176,7 @@
                                         <!-- view mode -->
                                         <div id="linksViewContainer" class="editField">
                                             <div th:each="link : *{links}" class="mb-1">
-                                                <a th:href="${link.url}"
+                                                <a th:href="${@linkHelper.linkify(link.url)}"
                                                    th:text="${#strings.isEmpty(link.name) ? link.url : link.name}"
                                                    th:title="${link.url}"
                                                    class="form-control-link"
@@ -260,7 +260,7 @@
                                     <div th:unless="${taskLog.documentationLink} == null" class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('TASK', 'completionDocumentationLink')}">
                                         <label for="completedDocumentationLink" class="col-sm-2 col-form-label">Link til dokumentation</label>
                                         <div class="col-sm-10" style="padding-top: 10px;">
-                                            <a id="completedDocumentationLink" th:text="${taskLog.documentationLink}" th:href="${taskLog.documentationLink}"></a>
+                                            <a id="completedDocumentationLink" th:text="${taskLog.documentationLink}" th:href="${@linkHelper.linkify(taskLog.documentationLink)}"></a>
                                         </div>
                                     </div>
                                     <div th:unless="${taskLog.documentName} == null" class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('TASK', 'completionDocumentRelation')}">

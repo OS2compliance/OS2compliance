@@ -61,7 +61,7 @@ public class SettingsController {
 		model.addAttribute("dbsEnabled", configuration.getIntegrations().getDbs().isEnabled());
 		model.addAttribute("fieldModules", FieldModule.values());
 		model.addAttribute("hiddenFieldKeys", Arrays.stream(FieldModule.values())
-				.collect(Collectors.toMap(FieldModule::name, fieldVisibilityService::getHiddenKeys)));
+				.collect(Collectors.toMap(FieldModule::name, fieldVisibilityService::getStoredHiddenKeys)));
 		if (kitosEnabled) {
 			model.addAttribute("kitosRoles", kitosService.kitosRoles());
 

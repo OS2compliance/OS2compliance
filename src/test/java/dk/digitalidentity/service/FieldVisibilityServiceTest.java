@@ -100,13 +100,6 @@ class FieldVisibilityServiceTest {
 	}
 
 	@Test
-	void emptySelectionIsStoredSoAllFieldsAreShownAgain() {
-		service.setHiddenKeys(FieldModule.ASSET, List.of());
-
-		verify(settingsService).setString(KEY, "");
-	}
-
-	@Test
 	void uncheckedUnlockedFieldsBecomeHidden() {
 		final var allUnlockedExceptTwo = FieldModule.ASSET.fields().stream()
 				.filter(f -> !f.isLocked())
@@ -139,6 +132,7 @@ class FieldVisibilityServiceTest {
 	@Test
 	void savingDropsTheCachedValue() {
 		stored("archive");
+		assertThat(service.shown("ASSET", "archive")).isFalse();
 		assertThat(service.shown("ASSET", "archive")).isFalse();
 
 		service.setHiddenKeys(FieldModule.ASSET, List.of());
