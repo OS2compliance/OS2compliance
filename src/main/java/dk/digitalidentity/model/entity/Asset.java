@@ -49,6 +49,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -297,7 +298,10 @@ public class Asset extends Relatable implements HasMultipleResponsibleUsers, Has
 				.filter(link -> link.getName() != null)
 				.collect(Collectors.toMap(AssetProductLink::getUrl, AssetProductLink::getName, (first, second) -> first));
 		productLinks.clear();
-		urls.forEach(url -> productLinks.add(new AssetProductLink(null, url, namesByUrl.get(AbstractLink.withScheme(url)), this)));
+		urls.stream()
+				.map(AbstractLink::withScheme)
+				.filter(Objects::nonNull)
+				.forEach(url -> productLinks.add(new AssetProductLink(null, url, namesByUrl.get(url), this)));
 	}
 
 	@StatisticLabel("Status for konsekvensanalyse")

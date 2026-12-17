@@ -117,10 +117,7 @@ public class AssetApiController {
 			asset.setProperties(new HashSet<>());
 		}
 		asset.getProperties().forEach(property -> property.setEntity(asset));
-		if (asset.getProductLinks() == null) {
-			asset.setProductLinks(new ArrayList<>());
-		}
-		asset.getProductLinks().forEach(link -> link.setAsset(asset));
+		asset.replaceProductLinks(assetCreateEO.getProductLinks() != null ? assetCreateEO.getProductLinks() : List.of());
 		if (assetCreateEO.getAssetType() != null) {
 			assetService.setAssetType(assetCreateEO.getAssetType(), asset);
 		}

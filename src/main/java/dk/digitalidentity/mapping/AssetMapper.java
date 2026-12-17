@@ -215,18 +215,6 @@ public interface AssetMapper {
 				.toList();
 	}
 
-	@Named("mapToProductLinks")
-	default List<AssetProductLink> mapToProductLinks(List<String> urls) {
-		if (urls == null) return null;
-		return urls.stream()
-				.map(url -> {
-					AssetProductLink link = new AssetProductLink();
-					link.setUrl(url);
-					return link;
-				})
-				.toList();
-	}
-
 
 	@Mappings({
         @Mapping(target = "id", ignore = true),
@@ -285,7 +273,7 @@ public interface AssetMapper {
 		@Mapping(target = "dpiaCompletionStatus", ignore = true),
 		@Mapping(target = "threatAssessmentCompletionStatus", ignore = true),
 		@Mapping(target = "tags", ignore = true),
-		@Mapping(source = "productLinks", target = "productLinks", qualifiedByName = "mapToProductLinks"),
+		@Mapping(target = "productLinks", ignore = true),
 		@Mapping(target = "departments", source = "departments"),
 		@Mapping(target = "assetMeasureStatus", ignore = true),
 		@Mapping(target = "additionalSupervisoryModels", ignore = true)

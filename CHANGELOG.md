@@ -60,6 +60,7 @@ and this project adheres to adher to [Semantic Versioning](http://semver.org/).
 - (Ad-hoc) (Lister) HTML i et navn, fx på en opgave, en behandlingsaktivitet, et dokument eller en risikovurdering, blev afviklet som kode hos dem der åbnede listen. Navnene vises nu som tekst. Links på eksterne risikovurderinger og i hændelsesfelter af typen link får https:// foran, hvis de ikke starter med http://, https:// eller mailto:
 - (Ad-hoc) (Opgaver, Aktiver, Dokumenter, Fortegnelse) Et link med et andet skema end http(s), fx javascript:, blev vist som klikbart og kunne afvikle kode ved klik. Links uden http://, https:// eller mailto: foran får nu https:// foran, også de allerede gemte
 - (Ad-hoc) (API) En request-body, der ikke kunne læses, fx en ukendt værdi i et felt med faste værdier, gav 400 uden forklaring. Svaret angiver nu feltet og værdien og, ved faste værdier, hvilke der er gyldige
+- (Ad-hoc) (Aktiver/API) Et tomt produktlink gav 500 ved oprettelse og rettelse af et aktiv via API'et. Tomme links springes nu over som i brugerfladen. Synkroniseringen med OS2kitos slettede og genskrev desuden ved hver kørsel produktlinks, der i Kitos står uden https:// foran, selvom de var uændrede
 
 
 ## [2.9.2] - 2026-11-25
