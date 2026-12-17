@@ -10,7 +10,7 @@ export function createSourceSystemMark(systemName, iconPath, title) {
         mark.alt = systemName;
         mark.className = 'sourceSystemIcon';
     } else {
-        mark.className = 'pli-data-sharing';
+        mark.className = 'pli-cloud-lock';
     }
     mark.title = title;
     return mark;
