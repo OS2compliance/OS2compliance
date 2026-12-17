@@ -39,7 +39,8 @@ public enum OwnableAssetField {
 	CONTRACT_TERMINATION(AssetField.CONTRACT_TERMINATION, Asset::getContractTermination),
 	TERMINATION_NOTICE(AssetField.TERMINATION_NOTICE, asset -> text(asset.getTerminationNotice())),
 	ARCHIVE(AssetField.ARCHIVE, Asset::getArchive),
-	PRODUCT_LINKS(AssetField.PRODUCT_LINKS, asset -> asset.getProductLinks().stream().map(AbstractLink::getUrl).toList());
+	// normalized, so a link stored before the scheme rule counts as unchanged when it is sent back as read
+	PRODUCT_LINKS(AssetField.PRODUCT_LINKS, asset -> asset.getProductLinks().stream().map(link -> AbstractLink.withScheme(link.getUrl())).toList());
 
 	private final AssetField assetField;
 	private final Function<Asset, Object> value;

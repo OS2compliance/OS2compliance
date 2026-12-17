@@ -11,6 +11,7 @@ import dk.digitalidentity.dao.UserDao;
 import dk.digitalidentity.integration.kitos.KitosConstants;
 import dk.digitalidentity.model.entity.ApiClient;
 import dk.digitalidentity.model.entity.Asset;
+import dk.digitalidentity.model.entity.AssetProductLink;
 import dk.digitalidentity.model.entity.Property;
 import dk.digitalidentity.model.entity.User;
 import dk.digitalidentity.model.entity.enums.AssetStatus;
@@ -138,6 +139,23 @@ public class AssetApiFieldOwnershipTest extends BaseIntegrationTest {
 		update(id, first, again)
 				.andExpect(status().isUnprocessableEntity())
 				.andExpect(jsonPath("$.lockedFields").value(contains("name", "systemOwners", "active")));
+	}
+
+	@Test
+	public void aProductLinkStoredWithoutSchemeCanBeSentBackUnchanged() throws Exception {
+		final Asset asset = newAsset();
+		addProperty(asset, KitosConstants.KITOS_UUID_PROPERTY_KEY);
+		addProperty(asset, KitosConstants.KITOS_USAGE_UUID_PROPERTY_KEY);
+		asset.getProductLinks().add(new AssetProductLink(null, "produkt.example", "Produktside", asset));
+		final long id = assetService.create(asset).getId();
+		em.flush();
+		// stored as links were before https:// was added on save
+		em.createNativeQuery("UPDATE assets_product_links SET url = 'produkt.example' WHERE asset_id = ?1").setParameter(1, id).executeUpdate();
+		em.clear();
+
+		update(id, first, read(id, first)).andExpect(status().isNoContent());
+		flush();
+		assertEquals("Produktside", assetService.get(id).orElseThrow().getProductLinks().getFirst().getName());
 	}
 
 	@Test
