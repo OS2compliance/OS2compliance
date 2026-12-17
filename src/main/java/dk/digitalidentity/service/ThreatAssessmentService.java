@@ -134,66 +134,66 @@ public class ThreatAssessmentService implements TagableService<ThreatAssessment>
 						|| asset.getManagers().stream().anyMatch(u -> userUuid.equals(u.getUuid())));
 	}
 
-	public record ThreatAssessmentTabDTO(long id, String label, boolean active, boolean canUpdate, boolean canCopy, boolean canDelete) {}
+	public record ThreatAssessmentTabDTO(long id, String label, boolean active) {}
 
-	/**
-	 * Builds the tab list shown above a risk assessment when it shares an asset or register with other
-	 * assessments, newest first. currentId marks which tab is active.
-	 */
-	public List<ThreatAssessmentTabDTO> buildTabDTOs(final List<ThreatAssessment> threatAssessments, final long currentId) {
-		final List<ThreatAssessment> sorted = threatAssessments.stream()
-				.sorted(Comparator.comparing(ThreatAssessment::getCreatedAt).reversed())
-				.toList();
+	public record ThreatAssessmentTabGroupDTO(String elementName, List<ThreatAssessmentTabDTO> tabs) {}
 
-		return sorted.stream().map(threatAssessment -> {
-			final String date = threatAssessment.getCreatedAt().toLocalDate().format(DK_DATE_FORMATTER);
-			final String label = StringUtils.isNotBlank(threatAssessment.getName()) ? threatAssessment.getName() + " (" + date + ")" : date;
-
-			final boolean isResponsible = isResponsibleFor(threatAssessment);
-			final boolean canUpdate = SecurityUtil.isOperationAllowed(Roles.UPDATE_ALL)
-					|| (isResponsible && SecurityUtil.isOperationAllowed(Roles.UPDATE_OWNER_ONLY));
-			final boolean canDelete = SecurityUtil.isOperationAllowed(Roles.DELETE_ALL)
-					|| (isResponsible && SecurityUtil.isOperationAllowed(Roles.DELETE_OWNER_ONLY));
-			final boolean canCopy = SecurityUtil.canCreateAnalysis();
-			final boolean active = Objects.equals(threatAssessment.getId(), currentId);
-
-			return new ThreatAssessmentTabDTO(threatAssessment.getId(), label, active, canUpdate, canCopy, canDelete);
-		}).toList();
+	public record ThreatAssessmentActionsDTO(boolean canUpdate, boolean canCopy, boolean canDelete) {
+		public boolean any() {
+			return canUpdate || canCopy || canDelete;
+		}
 	}
 
 	/**
-	 * Finds the other assessments shown as tabs alongside the given one: other ASSET/REGISTER/SUPPLIER assessments
-	 * that share at least one asset/register/supplier with it, filtered to those the current user may read.
-	 * Returns empty for SCENARIO assessments, which have no asset/register/supplier to group by. Deleted elements are ignored.
+	 * Builds one tab group per asset, register or supplier the given assessment is about. Each group holds the
+	 * readable assessments of the same type for that one element, newest first, so assessments of different
+	 * elements are never mixed in one tab row. Deleted elements are ignored. Scenario assessments have no
+	 * element and get no groups.
 	 */
-	public List<ThreatAssessment> findTabSiblings(final ThreatAssessment threatAssessment) {
-		final RelationType groupingType = switch (threatAssessment.getThreatAssessmentType()) {
+	public List<ThreatAssessmentTabGroupDTO> buildTabGroups(final ThreatAssessment activeThreatAssessment) {
+		final RelationType elementType = switch (activeThreatAssessment.getThreatAssessmentType()) {
 			case ASSET -> RelationType.ASSET;
 			case REGISTER -> RelationType.REGISTER;
 			case SUPPLIER -> RelationType.SUPPLIER;
 			case SCENARIO -> null;
 		};
-		if (groupingType == null) {
+		if (elementType == null) {
 			return List.of();
 		}
 
-		final List<Long> relatedIds = relationService.findAllRelatedTo(threatAssessment).stream()
-				.filter(element -> element.getRelationType() == groupingType && !element.isDeleted())
-				.map(Relatable::getId)
+		return relationService.findAllRelatedTo(activeThreatAssessment).stream()
+				.filter(element -> element.getRelationType() == elementType && !element.isDeleted())
+				.sorted(Comparator.comparing(Relatable::getName, String.CASE_INSENSITIVE_ORDER))
+				.map(element -> new ThreatAssessmentTabGroupDTO(element.getName(), buildTabs(element, activeThreatAssessment)))
 				.toList();
-		if (relatedIds.isEmpty()) {
-			return List.of(threatAssessment);
-		}
+	}
 
-		final List<Long> siblingIds = relationService.findRelatedToWithType(relatedIds, RelationType.THREAT_ASSESSMENT).stream()
+	private List<ThreatAssessmentTabDTO> buildTabs(final Relatable element, final ThreatAssessment activeThreatAssessment) {
+		final List<Long> threatAssessmentIds = relationService.findRelatedToWithType(element, RelationType.THREAT_ASSESSMENT).stream()
 				.map(r -> r.getRelationAType() == RelationType.THREAT_ASSESSMENT ? r.getRelationAId() : r.getRelationBId())
 				.distinct()
 				.toList();
 
-		return threatAssessmentDao.findAllById(siblingIds).stream()
-				.filter(ta -> ta.getThreatAssessmentType() == threatAssessment.getThreatAssessmentType())
+		return threatAssessmentDao.findAllById(threatAssessmentIds).stream()
+				.filter(ta -> ta.getThreatAssessmentType() == activeThreatAssessment.getThreatAssessmentType())
 				.filter(this::canRead)
+				.sorted(Comparator.comparing(ThreatAssessment::getCreatedAt).reversed())
+				.map(ta -> new ThreatAssessmentTabDTO(ta.getId(), buildTabLabel(ta), Objects.equals(ta.getId(), activeThreatAssessment.getId())))
 				.toList();
+	}
+
+	private static String buildTabLabel(final ThreatAssessment threatAssessment) {
+		final String date = threatAssessment.getCreatedAt().toLocalDate().format(DK_DATE_FORMATTER);
+		return StringUtils.isNotBlank(threatAssessment.getName()) ? threatAssessment.getName() + " (" + date + ")" : date;
+	}
+
+	public ThreatAssessmentActionsDTO buildActions(final ThreatAssessment threatAssessment) {
+		final boolean isResponsible = isResponsibleFor(threatAssessment);
+		final boolean canUpdate = SecurityUtil.isOperationAllowed(Roles.UPDATE_ALL)
+				|| (isResponsible && SecurityUtil.isOperationAllowed(Roles.UPDATE_OWNER_ONLY));
+		final boolean canDelete = SecurityUtil.isOperationAllowed(Roles.DELETE_ALL)
+				|| (isResponsible && SecurityUtil.isOperationAllowed(Roles.DELETE_OWNER_ONLY));
+		return new ThreatAssessmentActionsDTO(canUpdate, SecurityUtil.canCreateAnalysis(), canDelete);
 	}
 
 	private boolean canRead(final ThreatAssessment threatAssessment) {

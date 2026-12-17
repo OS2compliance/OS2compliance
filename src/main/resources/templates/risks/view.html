@@ -45,8 +45,8 @@
 
         <div class="content__boxed">
             <div class="content__wrap">
-                <th:block th:if="${not #lists.isEmpty(threatAssessmentTabs)}">
-                    <div th:replace="~{risks/fragments/riskAssessmentTabs :: riskAssessmentTabs(${threatAssessmentTabs}, ${elementName})}"></div>
+                <th:block th:if="${not #lists.isEmpty(threatAssessmentTabGroups)}">
+                    <div th:replace="~{risks/fragments/riskAssessmentTabs :: riskAssessmentTabs(${threatAssessmentTabGroups}, ${riskActions})}"></div>
                 </th:block>
                 <div class="card mb-3">
                     <div class="card-header">

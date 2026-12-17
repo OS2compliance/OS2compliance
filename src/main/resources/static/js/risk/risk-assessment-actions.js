@@ -13,9 +13,13 @@ export function deleteRiskAssessment(riskId, name, onDeleted) {
     }).then((result) => {
         if (result.isConfirmed) {
             fetch(`${deleteUrl}${riskId}`, {method: 'DELETE', headers: {'X-CSRF-TOKEN': token}})
-                .then(() => {
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Risikovurderingen kunne ikke slettes');
+                    }
                     onDeleted();
-                });
+                })
+                .catch(error => toastService.error(error.message));
         }
     })
 }
@@ -28,13 +32,17 @@ export function EditRiskService({returnToView = false} = {}) {
     this.showEditDialog = function (threatAssessmentId) {
         const container = document.getElementById('editAssessmentContainer');
         fetch(`${baseUrl}${threatAssessmentId}/edit`)
-            .then(response => response.text()
-                .then(data => {
-                    container.innerHTML = data;
-                    this.onShown();
-                })
-            )
-            .catch(error => toastService.error(error));
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Indholdet kunne ikke hentes');
+                }
+                return response.text();
+            })
+            .then(data => {
+                container.innerHTML = data;
+                this.onShown();
+            })
+            .catch(error => toastService.error(error.message));
     }
 
     this.onShown = function () {
@@ -273,13 +281,17 @@ export function CopyRiskService() {
     this.showCopyDialog = function (threatAssessmentId) {
         const container = document.getElementById('copyAssessmentContainer');
         fetch(`${baseUrl}${threatAssessmentId}/copy`)
-            .then(response => response.text()
-                .then(data => {
-                    container.innerHTML = data;
-                    this.onShown();
-                })
-            )
-            .catch(error => toastService.error(error));
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Indholdet kunne ikke hentes');
+                }
+                return response.text();
+            })
+            .then(data => {
+                container.innerHTML = data;
+                this.onShown();
+            })
+            .catch(error => toastService.error(error.message));
     }
 
     this.onShown = function () {

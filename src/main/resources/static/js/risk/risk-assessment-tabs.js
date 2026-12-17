@@ -15,7 +15,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const threatAssessmentId = event.state?.threatAssessmentId;
         if (threatAssessmentId) {
             loadAssessment(threatAssessmentId)
-                .catch(error => toastService.error(error));
+                .catch(error => toastService.error(error.message));
         }
     });
 
@@ -47,14 +47,19 @@ function switchToAssessment(threatAssessmentId) {
     const tabContentUrl = document.getElementById('riskAssessmentTabs').dataset.tabContentUrl;
     loadAssessment(threatAssessmentId)
         .then(() => window.history.pushState({threatAssessmentId}, '', `${tabContentUrl}${threatAssessmentId}`))
-        .catch(error => toastService.error(error));
+        .catch(error => toastService.error(error.message));
 }
 
 function loadAssessment(threatAssessmentId) {
     const tabContentUrl = document.getElementById('riskAssessmentTabs').dataset.tabContentUrl;
 
     return fetch(`${tabContentUrl}${threatAssessmentId}/tabContent`)
-        .then(response => response.text())
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Risikovurderingen kunne ikke hentes');
+            }
+            return response.text();
+        })
         .then(html => {
             const parsed = new DOMParser().parseFromString(html, 'text/html');
 
@@ -99,10 +104,10 @@ function initActionsDropdown(container) {
         const name = container.querySelector('.nav-link.active')?.textContent.trim();
         const {tabContentUrl, overviewUrl} = container.dataset;
         deleteRiskAssessment(deletedId, name, () => {
-            const remainingTabs = Array.from(container.querySelectorAll('.nav-link'))
+            const remainingIds = Array.from(container.querySelectorAll('.nav-link'))
                 .map(tab => tab.dataset.threatAssessmentId)
-                .filter(id => id != deletedId);
-            window.location.href = remainingTabs.length > 0 ? `${tabContentUrl}${remainingTabs[0]}` : overviewUrl;
+                .filter(id => id !== String(deletedId));
+            window.location.href = remainingIds.length > 0 ? `${tabContentUrl}${remainingIds[0]}` : overviewUrl;
         });
     });
 }

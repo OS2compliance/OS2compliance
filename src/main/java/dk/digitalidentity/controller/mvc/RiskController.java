@@ -327,8 +327,8 @@ public class RiskController {
 	private void buildRiskViewModel(final Model model, final ThreatAssessment threatAssessment) {
         model.addAttribute("risk", threatAssessment);
 
-		final List<ThreatAssessment> tabSiblings = threatAssessmentService.findTabSiblings(threatAssessment);
-		model.addAttribute("threatAssessmentTabs", threatAssessmentService.buildTabDTOs(tabSiblings, threatAssessment.getId()));
+		model.addAttribute("threatAssessmentTabGroups", threatAssessmentService.buildTabGroups(threatAssessment));
+		model.addAttribute("riskActions", threatAssessmentService.buildActions(threatAssessment));
 
 		Map<String, List<SimpleThreatDTO>> threatsDto = new LinkedHashMap<>();
 		for (var entryset : threatAssessmentService.buildThreatList(threatAssessment).entrySet()) {
