@@ -3,6 +3,7 @@ package dk.digitalidentity.controller.api;
 import com.fasterxml.jackson.core.JsonParseException;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonMappingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.exc.InvalidFormatException;
 import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import dk.digitalidentity.exception.ChoiceValueException;
@@ -17,6 +18,7 @@ import dk.digitalidentity.model.api.AssetFieldEO;
 import dk.digitalidentity.model.api.ErrorEO;
 import dk.digitalidentity.model.entity.enums.ThreatDatabaseType;
 import jakarta.servlet.http.HttpServletRequest;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -37,7 +39,9 @@ import static dk.digitalidentity.Constants.LOCAL_TZ_ID;
  * the {@code GlobalExceptionHandler} only covers the MVC controllers.
  */
 @RestControllerAdvice(basePackages = "dk.digitalidentity.controller.api")
+@RequiredArgsConstructor
 public class ApiExceptionHandler {
+	private final ObjectMapper objectMapper;
 
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<ErrorEO> handleResponseStatusException(final ResponseStatusException e, final HttpServletRequest request) {
@@ -168,12 +172,13 @@ public class ApiExceptionHandler {
 		return path.toString();
 	}
 
-	private static String validValues(final JsonMappingException e) {
+	private String validValues(final JsonMappingException e) {
 		if (!(e instanceof MismatchedInputException m) || m.getTargetType() == null || !m.getTargetType().isEnum()) {
 			return "";
 		}
 		return Arrays.stream(m.getTargetType().getEnumConstants())
-				.map(constant -> ((Enum<?>) constant).name())
+				// as Jackson writes them, since an enum with @JsonValue is read by that value and not by its name
+				.map(constant -> objectMapper.convertValue(constant, String.class))
 				.collect(Collectors.joining(", ", ", valid values are [", "]"));
 	}
 

@@ -159,6 +159,14 @@ public class AssetApiFieldOwnershipTest extends BaseIntegrationTest {
 	}
 
 	@Test
+	public void anUnknownMaintainedFieldIsAnsweredWithTheNamesTheApiReads() throws Exception {
+		mockMvc.perform(post("/api/v1/assets").header("ApiKey", first).contentType(MediaType.APPLICATION_JSON)
+						.content("{ \"maintainedFields\": [\"systemOwner\"] }"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.error").value(containsString("valid values are [name, assetType, description, systemOwners, ")));
+	}
+
+	@Test
 	public void responsibilityIsTransferredOnlyByTheApiKeyMaintainingTheSystemOwners() throws Exception {
 		final User from = userDao.save(User.builder().active(true).uuid(UUID.randomUUID().toString()).userId("fra").name("Fra").build());
 		final User to = userDao.save(User.builder().active(true).uuid(UUID.randomUUID().toString()).userId("til").name("Til").build());
