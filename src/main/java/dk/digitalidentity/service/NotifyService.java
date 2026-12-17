@@ -218,10 +218,11 @@ public class NotifyService {
         tasksByResponsible.forEach((uuid, tasks) -> {
             final User user = responsibleByUuid.get(uuid);
             final String taskList = buildTaskList(baseUrl, tasks);
-            final String receiver = HtmlUtils.htmlEscape(user.getName(), "UTF-8");
+            final String name = user.getName() == null ? "" : user.getName();
+            final String receiver = HtmlUtils.htmlEscape(name, "UTF-8");
 
             final String title = template.getTitle()
-                .replace(EmailTemplatePlaceholder.RECEIVER_PLACEHOLDER.getPlaceholder(), user.getName())
+                .replace(EmailTemplatePlaceholder.RECEIVER_PLACEHOLDER.getPlaceholder(), name)
                 .replace(EmailTemplatePlaceholder.OBJECT_PLACEHOLDER.getPlaceholder(), asset.getName())
                 .replace(EmailTemplatePlaceholder.LINK_PLACEHOLDER.getPlaceholder(), assetUrl)
                 .replace(EmailTemplatePlaceholder.TASK_LIST.getPlaceholder(), "");

@@ -19,9 +19,10 @@ import jakarta.mail.util.ByteArrayDataSource;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.io.File;
 import java.io.IOException;
@@ -37,7 +38,7 @@ public class EmailEventHandler {
 	private final MailImageService mailImageService;
 
     @Async
-    @EventListener
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     // NOTICE: Attachments will be deleted after the event has been processed
     public void handleEmailEvent(final EmailEvent event) {
         if (!configuration.getMail().isEnabled()) {

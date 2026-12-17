@@ -34,7 +34,13 @@ public class InactiveAssetTaskService {
 		}
 
 		log.info("Asset id={} made inactive, tagged {} open tasks", asset.getId(), openTasks.size());
-		notifyService.notifyResponsiblesAboutInactiveAsset(asset, openTasks);
+		try {
+			notifyService.notifyResponsiblesAboutInactiveAsset(asset, openTasks);
+		}
+		catch (final RuntimeException e) {
+			// A failing mail must not roll back the inactivation
+			log.error("Could not notify responsibles about inactive asset id={}", asset.getId(), e);
+		}
 	}
 
 	@Transactional
