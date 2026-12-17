@@ -243,7 +243,7 @@ function initGrid() {
         grid,
         ['titel', 'allowedActions'],
         ['titel', 'allowedActions', 'screening', 'status', 'opgaver'],
-        ['id', 'isExternal'])
+        ['id', 'isExternal', ...(window.hiddenColumnIds ?? [])])
 
     initSaveAsExcelButton(customGridFunctions, 'dpia', 'dpia', 'Konsekvensanalyser')
 

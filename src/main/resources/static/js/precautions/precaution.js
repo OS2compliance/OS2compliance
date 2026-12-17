@@ -46,10 +46,12 @@ function initGrid() {
             },
             {
                 id: "description",
+                hidden: hiddenColumnIds.includes("description"),
                 name: "Beskrivelse"
             },
             {
                 id: "assets",
+                hidden: hiddenColumnIds.includes("assets"),
                 name: "Aktiver",
                 sort: 0,
                 formatter: (cell, row) => {

@@ -336,7 +336,7 @@ function initGrid() {
         grid,
         ['titel', 'allowedActions'],
         ['titel','risikoVurdering','status', 'aktiver'],
-        ['id', 'riskScore', 'riskData'])
+        ['id', 'riskScore', 'riskData', ...(window.hiddenColumnIds ?? [])])
 
     initSaveAsExcelButton(customGridFunctions, 'register', 'registers', 'Fortegnelse')
 

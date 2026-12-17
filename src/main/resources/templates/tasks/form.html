@@ -30,7 +30,7 @@
                     </div>
                 </div>
 
-                <div class="row mt-3">
+                <div class="row mt-3" th:classappend="${@fieldVisibilityService.hiddenClass('TASK', 'startDate')}">
                     <label th:for="${formId + 'TaskStartDate'}" class="col-sm-4 col-form-label">Startdato</label>
                     <div class="col-sm-8">
                         <div class="input-group">
@@ -43,7 +43,7 @@
                     </div>
                 </div>
 
-                <div class="row mt-3">
+                <div class="row mt-3" th:classappend="${@fieldVisibilityService.hiddenClass('TASK', 'nextDeadline')}">
                     <label th:for="${formId + 'TaskDeadline'}" class="col-sm-4 col-form-label">Deadline</label>
                     <div class="col-sm-8">
                         <div class="input-group">
@@ -56,7 +56,7 @@
                     </div>
                 </div>
 
-                <div class="row mt-3">
+                <div class="row mt-3" th:classappend="${@fieldVisibilityService.hiddenClass('TASK', 'responsibleUsers')}">
                     <label th:for="${formId + 'TaskUserSelect'}" class="col-sm-4 col-form-label">Ansvarlig</label>
                     <div class="col-sm-8">
                         <input th:if="${!responsibleChooseable}" type="hidden" th:field="*{responsibleUsers}" />
@@ -67,7 +67,7 @@
                     </div>
                 </div>
 
-                <div class="row mt-3">
+                <div class="row mt-3" th:classappend="${@fieldVisibilityService.hiddenClass('TASK', 'responsibleOu')}">
                     <label th:for="${formId + 'TaskOuSelect'}" class="col-sm-4 col-form-label">Afdeling</label>
                     <div class="col-sm-8">
                         <select class="form-control form-select choices__input" th:field="*{responsibleOu}" data-trigger="" th:id="${formId + 'TaskOuSelect'}" hidden="" tabindex="-1">
@@ -77,7 +77,7 @@
                     </div>
                 </div>
 
-                <div class="row mt-3">
+                <div class="row mt-3" th:classappend="${@fieldVisibilityService.hiddenClass('TASK', 'department')}">
                     <label th:for="${formId + 'TaskDepartmentSelect'}" class="col-sm-4 col-form-label">Forvaltning</label>
                     <div class="col-sm-8">
                         <select class="form-control form-select choices__input" th:field="*{department}" data-trigger="" th:id="${formId + 'TaskDepartmentSelect'}" hidden="" tabindex="-1">
@@ -86,7 +86,7 @@
                     </div>
                 </div>
 
-                <div class="row mt-3" th:id="${formId + 'RepetitionDiv'}">
+                <div class="row mt-3" th:classappend="${@fieldVisibilityService.hiddenClass('TASK', 'repetition')}" th:id="${formId + 'RepetitionDiv'}">
                     <label th:for="${formId + 'Repetition'}" class="col-sm-4 col-form-label">Gentagelse</label>
                     <div class="col-sm-8">
                         <select class="form-control form-select" th:field="*{repetition}" th:id="${formId + 'Repetition'}" tabindex="-1">
@@ -115,7 +115,7 @@
                     </div>
                 </div>
 
-                <div class="row mt-3" th:id="${formId + 'TemplateDescriptionDiv'}" th:unless="${descriptionTemplates == null || descriptionTemplates.isEmpty()}">
+                <div class="row mt-3" th:classappend="${@fieldVisibilityService.hiddenClass('TASK', 'taskDescriptionTemplate')}" th:id="${formId + 'TemplateDescriptionDiv'}" th:unless="${descriptionTemplates == null || descriptionTemplates.isEmpty()}">
                     <label th:for="${formId + 'TemplateDescriptionSelect'}" class="col-sm-4 col-form-label">Beskrivelseskabeloner</label>
                     <div class="col-sm-8">
                         <select class="form-control form-select choices__input" name="taskDescriptionTemplate" th:id="${formId + 'TemplateDescriptionSelect'}" tabindex="-1">
@@ -125,7 +125,7 @@
                     </div>
                 </div>
 
-                <div class="row mt-3">
+                <div class="row mt-3" th:classappend="${@fieldVisibilityService.hiddenClass('TASK', 'description')}">
                     <label for="description" class="col-sm-4 col-form-label">Beskrivelse</label>
                     <div class="col-sm-8">
                         <div class="input-group">
@@ -134,7 +134,7 @@
                     </div>
                 </div>
 
-                <div class="row mt-3">
+                <div class="row mt-3" th:classappend="${@fieldVisibilityService.hiddenClass('TASK', 'subTasks')}">
                     <label class="col-sm-4 col-form-label">Checkliste</label>
                     <div class="col-sm-8">
                         <div id="subTasksContainer">
@@ -150,7 +150,7 @@
                     </div>
                 </div>
 
-                <div class="row mt-3">
+                <div class="row mt-3" th:classappend="${@fieldVisibilityService.hiddenClass('TASK', 'links')}">
                     <label class="col-sm-4 col-form-label">Links</label>
                     <div class="col-sm-8">
                         <div id="linksEditContainer">
@@ -164,7 +164,7 @@
                     </div>
                 </div>
 
-                <div class="row mt-3">
+                <div class="row mt-3" th:classappend="${@fieldVisibilityService.hiddenClass('TASK', 'notifyResponsible')}">
                     <div class="col-sm-4 col-form-label"></div>
                     <div class="col-sm-8">
                         <input id="sendMail" th:field="*{notifyResponsible}" class="form-check-input" type="checkbox" checked="">
@@ -172,7 +172,7 @@
                     </div>
                 </div>
 
-                <div class="row mt-3">
+                <div class="row mt-3" th:classappend="${@fieldVisibilityService.hiddenClass('TASK', 'notificationReminders')}">
                     <div class="col-sm-4 col-form-label"></div>
                     <div class="col-sm-8">
                         <input id="taskNotificationSetting" th:checked="${!task.notificationReminders.isEmpty()}" class="form-check-input" type="checkbox" checked="">
@@ -180,7 +180,7 @@
                     </div>
                 </div>
 
-                <div class="row mt-3" id="taskNotificationSelectDiv" hidden>
+                <div class="row mt-3" th:classappend="${@fieldVisibilityService.hiddenClass('TASK', 'notificationReminders')}" id="taskNotificationSelectDiv" hidden>
                     <label for="taskNotificationSelectInput" class="col-sm-4 col-form-label">Tidspunkt</label>
                     <div class="col-sm-8">
                         <select class="form-control form-select choices__input" id="taskNotificationSelectInput" tabindex="-1" multiple th:field="*{notificationReminders}" >
@@ -190,7 +190,7 @@
                     </div>
                 </div>
 
-                <div class="row mt-3">
+                <div class="row mt-3" th:classappend="${@fieldVisibilityService.hiddenClass('TASK', 'includeInReport')}">
                     <div class="col-sm-4 col-form-label"></div>
                     <div class="col-sm-8">
                         <input id="includeInReport" th:field="*{includeInReport}" class="form-check-input" type="checkbox" checked="">

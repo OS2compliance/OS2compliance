@@ -325,7 +325,7 @@ function initGrid() {
         grid,
         ['opgavenavn', 'allowedActions'],
         ['opgavenavn', 'allowedActions', 'opgaveType', 'ansvarlig', 'startdato', 'slutdato', 'status', 'resultat'],
-        ['id', 'inProgress', 'note'])
+        ['id', 'inProgress', 'note', ...(window.hiddenColumnIds ?? [])])
 
     initGridActions()
 

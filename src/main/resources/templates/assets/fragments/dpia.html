@@ -12,11 +12,11 @@
         <div class="row">
             <div class="col-sm-12 col-md-12 col-lg-12 col-xl-12 gx-4">
                 <div id="dpiaOptOutView">
-                    <label class="mb-3">
+                    <label class="mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'dpiaOptOut')}">
                         <input class="form-check-input" onchange="assetDpiaService.setDpiOptOut(this)" type="checkbox" th:checked="${asset.isDpiaOptOut}"> DPIA Fravalgt
                     </label>
                     <div id="dpiaOptOutTextView" style="display: none">
-                        <div class="mb-3">
+                        <div class="mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'dpiaOptOutReason')}">
                             <label for="dpiaOptOutText" class="mb-1">Begrundelse for fravalg:</label>
                             <textarea id="dpiaOptOutText" class="form-control" onchange="assetDpiaService.updateDpiaOptOutReason(this)" th:text="${asset.dpiaOptOutReason}"></textarea>
                         </div>

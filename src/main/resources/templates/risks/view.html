@@ -68,8 +68,10 @@
                                 <div><span>Vurdering for samfundet: </span><i th:text="(${risk.society} ? 'ja' : 'nej')" style="margin-bottom: 0px;"></i></div>
                             </div>
                             <div class="col-lg-4 col-md-6">
-                                <div th:unless="${risk.presentAtMeeting == null || risk.presentAtMeeting.size() == 0}"><span>Tilstede: </span></div>
-                                <p><i th:text="${presentAtMeetingName}" style="margin-bottom: 0;"></i></p>
+                                <div th:classappend="${@fieldVisibilityService.hiddenClass('THREAT_ASSESSMENT', 'presentAtMeeting')}">
+                                    <div th:unless="${risk.presentAtMeeting == null || risk.presentAtMeeting.size() == 0}"><span>Tilstede: </span></div>
+                                    <p><i th:text="${presentAtMeetingName}" style="margin-bottom: 0;"></i></p>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -328,7 +330,7 @@
                                             </td>
                                             <td th:id="'row' + ${row.index} + 'ResidualRiskScore'" class="riskViewTd riskViewResidual residualRiskScores" th:title="${riskScoreExplainer}"></td>
                                         </tr>
-                                        <tr th:classappend="'categoryRow' + ${stat.index} + ' rowId' + ${row.index}">
+                                        <tr th:classappend="${'categoryRow' + stat.index + ' rowId' + row.index + ' ' + @fieldVisibilityService.hiddenClass('THREAT_ASSESSMENT', 'problem')}">
                                             <td class="riskViewTh">Problemstilling</td>
                                             <td class="riskViewTd editCell" colspan="17">
                                                 <div class="excel-textarea-container">
@@ -336,7 +338,7 @@
                                                 </div>
                                             </td>
                                         </tr>
-                                        <tr th:classappend="'categoryRow' + ${stat.index} + ' rowId' + ${row.index}">
+                                        <tr th:classappend="${'categoryRow' + stat.index + ' rowId' + row.index + ' ' + @fieldVisibilityService.hiddenClass('THREAT_ASSESSMENT', 'relatedPrecautions')}">
                                             <td class="riskViewTh">Eksisterende foranstaltninger</td>
                                             <td class="riskViewTd editCell" colspan="17">
                                                 <div>
@@ -350,7 +352,7 @@
                                                 </div>
                                             </td>
                                         </tr>
-                                        <tr th:classappend="'categoryRow' + ${stat.index} + ' rowId' + ${row.index}">
+                                        <tr th:classappend="${'categoryRow' + stat.index + ' rowId' + row.index + ' ' + @fieldVisibilityService.hiddenClass('THREAT_ASSESSMENT', 'additionalMeasures')}">
                                             <td class="riskViewTh">Supplerende bemærkninger<br><small class="text-muted">til foranstaltninger, der ikke er oprettet i løsningen</small></td>
                                             <td class="riskViewTd editCell" colspan="17">
                                                 <div class="excel-textarea-container">
@@ -358,7 +360,7 @@
                                                 </div>
                                             </td>
                                         </tr>
-                                        <tr th:classappend="'categoryRow' + ${stat.index} + ' rowId' + ${row.index}">
+                                        <tr th:classappend="${'categoryRow' + stat.index + ' rowId' + row.index + ' ' + @fieldVisibilityService.hiddenClass('THREAT_ASSESSMENT', 'elaboration')}">
                                             <td class="riskViewTh">Uddybning af risikohåndtering</td>
                                             <td class="riskViewTd editCell" colspan="17">
                                                 <div class="excel-textarea-container">
@@ -423,7 +425,7 @@
                                 </th:block>
                             </tbody>
                         </table>
-                        <div class="mb-4 mt-4">
+                        <div class="mb-4 mt-4" th:classappend="${@fieldVisibilityService.hiddenClass('THREAT_ASSESSMENT', 'comment')}">
                             <h5>Kommentar</h5>
                             <textarea id="riskCommentArea" th:value="${risk.comment}" class="form-control editField" placeholder="Indtast kommentarer til risikovurderingen" rows="3" th:text="${risk.comment}"></textarea>
                         </div>

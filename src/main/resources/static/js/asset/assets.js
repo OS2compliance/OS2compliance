@@ -601,7 +601,7 @@ function initGrid() {
 
     const customGridFunctions = new CustomGridFunctions(grid, gridAssetsUrl, datatableId);
 
-    new ColumnOptions(datatableId, grid, ['navn', 'allowedActions'], ['navn', 'allowedActions','type','status' ], ['id', 'kitos', 'riskScore', 'riskData'], '.tableOptionsContainer', 8, true)
+    new ColumnOptions(datatableId, grid, ['navn', 'allowedActions'], ['navn', 'allowedActions','type','status' ], ['id', 'kitos', 'riskScore', 'riskData', ...(window.hiddenColumnIds ?? [])], '.tableOptionsContainer', 8, true)
 
     initSaveAsExcelButton(customGridFunctions, 'asset', 'assets', 'Aktiver')
 }

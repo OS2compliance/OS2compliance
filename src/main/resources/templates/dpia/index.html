@@ -88,6 +88,7 @@
         const exportDataUrl = restUrl + "/export";
         const deleteUrl = restUrl+"/delete";
         const superuser = [[${superuser}]];
+        var hiddenColumnIds = [[${@fieldVisibilityService.getHiddenGridColumnIds('DPIA')}]];
         let token = document.getElementsByName("_csrf")[0].getAttribute("content");
 
     +]*/
