@@ -124,6 +124,7 @@ public class AssetService implements TagableService<Asset> {
 	private final S3Service s3Service;
 	private final HtmlToDocxExporterService htmlToDocxExporterService;
 	private final NotifyService notifyService;
+	private final InactiveAssetTaskService inactiveAssetTaskService;
 	private final OrganisationService organisationService;
 
 	public boolean isResponsibleFor(Asset asset) {
@@ -214,12 +215,23 @@ public class AssetService implements TagableService<Asset> {
 	}
 
 	// The single place Asset.active should be toggled from - centralizes the
-	// "system-triggered deactivation" notification so callers don't need to know about it.
+	// "system-triggered deactivation" notification and the tagging of the asset's open tasks.
 	public void setActive(final Asset asset, final boolean active) {
 		final boolean wasActive = asset.isActive();
 		asset.setActive(active);
 		if (wasActive && !active && SecurityUtil.isSystemOrigin()) {
 			notifyService.notifyAssetSystemDeactivated(asset);
+		}
+
+		if (asset.getId() == null) {
+			return;
+		}
+
+		if (wasActive && !active) {
+			inactiveAssetTaskService.onAssetInactivated(asset);
+		}
+		else if (!wasActive && active) {
+			inactiveAssetTaskService.onAssetReactivated(asset);
 		}
 	}
 
