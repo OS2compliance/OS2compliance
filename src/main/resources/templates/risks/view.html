@@ -370,7 +370,7 @@
                                             <td class="riskViewTh">Opgaver og kontroller</td>
                                             <td class="riskViewTd" colspan="17">
                                                 <span th:each="task : ${row.tasks}">
-                                                    <a th:href="'/tasks/' + ${task.id}">
+                                                    <a th:href="'/tasks/' + ${task.id}" class="threatTaskLink" th:attr="data-taskid=${task.id},data-rowid=${row.index}">
                                                         <span class="badge bg-secondary fs-6" th:text="${task.name}"></span>
                                                     </a>
                                                 </span>

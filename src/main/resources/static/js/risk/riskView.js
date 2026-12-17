@@ -750,6 +750,12 @@ function pageLoaded() {
         handleCategoryRow(i);
         categoryRows[i].addEventListener('click', categoryRowClicked, false);
     }
+    const linkedThreat = threatRowOfLinkedTask();
+    if (linkedThreat) {
+        sessionStorage.setItem(`openedRowIndex${riskId}`, linkedThreat.dataset.index);
+        // fonts and stylesheets change the height of the sticky table header until load
+        window.addEventListener('load', () => scrollToThreat(linkedThreat), {once: true});
+    }
     const openedRow = sessionStorage.getItem(`openedRowIndex${riskId}`);
     if (openedRow !== null && openedRow !== undefined) {
         handleCategoryRow(openedRow);
@@ -932,4 +938,21 @@ function pageLoaded() {
     const catalogSelect = document.getElementById('editThreatCatalogSelect');
     initSelectWithConfirmation(catalogSelect, 'form-control', {searchChoices: true});
 
+}
+
+function threatRowOfLinkedTask() {
+    const match = location.hash.match(/^#task-(\d+)$/);
+    if (!match) {
+        return null;
+    }
+    // the page reloads after several edits; only the arrival from the task should move the view
+    history.replaceState(null, '', location.pathname + location.search);
+    const taskLink = document.querySelector(`.threatTaskLink[data-taskid="${match[1]}"]`);
+    return taskLink ? document.getElementById('row' + taskLink.dataset.rowid) : null;
+}
+
+function scrollToThreat(row) {
+    // the sticky table header would otherwise cover the row
+    const headerHeight = row.closest('table').tHead.offsetHeight;
+    window.scrollTo({top: row.getBoundingClientRect().top + window.scrollY - headerHeight, behavior: 'instant'});
 }
