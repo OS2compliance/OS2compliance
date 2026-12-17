@@ -63,6 +63,7 @@ function loadAssessment(threatAssessmentId) {
         .then(html => {
             const parsed = new DOMParser().parseFromString(html, 'text/html');
 
+            closeOpenDialogs();
             document.getElementById('content').innerHTML = parsed.getElementById('riskViewContentRoot').innerHTML;
             document.getElementById('riskViewModals').innerHTML = parsed.getElementById('riskViewModalsRoot').innerHTML;
 
@@ -77,6 +78,22 @@ function loadAssessment(threatAssessmentId) {
             initRelatedTagList();
             initRiskAssessmentTabs();
         });
+}
+
+// loadAssessment's content swap removes modal elements from the DOM, so any open modal must be closed first.
+// Otherwise Bootstrap never gets to remove its backdrop and the page stays greyed out and locked.
+function closeOpenDialogs() {
+    document.querySelectorAll('.modal.show').forEach(modal => {
+        bootstrap.Modal.getInstance(modal)?.hide();
+    });
+    document.querySelectorAll('.modal-backdrop').forEach(backdrop => backdrop.remove());
+    document.body.classList.remove('modal-open');
+    document.body.style.removeProperty('overflow');
+    document.body.style.removeProperty('padding-right');
+
+    if (window.Swal?.isVisible()) {
+        Swal.close();
+    }
 }
 
 function rebindCreateTaskButton() {
