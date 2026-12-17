@@ -20,6 +20,7 @@ import java.util.UUID;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doReturn;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -42,7 +43,8 @@ public class ApiCreateMinimalTest extends BaseIntegrationTest {
 	public void assetWithoutSupplier() throws Exception {
 		mockMvc.perform(post("/api/v1/assets").header("ApiKey", "dummy").contentType(MediaType.APPLICATION_JSON)
 						.content("{ \"name\": \"Aktiv uden leverandør\", \"assetType\": { \"identifier\": \"asset-type-it-system-123456\" } }"))
-				.andExpect(status().isCreated());
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.active").value(true));
 	}
 
 	@Test

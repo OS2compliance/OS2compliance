@@ -296,7 +296,7 @@ public class Asset extends Relatable implements HasMultipleResponsibleUsers, Has
 	public void replaceProductLinks(final List<String> urls) {
 		final Map<String, String> namesByUrl = productLinks.stream()
 				.filter(link -> link.getName() != null)
-				.collect(Collectors.toMap(AssetProductLink::getUrl, AssetProductLink::getName, (first, second) -> first));
+				.collect(Collectors.toMap(link -> AbstractLink.withScheme(link.getUrl()), AssetProductLink::getName, (first, second) -> first));
 		productLinks.clear();
 		urls.stream()
 				.map(AbstractLink::withScheme)

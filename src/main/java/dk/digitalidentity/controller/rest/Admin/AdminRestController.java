@@ -4,11 +4,13 @@ import dk.digitalidentity.event.EmailEvent;
 import dk.digitalidentity.mapping.RelatableMapper;
 import dk.digitalidentity.model.dto.EmailTemplateDTO;
 import dk.digitalidentity.model.dto.RelatableDTO;
+import dk.digitalidentity.model.dto.SourceSystemDTO;
 import dk.digitalidentity.model.entity.EmailTemplate;
 import dk.digitalidentity.model.entity.Relatable;
 import dk.digitalidentity.model.entity.User;
 import dk.digitalidentity.security.annotations.crud.RequireUpdateAll;
 import dk.digitalidentity.security.annotations.sections.RequireAdmin;
+import dk.digitalidentity.service.AssetFieldOwnershipService.Client;
 import dk.digitalidentity.service.EmailTemplateService;
 import dk.digitalidentity.service.MailImageService;
 import dk.digitalidentity.service.RelatableService;
@@ -33,6 +35,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -92,9 +95,13 @@ public class AdminRestController {
         return new ResponseEntity<>(HttpStatus.OK);
     }
 
+	/** maintainedBy: the API key that maintains the system owners of the asset, so it cannot be transferred; null if none. */
+	public record ResponsibilityDTO(Long id, String name, String type, String typeMessage, SourceSystemDTO maintainedBy) {
+	}
+
     @RequireUpdateAll
     @GetMapping("responsibilities/{uuid}")
-    public ResponseEntity<List<RelatableDTO>> getResponsibilities(@PathVariable final String uuid) {
+    public ResponseEntity<List<ResponsibilityDTO>> getResponsibilities(@PathVariable final String uuid) {
         final User sourceUser = userService.findByUuidIncludingInactive(uuid).orElse(null);
         if (sourceUser == null) {
             return ResponseEntity.ok(List.of());
@@ -105,7 +112,14 @@ public class AdminRestController {
                         .anyMatch(user -> user != null && user.getUuid().equals(uuid)))
                 .collect(Collectors.toList());
 
-        return ResponseEntity.ok(relatableMapper.toDTO(relatables));
+        final Map<Long, Client> maintainers = responsibilityTransferService.apiClientsMaintainingSystemOwners(relatables);
+        return ResponseEntity.ok(relatables.stream()
+                .map(relatable -> {
+                    final Client client = maintainers.get(relatable.getId());
+                    return new ResponsibilityDTO(relatable.getId(), relatable.getName(), relatable.getRelationType().name(),
+                            relatable.getRelationType().getMessage(), client == null ? null : SourceSystemDTO.of(client));
+                })
+                .toList());
     }
 
 	@RequireUpdateAll
@@ -122,13 +136,20 @@ public class AdminRestController {
 		}
 	}
 
+	/** maintainedBy: the API key that maintains the system owners, if that is why it was skipped. */
+	public record SkippedDTO(long id, String role, String maintainedBy) {
+	}
+
 	@RequireUpdateAll
 	@PostMapping("transfer/responsibilities")
-	public ResponseEntity<?> transferResponsibilities(@RequestBody final TransferResponsibilityDTO dto) {
+	public List<SkippedDTO> transferResponsibilities(@RequestBody final TransferResponsibilityDTO dto) {
 		final User targetUser = userService.findByUuid(dto.transferTo()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 		// Only what the user has chosen is transferred, and what the user is not responsible for is skipped
-		responsibilityTransferService.transfer(dto.transferFrom(), targetUser, dto.relatableIds(), dto.oversightAssetIds());
-		return new ResponseEntity<>(HttpStatus.OK);
+		return responsibilityTransferService.transfer(dto.transferFrom(), targetUser, dto.relatableIds(), dto.oversightAssetIds()).skipped().stream()
+				.map(skipped -> new SkippedDTO(skipped.id(),
+						skipped.role() == ResponsibilityTransferService.Role.OVERSIGHT_RESPONSIBLE ? "oversight" : "responsible",
+						skipped.maintainedBy()))
+				.toList();
 	}
 
     /*

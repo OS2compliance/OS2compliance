@@ -1,6 +1,7 @@
 package dk.digitalidentity.model.entity;
 
 import dk.digitalidentity.model.entity.enums.RelationType;
+import dk.digitalidentity.security.SecurityUtil;
 import jakarta.persistence.Access;
 import jakarta.persistence.AccessType;
 import jakarta.persistence.CascadeType;
@@ -145,7 +146,7 @@ public abstract class Relatable {
 			updatedAt = createdAt;
 		}
 		if (createdBy == null) {
-			createdBy = "system";
+			createdBy = SecurityUtil.getApiClient().map(SecurityUtil.ApiClientIdentity::name).orElse("system");
 		}
 	}
 

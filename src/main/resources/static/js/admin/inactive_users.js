@@ -1,8 +1,11 @@
 import { initSaveAsExcelButtonClientside } from "/js/excel-export/excel-export-init.js";
+import { createSourceSystemMark } from "/js/component/source-system-mark.js";
 
 let transferToChoice, transferFromChoice, transferFromSelect, transferToSelect, transferResponsibilityModal;
 
 const token = document.getElementsByName("_csrf")[0].getAttribute("content");
+const SELECTABLE_ENTITIES = '#entityTable .entity-checkbox:not(:disabled)';
+const CHECKED_ENTITIES = '#entityTable .entity-checkbox:checked';
 
 const defaultClassName = {
     table: 'table table-striped',
@@ -15,11 +18,11 @@ document.addEventListener("DOMContentLoaded", function(event) {
     buttonHandler();
 });
 
-function transferResponsibility() {
+async function transferResponsibility() {
     const transferFrom = transferFromSelect.value;
     const transferTo = transferToSelect.value;
 
-    const checkedBoxes = Array.from(document.querySelectorAll('#entityTable .entity-checkbox:checked'));
+    const checkedBoxes = Array.from(document.querySelectorAll(CHECKED_ENTITIES));
     const idsForRole = (role) => checkedBoxes
         .filter(checkbox => checkbox.dataset.role === role)
         .map(checkbox => Number(checkbox.dataset.id));
@@ -32,16 +35,49 @@ function transferResponsibility() {
         "oversightAssetIds": idsForRole('oversight')
     };
 
-    postData(`/rest/admin/transfer/responsibilities`, payload).then((response) => {
+    let skipped;
+    try {
+        const response = await postData(`/rest/admin/transfer/responsibilities`, payload);
         if (!response.ok) {
             throw new Error(`${response.status} ${response.statusText}`);
         }
-        toastService.info("Ansvaret er overført");
-        document.querySelector('#transferResponsibilityModal .btn-close').click();
-        setTimeout(() => {
-            location.reload();
-        }, 1000);
-    }).catch(error => {toastService.error(error)});
+        skipped = await response.json();
+    } catch (error) {
+        console.error(error);
+        toastService.error("Ansvaret kunne ikke overføres");
+        return;
+    }
+
+    document.querySelector('#transferResponsibilityModal .btn-close').click();
+    if (skipped.length) {
+        await showSkipped(skipped, checkedBoxes);
+        location.reload();
+        return;
+    }
+    toastService.info("Ansvaret er overført");
+    setTimeout(() => {
+        location.reload();
+    }, 1000);
+}
+
+function showSkipped(skipped, checkedBoxes) {
+    const list = document.createElement('ul');
+    list.className = 'text-start';
+    skipped.forEach(item => {
+        const entry = document.createElement('li');
+        entry.textContent = `${nameOfChecked(item, checkedBoxes)}: ${item.maintainedBy ? systemOwnersMaintainedTitle(item.maintainedBy) : 'Kunne ikke overføres'}`;
+        list.appendChild(entry);
+    });
+    return Swal.fire({ icon: 'warning', title: 'Ikke alt blev overført', html: list });
+}
+
+function nameOfChecked(item, checkedBoxes) {
+    const checkbox = checkedBoxes.find(box => box.dataset.role === item.role && Number(box.dataset.id) === item.id);
+    return checkbox?.labels[0]?.textContent ?? item.id;
+}
+
+function systemOwnersMaintainedTitle(systemName) {
+    return `Systemejer vedligeholdes i ${systemName} – rettes dér`;
 }
 
 function initModalWithDefaultTransferFrom(elem) {
@@ -142,12 +178,18 @@ function createEntityGroup(groupId, title, groupItems, role) {
         checkbox.id = checkboxId;
         checkbox.dataset.id = item.id;
         checkbox.dataset.role = role;
-        checkbox.checked = true;
+        checkbox.checked = !item.maintainedBy;
+        checkbox.disabled = !!item.maintainedBy;
 
         const label = document.createElement('label');
         label.className = 'form-check-label';
         label.htmlFor = checkboxId;
         label.textContent = item.name;
+        if (item.maintainedBy) {
+            const mark = createSourceSystemMark(item.maintainedBy.name, item.maintainedBy.iconPath, systemOwnersMaintainedTitle(item.maintainedBy.name));
+            mark.classList.add('ms-1');
+            label.appendChild(mark);
+        }
 
         formCheck.append(checkbox, label);
         groupBody.appendChild(formCheck);
@@ -158,13 +200,13 @@ function createEntityGroup(groupId, title, groupItems, role) {
 }
 
 function setAllEntitiesChecked(checked) {
-    document.querySelectorAll('#entityTable .entity-checkbox').forEach(checkbox => checkbox.checked = checked);
+    document.querySelectorAll(SELECTABLE_ENTITIES).forEach(checkbox => checkbox.checked = checked);
     updateSelectedEntityCount();
 }
 
 function updateSelectedEntityCount() {
-    const total = document.querySelectorAll('#entityTable .entity-checkbox').length;
-    const checked = document.querySelectorAll('#entityTable .entity-checkbox:checked').length;
+    const total = document.querySelectorAll(SELECTABLE_ENTITIES).length;
+    const checked = document.querySelectorAll(CHECKED_ENTITIES).length;
 
     const countLabel = document.getElementById('selectedEntityCount');
     if (countLabel) {
@@ -308,8 +350,8 @@ function pageLoaded() {
 function buttonHandler() {
     document.addEventListener('click', (event) => {
         if (event.target.closest('.toggleAllEntities')) {
-            const total = document.querySelectorAll('#entityTable .entity-checkbox').length;
-            const checked = document.querySelectorAll('#entityTable .entity-checkbox:checked').length;
+            const total = document.querySelectorAll(SELECTABLE_ENTITIES).length;
+            const checked = document.querySelectorAll(CHECKED_ENTITIES).length;
             setAllEntitiesChecked(!(checked === total && total > 0));
         }
 

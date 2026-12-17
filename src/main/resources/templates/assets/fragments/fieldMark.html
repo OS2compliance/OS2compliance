@@ -1,0 +1,8 @@
+<th:block th:fragment="mark(mark)" xmlns:th="http://www.thymeleaf.org">
+    <th:block th:if="${mark != null}">
+        <img th:if="${mark.kitos}" class="kitosLogo" src="/img/kitos_icon.svg" alt="OS2kitos Logo" th:classappend="${mark.grayscale} ? 'grayscale' : ''"
+             th:title="${!mark.locked} ? null : (${mark.grayscale} ? 'Vedligeholdtes i OS2kitos, før koblingen blev fjernet' : 'Vedligeholdes i OS2kitos – rettes dér')">
+        <img th:if="${!mark.kitos && mark.iconPath != null}" class="sourceSystemIcon" th:src="@{${mark.iconPath}}" th:alt="${mark.owner}" th:title="|Vedligeholdes i ${mark.owner} – rettes dér|">
+        <i th:if="${!mark.kitos && mark.iconPath == null}" class="pli-cloud-lock" th:title="|Vedligeholdes i ${mark.owner} – rettes dér|"></i>
+    </th:block>
+</th:block>

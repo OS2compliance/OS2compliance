@@ -33,6 +33,7 @@
                             </nav>
                             <h1 class="page-title mb-0 mt-2 justify-content-end">
                                 <span th:text="${asset.name}"></span>
+                                <th:block th:replace="~{assets/fragments/fieldMark :: mark(${fieldMarks['name']})}"></th:block>
                                 <button type="button"
                                         class="btn btn-secondary btn-sm ms-2"
                                         data-bs-toggle="modal"
@@ -97,12 +98,12 @@
                                         <div class="col-sm-12 col-md-12 col-lg-12 col-xl-6 gx-4">
                                             <input th:field="*{id}" hidden>
 
-                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'responsibleUsers')}">
+                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'responsibleUsers')}" data-field="responsibleUsers">
                                                 <label for="responsibleUsers"
                                                     class="col-sm-3 col-form-label">
                                                     <span th:text="${customSystemOwnerInput.settingValue}"></span>
                                                     &nbsp;
-                                                    <img th:if="${isKitos}" class="kitosLogo" src="/img/kitos_icon.svg" alt="OS2kitos Logo" th:classappend="${isOldKitos} ? 'grayscale' : ''">
+                                                    <th:block th:replace="~{assets/fragments/fieldMark :: mark(${fieldMarks['responsibleUsers']})}"></th:block>
                                                 </label>
                                                 <div class="col-sm-9">
                                                     <select class="form-control form-select choices__input"
@@ -115,9 +116,9 @@
                                                 </div>
                                             </div>
 
-                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'assetType')}">
+                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'assetType')}" data-field="assetType">
                                                 <label for="systemType"
-                                                    class="col-sm-3 col-form-label">Systemtype</label>
+                                                    class="col-sm-3 col-form-label">Systemtype <th:block th:replace="~{assets/fragments/fieldMark :: mark(${fieldMarks['assetType']})}"></th:block></label>
                                                 <div class="col-sm-9">
                                                     <select class="form-control editField" id="systemType" th:field="*{assetType}" disabled>
                                                         <option th:each="type : ${allAssetTypes}" th:value="${type.id}" th:text="${type.caption}" th:selected="${type.id} == *{assetType.id}"></option>
@@ -125,10 +126,10 @@
                                                 </div>
                                             </div>
 
-                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'supplier')}">
+                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'supplier')}" data-field="supplier">
                                                 <label for="supplier"
                                                     class="col-sm-3 col-form-label">Leverandør
-                                                    <img th:if="${isKitos}" class="kitosLogo" src="/img/kitos_icon.svg" alt="OS2kitos Logo" th:classappend="${isOldKitos} ? 'grayscale' : ''">
+                                                    <th:block th:replace="~{assets/fragments/fieldMark :: mark(${fieldMarks['supplier']})}"></th:block>
                                                 </label>
                                                 <div class="col-sm-9">
                                                     <select class="form-control form-select choices__input"
@@ -144,12 +145,12 @@
                                             </div>
 
 
-                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'managers')}">
+                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'managers')}" data-field="managers">
                                                 <label for="managers"
                                                     class="col-sm-3 col-form-label">
                                                     <span th:text="${customSystemResponsibleInput.settingValue}"></span>
                                                     &nbsp;
-                                                    <img th:if="${isKitos}" class="kitosLogo" src="/img/kitos_icon.svg" alt="OS2kitos Logo" th:classappend="${isOldKitos} ? 'grayscale' : ''">
+                                                    <th:block th:replace="~{assets/fragments/fieldMark :: mark(${fieldMarks['managers']})}"></th:block>
                                                 </label>
                                                 <div class="col-sm-9">
                                                     <select class="form-control form-select choices__input"
@@ -162,8 +163,8 @@
                                                 </div>
                                             </div>
 
-                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'departments')}">
-                                                <label for="departmentSelect" class="col-sm-3 col-form-label">Ansvarlige forvaltninger</label>
+                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'departments')}" data-field="departments">
+                                                <label for="departmentSelect" class="col-sm-3 col-form-label">Ansvarlige forvaltninger <th:block th:replace="~{assets/fragments/fieldMark :: mark(${fieldMarks['departments']})}"></th:block></label>
                                                 <div class="col-sm-9">
                                                     <select class="form-select choices__input" th:field="*{departments}"
                                                             data-trigger="" name="forvaltning" id="departmentSelect" tabindex="-1" multiple="multiple" disabled>
@@ -172,9 +173,9 @@
                                                 </div>
                                             </div>
 
-                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'assetStatus')}">
+                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'assetStatus')}" data-field="assetStatus">
                                                 <label for="assetStatus"
-                                                       class="col-sm-3 col-form-label">Status</label>
+                                                       class="col-sm-3 col-form-label">Status <th:block th:replace="~{assets/fragments/fieldMark :: mark(${fieldMarks['assetStatus']})}"></th:block></label>
                                                 <div class="col-sm-9">
                                                     <select class="form-control form-select editField"
                                                             th:field="*{assetStatus}" name="assetStatus" id="assetStatus"
@@ -187,9 +188,9 @@
                                                 </div>
                                             </div>
 
-                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'assetCategory')}">
+                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'assetCategory')}" data-field="assetCategory">
                                                 <label for="assetCategory"
-                                                       class="col-sm-3 col-form-label">Kategori</label>
+                                                       class="col-sm-3 col-form-label">Kategori <th:block th:replace="~{assets/fragments/fieldMark :: mark(${fieldMarks['assetCategory']})}"></th:block></label>
                                                 <div class="col-sm-9">
                                                     <select class="form-control form-select editField"
                                                             th:field="*{assetCategory}" name="assetCategory" id="assetCategory"
@@ -202,10 +203,10 @@
                                                 </div>
                                             </div>
 
-                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'description')}">
+                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'description')}" data-field="description">
                                                 <label for="description"
                                                     class="col-sm-3 col-form-label">Beskrivelse
-                                                    <img th:if="${isKitos}" class="kitosLogo" src="/img/kitos_icon.svg" alt="OS2kitos Logo" th:classappend="${isOldKitos} ? 'grayscale' : ''">
+                                                    <th:block th:replace="~{assets/fragments/fieldMark :: mark(${fieldMarks['description']})}"></th:block>
                                                 </label>
                                                 <div class="col-sm-9">
                                                     <div class="input-group">
@@ -215,12 +216,12 @@
                                                 </div>
                                             </div>
 
-                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'operationResponsibleUsers')}">
+                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'operationResponsibleUsers')}" data-field="operationResponsibleUsers">
                                                 <label for="managers"
                                                        class="col-sm-3 col-form-label">
                                                     <span th:text="${customSystemOperationResponsibleInput.settingValue}"></span>
                                                     &nbsp;
-                                                    <img th:if="${isKitos}" class="kitosLogo" src="/img/kitos_icon.svg" alt="OS2kitos Logo" th:classappend="${isOldKitos} ? 'grayscale' : ''">
+                                                    <th:block th:replace="~{assets/fragments/fieldMark :: mark(${fieldMarks['operationResponsibleUsers']})}"></th:block>
                                                 </label>
                                                 <div class="col-sm-9">
                                                     <select class="form-control form-select choices__input"
@@ -233,17 +234,16 @@
                                                 </div>
                                             </div>
 
-                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'active')}">
+                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'active')}" data-field="active">
                                                 <label for="activeAsset" class="col-sm-3 col-form-label">
                                                     Aktiv/Inaktiv
                                                     &nbsp;
-                                                    <img th:if="${isKitos}" class="kitosLogo" src="/img/kitos_icon.svg" alt="OS2kitos Logo" th:classappend="${isOldKitos} ? 'grayscale' : ''">
+                                                    <th:block th:replace="~{assets/fragments/fieldMark :: mark(${fieldMarks['active']})}"></th:block>
                                                 </label>
                                                 <div class="col-sm-9">
                                                     <select class="form-control form-select editField"
                                                             th:field="*{active}" id="activeAsset"
-                                                            tabindex="-1" disabled
-                                                            th:attr="data-kitos-locked=${isKitosUsage}">
+                                                            tabindex="-1" disabled>
                                                         <option th:value="true">Aktiv</option>
                                                         <option th:value="false">Inaktiv</option>
                                                     </select>
@@ -252,8 +252,8 @@
                                         </div>
                                         <!-- Column 2 -->
                                         <div class="col-sm-12 col-md-12 col-lg-12 col-xl-6 gx-4">
-                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'productLinks')}">
-                                                <label class="col-sm-3 col-form-label">Referencer/links</label>
+                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'productLinks')}" data-field="productLinks">
+                                                <label class="col-sm-3 col-form-label">Referencer/links <th:block th:replace="~{assets/fragments/fieldMark :: mark(${fieldMarks['productLinks']})}"></th:block></label>
                                                 <div class="col-sm-9">
                                                     <!-- view mode -->
                                                     <div id="productLinksViewContainer" class="editField">
@@ -303,9 +303,9 @@
 
                                             <hr />
 
-                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'criticality')}">
+                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'criticality')}" data-field="criticality">
                                                 <label for="criticality"
-                                                    class="col-sm-3 col-form-label">Kritikalitet</label>
+                                                    class="col-sm-3 col-form-label">Kritikalitet <th:block th:replace="~{assets/fragments/fieldMark :: mark(${fieldMarks['criticality']})}"></th:block></label>
                                                 <div class="col-sm-9">
                                                     <select class="form-control form-select editField"
                                                         th:field="*{criticality}" name="criticality" id="criticality"
@@ -318,9 +318,9 @@
                                                 </div>
                                             </div>
 
-                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'sociallyCritical')}">
+                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'sociallyCritical')}" data-field="sociallyCritical">
                                                 <label for="sociallyCritical"
-                                                    class="col-sm-3 col-form-label">Samfundskritisk</label>
+                                                    class="col-sm-3 col-form-label">Samfundskritisk <th:block th:replace="~{assets/fragments/fieldMark :: mark(${fieldMarks['sociallyCritical']})}"></th:block></label>
                                                 <div class="col-sm-9 my-auto">
                                                     <div class="form-check">
                                                         <input id="sociallyCritical" th:field="*{sociallyCritical}"
@@ -330,11 +330,11 @@
                                                 </div>
                                             </div>
 
-                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'aiStatus')}">
+                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'aiStatus')}" data-field="aiStatus">
                                                 <label for="aiStatus" class="col-sm-3 col-form-label">
                                                     Anvender løsningen AI?
                                                     &nbsp;
-                                                    <img th:if="${isKitos}" class="kitosLogo" src="/img/kitos_icon.svg" alt="OS2kitos Logo" th:classappend="${isOldKitos} ? 'grayscale' : ''">
+                                                    <th:block th:replace="~{assets/fragments/fieldMark :: mark(${fieldMarks['aiStatus']})}"></th:block>
                                                 </label>
                                                 <div class="col-sm-9">
                                                     <select class="form-control form-select editField"
@@ -347,9 +347,9 @@
                                                 </div>
                                             </div>
 
-                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'emergencyPlanLink')}">
+                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'emergencyPlanLink')}" data-field="emergencyPlanLink">
                                                 <label for="emergencyPlanLink"
-                                                    class="col-sm-3 col-form-label">Nødplan</label>
+                                                    class="col-sm-3 col-form-label">Nødplan <th:block th:replace="~{assets/fragments/fieldMark :: mark(${fieldMarks['emergencyPlanLink']})}"></th:block></label>
                                                 <div class="col-sm-9">
                                                     <a class="form-control-link editField" id="emergencyPlanLink"
                                                         th:href="*{@linkHelper.linkify(emergencyPlanLink)}"
@@ -359,9 +359,9 @@
                                                 </div>
                                             </div>
 
-                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'reEstablishmentPlanLink')}">
+                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'reEstablishmentPlanLink')}" data-field="reEstablishmentPlanLink">
                                                 <label for="reEstablishmentPlanLink"
-                                                    class="col-sm-3 col-form-label">Reetableringsplan</label>
+                                                    class="col-sm-3 col-form-label">Reetableringsplan <th:block th:replace="~{assets/fragments/fieldMark :: mark(${fieldMarks['reEstablishmentPlanLink']})}"></th:block></label>
                                                 <div class="col-sm-9">
                                                     <a class="form-control-link editField" id="reEstablishmentPlanLink"
                                                         th:href="*{@linkHelper.linkify(reEstablishmentPlanLink)}"
@@ -373,9 +373,9 @@
 
                                             <hr />
 
-                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'contractLink')}">
+                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'contractLink')}" data-field="contractLink">
                                                 <label for="contractLink"
-                                                    class="col-sm-3 col-form-label">Kontrakt</label>
+                                                    class="col-sm-3 col-form-label">Kontrakt <th:block th:replace="~{assets/fragments/fieldMark :: mark(${fieldMarks['contractLink']})}"></th:block></label>
                                                 <div class="col-sm-9">
                                                     <a class="form-control-link editField" id="contractLink"
                                                         th:href="*{@linkHelper.linkify(contractLink)}" th:text="*{contractLink}"></a>
@@ -384,19 +384,19 @@
                                                 </div>
                                             </div>
 
-                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'contractDate')}">
+                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'contractDate')}" data-field="contractDate">
                                                 <label for="contractDate"
                                                     class="col-sm-3 col-form-label">
                                                     Kontraktdato &nbsp;
-                                                    <img th:if="${isKitos}" class="kitosLogo" src="/img/kitos_icon.svg" alt="OS2kitos Logo" th:classappend="${isOldKitos} ? 'grayscale' : ''">
+                                                    <th:block th:replace="~{assets/fragments/fieldMark :: mark(${fieldMarks['contractDate']})}"></th:block>
                                                 </label>
                                                 <div class="col-sm-9 my-auto">
-                                                    <div th:if="${isKitos}" th:hidden="*{contractDate == null}">
+                                                    <div th:if="${lockedFields.contains('contractDate')}" th:hidden="*{contractDate == null}">
                                                         <input id="contractDate" type="text"
                                                                class="form-control datepicker"
                                                                th:field="*{contractDate}" readonly>
                                                     </div>
-                                                    <div th:unless="${isKitos}" class="input-group" th:hidden="*{contractDate == null}">
+                                                    <div th:unless="${lockedFields.contains('contractDate')}" class="input-group" th:hidden="*{contractDate == null}">
                                                         <input id="contractDate" type="text"
                                                             class="form-control editField datepicker"
                                                             th:field="*{contractDate}">
@@ -412,19 +412,19 @@
                                                 </div>
                                             </div>
 
-                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'contractTermination')}">
+                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'contractTermination')}" data-field="contractTermination">
                                                 <label for="contractTermination"
                                                     class="col-sm-3 col-form-label">
                                                     Kontraktophør &nbsp;
-                                                    <img th:if="${isKitos}" class="kitosLogo" src="/img/kitos_icon.svg" alt="OS2kitos Logo" th:classappend="${isOldKitos} ? 'grayscale' : ''">
+                                                    <th:block th:replace="~{assets/fragments/fieldMark :: mark(${fieldMarks['contractTermination']})}"></th:block>
                                                 </label>
                                                 <div class="col-sm-9 my-auto">
-                                                    <div th:if="${isKitos}" th:hidden="*{contractTermination == null}">
+                                                    <div th:if="${lockedFields.contains('contractTermination')}" th:hidden="*{contractTermination == null}">
                                                         <input id="contractTermination" type="text"
                                                                class="form-control datepicker"
                                                                th:field="*{contractTermination}" readonly>
                                                     </div>
-                                                    <div th:unless="${isKitos}" class="input-group" th:hidden="*{contractTermination == null}">
+                                                    <div th:unless="${lockedFields.contains('contractTermination')}" class="input-group" th:hidden="*{contractTermination == null}">
                                                         <input id="contractTermination" type="text"
                                                             class="form-control editField datepicker"
                                                             th:field="*{contractTermination}">
@@ -440,31 +440,31 @@
                                                 </div>
                                             </div>
 
-                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'terminationNotice')}">
+                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'terminationNotice')}" data-field="terminationNotice">
                                                 <label for="terminationNotice"
                                                     class="col-sm-3 col-form-label">
                                                     Opsigelsesvarsel &nbsp;
-                                                    <img th:if="${isKitos}" class="kitosLogo" src="/img/kitos_icon.svg" alt="OS2kitos Logo" th:classappend="${isOldKitos} ? 'grayscale' : ''">
+                                                    <th:block th:replace="~{assets/fragments/fieldMark :: mark(${fieldMarks['terminationNotice']})}"></th:block>
                                                 </label>
                                                 <div class="col-sm-9">
-                                                    <input th:if="${isKitos}" class="form-control" id="terminationNotice"
+                                                    <input th:if="${lockedFields.contains('terminationNotice')}" class="form-control" id="terminationNotice"
                                                            th:value="*{terminationNotice}" readonly>
                                                     <!--                                                 When that field will be an enum -->
                                                     <!--                                                 <select class="form-control form-select" th:field="*{criticality}" name="criticality" id="criticality" tabindex="-1" disabled> -->
                                                     <!--                                                     <option th:each="crit : ${T(dk.digitalidentity.model.entity.enums.Criticality).values()}" -->
                                                     <!--                                                             th:value="${crit.name}" th:text="${crit.message}"></option> -->
                                                     <!--                                                 </select> -->
-                                                    <input th:unless="${isKitos}" class="form-control editField" id="terminationNotice"
+                                                    <input th:unless="${lockedFields.contains('terminationNotice')}" class="form-control editField" id="terminationNotice"
                                                         th:field="*{terminationNotice}" disabled>
                                                 </div>
                                             </div>
 
-                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'archive')}">
+                                            <div class="row mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'archive')}" data-field="archive">
                                                 <label for="archive" class="col-sm-3 col-form-label">
                                                     Systemet skal arkiveres
                                                     <span th:if="${isKitos}" class="pli-exclamation text-warning-emphasis fw-bold" title="Denne værdi synkroniseres til OS2kitos, når den ændres"></span>
                                                     &nbsp;
-                                                    <img th:if="${isKitos}" class="kitosLogo" src="/img/kitos_icon.svg" alt="OS2kitos Logo" th:classappend="${isOldKitos} ? 'grayscale' : ''">
+                                                    <th:block th:replace="~{assets/fragments/fieldMark :: mark(${fieldMarks['archive']})}"></th:block>
                                                 </label>
                                                 <div class="col-sm-9 my-auto">
                                                     <select class="form-control form-select editField" th:field="*{archive}" name="archive" id="archive" tabindex="-1" disabled>
@@ -843,9 +843,7 @@
         /*<![CDATA[*/
 
         /*[+
-            var isKitos = [[${isKitos}]];
-            var isOldKitos = [[${isOldKitos}]];
-            var isKitosUsage = [[${isKitosUsage}]];
+            const lockedFields = [[${lockedFields}]];
             var scaleMap = [[${scale}]];
             var scaleColorMap = [[${riskScoreColorMap}]];
             var riskProfiles = [[${riskProfiles}]];

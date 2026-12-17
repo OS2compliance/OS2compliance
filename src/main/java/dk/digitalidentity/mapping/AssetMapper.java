@@ -179,6 +179,8 @@ public interface AssetMapper {
         @Mapping(source = "assetType", target = "assetType"),
         @Mapping(source = "productLinks", target = "productLinks"),
 		@Mapping(source = "assetCategory", target = "assetCategory", qualifiedByName = "assetCategoryApiName"),
+		@Mapping(target = "maintainedFields", ignore = true),
+		@Mapping(target = "lockedFields", ignore = true),
     })
     AssetEO toEO(Asset asset);
 
@@ -251,7 +253,7 @@ public interface AssetMapper {
         @Mapping(target = "tia", ignore = true),
         @Mapping(target = "assetOversights", ignore = true),
         @Mapping(target = "responsibleUsers", source = "systemOwners"),
-        @Mapping(target = "operationResponsibleUsers", source = "systemOwners"),
+        @Mapping(target = "operationResponsibleUsers", ignore = true),
         @Mapping(target = "suppliers", ignore = true),
         @Mapping(target = "measures", ignore = true),
         @Mapping(target = "dpias", ignore = true),
@@ -267,8 +269,7 @@ public interface AssetMapper {
         @Mapping(target = "oversightResponsibleUser", ignore = true),
         @Mapping(target = "assetType", ignore = true),
 		@Mapping(target = "assetCategory", ignore = true),
-		// Not taken from the payload; the asset starts out "uafklaret" like the other create paths.
-		@Mapping(target = "aiStatus", constant = "UNDECIDED"),
+		@Mapping(target = "aiStatus", source = "aiStatus", defaultValue = "UNDECIDED"),
 		@Mapping(target = "active", ignore = true),
 		@Mapping(target = "dpiaCompletionStatus", ignore = true),
 		@Mapping(target = "threatAssessmentCompletionStatus", ignore = true),

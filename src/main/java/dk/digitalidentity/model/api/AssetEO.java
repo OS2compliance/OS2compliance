@@ -56,8 +56,18 @@ public class AssetEO {
     private String name;
     @Schema(description = "System owners")
     private List<UserEO> systemOwners;
+	@Schema(description = "Operation responsible users")
+	private List<UserEO> operationResponsibleUsers;
+	@Schema(description = "Whether the asset is active")
+	private boolean active;
     @Schema(description = "Asset description", example = ASSET_DESCRIPTION_EXAMPLE)
     private String description;
+	@Schema(description = "Usage of AI in the asset")
+	private AiStatus aiStatus;
+	@Schema(description = "The fields your API key maintains on the asset. They are locked in OS2compliance")
+	private List<AssetFieldEO> maintainedFields;
+	@Schema(description = "The fields another system maintains on the asset, OS2kitos included. Your API key can neither change nor maintain them")
+	private List<AssetFieldEO> lockedFields;
     @Schema(description = "Type of the asset")
     private AssetTypeEO assetType;
     @Schema(description = "Status of the data processing agreement", example = ASSET_DPA_EXAMPLE)

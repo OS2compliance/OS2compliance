@@ -3,18 +3,22 @@ package dk.digitalidentity.controller.api;
 import com.fasterxml.jackson.core.JsonParseException;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonMappingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.exc.InvalidFormatException;
 import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import dk.digitalidentity.exception.ChoiceValueException;
 import dk.digitalidentity.exception.DpiaTemplateException;
+import dk.digitalidentity.exception.LockedFieldsException;
 import dk.digitalidentity.exception.StandardStructureException;
 import dk.digitalidentity.exception.TaskCompletionException;
 import dk.digitalidentity.exception.TaskUpdateException;
 import dk.digitalidentity.exception.ThreatInUseException;
 import dk.digitalidentity.exception.ThreatNotFoundException;
+import dk.digitalidentity.model.api.AssetFieldEO;
 import dk.digitalidentity.model.api.ErrorEO;
 import dk.digitalidentity.model.entity.enums.ThreatDatabaseType;
 import jakarta.servlet.http.HttpServletRequest;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -25,6 +29,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.OffsetDateTime;
 import java.util.Arrays;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 import static dk.digitalidentity.Constants.LOCAL_TZ_ID;
@@ -34,7 +39,9 @@ import static dk.digitalidentity.Constants.LOCAL_TZ_ID;
  * the {@code GlobalExceptionHandler} only covers the MVC controllers.
  */
 @RestControllerAdvice(basePackages = "dk.digitalidentity.controller.api")
+@RequiredArgsConstructor
 public class ApiExceptionHandler {
+	private final ObjectMapper objectMapper;
 
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<ErrorEO> handleResponseStatusException(final ResponseStatusException e, final HttpServletRequest request) {
@@ -137,6 +144,16 @@ public class ApiExceptionHandler {
 		return ResponseEntity.status(status).body(errorEO(status.value(), message, request));
 	}
 
+	@ExceptionHandler(LockedFieldsException.class)
+	public ResponseEntity<ErrorEO> handleLockedFieldsException(final LockedFieldsException e, final HttpServletRequest request) {
+		final String fields = e.getLockedFields().entrySet().stream()
+				.map(locked -> AssetFieldEO.of(locked.getKey()).getApiName() + " (" + Objects.requireNonNullElse(locked.getValue().name(), "another API key") + ")")
+				.collect(Collectors.joining(", "));
+		final ErrorEO error = errorEO(HttpStatus.UNPROCESSABLE_ENTITY.value(), "Maintained by another system: " + fields, request);
+		error.setLockedFields(e.getLockedFields().keySet().stream().map(AssetFieldEO::of).toList());
+		return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(error);
+	}
+
 	@ExceptionHandler(ThreatInUseException.class)
 	public ResponseEntity<ErrorEO> handleThreatInUseException(final ThreatInUseException e, final HttpServletRequest request) {
 		return ResponseEntity.status(HttpStatus.CONFLICT)
@@ -155,12 +172,13 @@ public class ApiExceptionHandler {
 		return path.toString();
 	}
 
-	private static String validValues(final JsonMappingException e) {
+	private String validValues(final JsonMappingException e) {
 		if (!(e instanceof MismatchedInputException m) || m.getTargetType() == null || !m.getTargetType().isEnum()) {
 			return "";
 		}
 		return Arrays.stream(m.getTargetType().getEnumConstants())
-				.map(constant -> ((Enum<?>) constant).name())
+				// as Jackson writes them, since an enum with @JsonValue is read by that value and not by its name
+				.map(constant -> objectMapper.convertValue(constant, String.class))
 				.collect(Collectors.joining(", ", ", valid values are [", "]"));
 	}
 

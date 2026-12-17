@@ -9,8 +9,10 @@ import dk.digitalidentity.model.entity.Supplier;
 import dk.digitalidentity.model.entity.Task;
 import dk.digitalidentity.model.entity.ThreatAssessment;
 import dk.digitalidentity.model.entity.User;
+import dk.digitalidentity.model.entity.enums.OwnableAssetField;
 import dk.digitalidentity.model.entity.enums.RelationType;
 import dk.digitalidentity.model.entity.view.ResponsibleUserView;
+import dk.digitalidentity.service.AssetFieldOwnershipService.Client;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -19,7 +21,9 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -39,7 +43,8 @@ public class ResponsibilityTransferService {
 		RESPONSIBLE, OVERSIGHT_RESPONSIBLE
 	}
 
-	public record Skipped(Long id, Role role, String reason) {
+	/** maintainedBy: the API key that maintains the system owners of the asset, if that is why it was skipped. */
+	public record Skipped(Long id, Role role, String reason, String maintainedBy) {
 	}
 
 	public record TransferResult(List<Relatable> transferred, List<Asset> oversightTransferred, List<Skipped> skipped) {
@@ -48,6 +53,7 @@ public class ResponsibilityTransferService {
 	private final ResponsibleUserViewService responsibleUserViewService;
 	private final RelatableService relatableService;
 	private final AssetService assetService;
+	private final AssetFieldOwnershipService assetFieldOwnershipService;
 	private final DocumentService documentService;
 	private final RegisterService registerService;
 	private final StandardSectionService standardSectionService;
@@ -92,17 +98,20 @@ public class ResponsibilityTransferService {
 		final List<Relatable> transferred = new ArrayList<>();
 		final List<Asset> oversightTransferred = new ArrayList<>();
 		final List<Skipped> skipped = new ArrayList<>();
+		final Map<Long, Client> maintainers = apiClientsMaintainingSystemOwners(relatableService.findAllById(new ArrayList<>(relatableIds)));
 		for (final Long id : relatableIds) {
 			final Relatable relatable = owned.contains(id)
 					? relatableService.findById(id).filter(found -> !found.isDeleted()).orElse(null)
 					: null;
 			if (relatable == null) {
-				skipped.add(new Skipped(id, Role.RESPONSIBLE, "The user is not responsible for it, or it does not exist"));
+				skipped.add(new Skipped(id, Role.RESPONSIBLE, "The user is not responsible for it, or it does not exist", null));
 			} else if (!TRANSFERABLE.contains(relatable.getRelationType())) {
-				skipped.add(new Skipped(id, Role.RESPONSIBLE, "The responsibility for this kind of resource cannot be transferred"));
+				skipped.add(new Skipped(id, Role.RESPONSIBLE, "The responsibility for this kind of resource cannot be transferred", null));
 			} else if (relatable instanceof Asset asset && !hasUser(asset.getResponsibleUsers(), fromUuid)) {
 				// Without this, replaceResponsible would add the target without removing anyone
-				skipped.add(new Skipped(id, Role.RESPONSIBLE, "The user is only the oversight responsible of this asset, which is transferred separately"));
+				skipped.add(new Skipped(id, Role.RESPONSIBLE, "The user is only the oversight responsible of this asset, which is transferred separately", null));
+			} else if (maintainers.get(id) instanceof Client client) {
+				skipped.add(new Skipped(id, Role.RESPONSIBLE, "The system owners of this asset are maintained by " + client.name(), client.name()));
 			} else {
 				transferResponsibility(relatable, fromUuid, target);
 				transferred.add(relatable);
@@ -112,7 +121,7 @@ public class ResponsibilityTransferService {
 		for (final Long id : oversightAssetIds) {
 			final Asset asset = assetService.findById(id).filter(found -> !found.isDeleted()).orElse(null);
 			if (asset == null || !isOversightResponsible(asset, fromUuid)) {
-				skipped.add(new Skipped(id, Role.OVERSIGHT_RESPONSIBLE, "The user is not the oversight responsible of it, or it does not exist"));
+				skipped.add(new Skipped(id, Role.OVERSIGHT_RESPONSIBLE, "The user is not the oversight responsible of it, or it does not exist", null));
 			} else {
 				asset.setOversightResponsibleUser(target);
 				assetService.save(asset);
@@ -120,6 +129,18 @@ public class ResponsibilityTransferService {
 			}
 		}
 		return new TransferResult(transferred, oversightTransferred, skipped);
+	}
+
+	/** By asset id. The API key maintaining the system owners blocks the transfer; OS2kitos does not, as an unlinked asset could not be changed otherwise. */
+	public Map<Long, Client> apiClientsMaintainingSystemOwners(final Collection<? extends Relatable> relatables) {
+		final List<Asset> assets = relatables.stream().filter(Asset.class::isInstance).map(Asset.class::cast).toList();
+		final Map<Long, Client> maintainers = new HashMap<>();
+		assetFieldOwnershipService.lockedForCurrentUser(assets).forEach((assetId, locked) -> {
+			if (locked.get(OwnableAssetField.RESPONSIBLE_USERS) instanceof Client client) {
+				maintainers.put(assetId, client);
+			}
+		});
+		return maintainers;
 	}
 
 	private static boolean hasUser(final Collection<User> users, final String uuid) {

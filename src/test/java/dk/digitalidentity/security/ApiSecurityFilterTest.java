@@ -43,6 +43,13 @@ public class ApiSecurityFilterTest {
 		assertEquals(SYSTEM_USERID + " " + SYSTEM_USERID + " Client", principalFor("GET", "key", "left", 200));
 	}
 
+	@Test
+	public void blockedKeyIsRejected() throws Exception {
+		doReturn(Optional.of(ApiClient.builder().name("Client").blocked(true).build())).when(apiClientService).getClientByApiKey("key");
+
+		assertNull(principalFor("GET", "key", "", 403));
+	}
+
 	private String principalFor(final String method, final String apiKey, final String onBehalfOf, final int expectedStatus) throws Exception {
 		SecurityContextHolder.clearContext();
 		final MockHttpServletRequest request = new MockHttpServletRequest(method, "/api/v1/tasks");

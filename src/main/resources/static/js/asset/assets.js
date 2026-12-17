@@ -3,6 +3,7 @@ import formatTags from "../tags/tag-grid-formatter.js";
 import { formatThreatTypes, formatThreatCatalogs, formatRiskAssessment } from "../risk-assessment-formatter.js";
 import { initSaveAsExcelButton } from "/js/excel-export/excel-export-init.js";
 import { formatCategory, formatColorStatus } from "./asset-color-status-formatter.js";
+import { createSourceSystemMark, maintainedTitle } from "../component/source-system-mark.js";
 
 let token = document.getElementsByName("_csrf")[0].getAttribute("content");
 
@@ -142,17 +143,22 @@ function initGrid() {
                     link.textContent = cell;
                     container.appendChild(link);
 
-                    if (row.cells[1]['data'] == 'true') {
+                    const source = row.cells[1]['data'];
+                    if (source.kitos) {
                         container.appendChild(document.createTextNode(' '));
                         const img = document.createElement('img');
                         img.src = '/img/kitos_icon.svg';
                         img.alt = 'OS2kitos Logo';
                         img.width = 40;
-                        if (row.cells[12]['data'] == true) {
+                        if (source.oldKitos) {
                             img.classList.add('grayscale');
                         }
                         container.appendChild(img);
                     }
+                    source.sourceSystems.forEach(sourceSystem => {
+                        container.appendChild(document.createTextNode(' '));
+                        container.appendChild(createSourceSystemMark(sourceSystem.name, sourceSystem.iconPath, maintainedTitle(sourceSystem.name)));
+                    });
 
                     return gridjs.html(container.innerHTML);
                 }
@@ -537,7 +543,8 @@ function initGrid() {
 
                 return [
                     asset.id,
-                    asset.kitos,
+                    // The marks shown next to the name
+                    { kitos: asset.kitos === 'true', oldKitos: asset.oldKitos, sourceSystems: asset.sourceSystems },
                     asset.name,
                     asset.supplier,
                     asset.active,
@@ -574,8 +581,7 @@ function initGrid() {
                     asset.dpiaStatus,
                     asset.tiaStatus,
                     asset.archive,
-                    asset.allowedActions,
-                    asset.oldKitos
+                    asset.allowedActions
                 ];
             }),
             total: data => data.totalCount

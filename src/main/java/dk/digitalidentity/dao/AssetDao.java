@@ -50,6 +50,9 @@ public interface AssetDao extends TagableRepository<Asset> {
 	@Query("select a from Asset a left join fetch a.managers where a in :assets")
 	List<Asset> fetchManagers(@Param("assets") Collection<Asset> assets);
 
+	@Query("select a from Asset a left join fetch a.operationResponsibleUsers where a in :assets")
+	List<Asset> fetchOperationResponsibleUsers(@Param("assets") Collection<Asset> assets);
+
 	@Query("select a from Asset a left join fetch a.departments where a in :assets")
 	List<Asset> fetchDepartments(@Param("assets") Collection<Asset> assets);
 

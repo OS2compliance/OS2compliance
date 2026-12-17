@@ -8,6 +8,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,8 +19,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import dk.digitalidentity.BaseIntegrationTest;
 import dk.digitalidentity.Constants;
+import dk.digitalidentity.dao.ApiClientDao;
 import dk.digitalidentity.dao.ChoiceValueDao;
 import dk.digitalidentity.dao.UserDao;
+import dk.digitalidentity.model.entity.ApiClient;
 import dk.digitalidentity.model.entity.Asset;
 import dk.digitalidentity.model.entity.ChoiceList;
 import dk.digitalidentity.model.entity.User;
@@ -27,7 +31,9 @@ import dk.digitalidentity.model.entity.enums.AssetStatus;
 import dk.digitalidentity.model.entity.enums.ContainsAITechnologyEnum;
 import dk.digitalidentity.model.entity.enums.Criticality;
 import dk.digitalidentity.model.entity.enums.DataProcessingAgreementStatus;
+import dk.digitalidentity.model.entity.enums.OwnableAssetField;
 import dk.digitalidentity.model.entity.enums.modules.FieldModule;
+import dk.digitalidentity.service.AssetFieldOwnershipService;
 import dk.digitalidentity.service.AssetService;
 import dk.digitalidentity.service.ChoiceService;
 import dk.digitalidentity.service.FieldVisibilityService;
@@ -42,7 +48,7 @@ import dk.digitalidentity.integration.kitos.KitosConstants;
 @AutoConfigureMockMvc
 public class AssetViewFieldVisibilityTest extends BaseIntegrationTest {
 	// the row that holds the description textarea, up to the textarea itself
-	private static final String DESCRIPTION_ROW = "(?s).*<div class=\"row mb-3%s\">\\s*<label for=\"description\".*?<textarea[^>]*name=\"description\"[^>]*>Gemt beskrivelse</textarea>.*";
+	private static final String DESCRIPTION_ROW = "(?s).*<div class=\"row mb-3%s\" data-field=\"description\">\\s*<label for=\"description\".*?<textarea[^>]*name=\"description\"[^>]*>Gemt beskrivelse</textarea>.*";
 
 	@Autowired private MockMvc mockMvc;
 	@Autowired private AssetService assetService;
@@ -50,6 +56,8 @@ public class AssetViewFieldVisibilityTest extends BaseIntegrationTest {
 	@Autowired private FieldVisibilityService fieldVisibilityService;
 	@Autowired private ChoiceService choiceService;
 	@Autowired private SettingsService settingsService;
+	@Autowired private ApiClientDao apiClientDao;
+	@Autowired private AssetFieldOwnershipService assetFieldOwnershipService;
 	@Autowired private UserDao userDao;
 
 	private static final String TEST_USER_UUID = "ff6fc101-aeb2-486e-8d39-5d8e718abdec";
@@ -73,6 +81,18 @@ public class AssetViewFieldVisibilityTest extends BaseIntegrationTest {
 				.andExpect(status().isOk())
 				.andExpect(content().string(matchesPattern(String.format(DESCRIPTION_ROW, ""))))
 				.andExpect(content().string(not(matchesPattern("(?s).*class=\"row mb-3 d-none\".*"))));
+	}
+
+	@Test
+	public void onlyTheFieldAnApiClientMaintainsIsMarkedAndLocked() throws Exception {
+		final Asset asset = persistAsset();
+		final ApiClient client = apiClientDao.save(ApiClient.builder().name("Kildesystem").apiKey(UUID.randomUUID().toString()).build());
+		assetFieldOwnershipService.maintain(asset, client.getId(), Set.of(OwnableAssetField.DESCRIPTION));
+
+		mockMvc.perform(get("/assets/{id}", asset.getId()))
+				.andExpect(status().isOk())
+				.andExpect(content().string(containsString("const lockedFields = [\"description\"];")))
+				.andExpect(content().string(matchesPattern("(?s).*<label for=\"description\"[^>]*>(?:(?!</label>).)*title=\"Vedligeholdes i Kildesystem – rettes dér\".*?</label>.*")));
 	}
 
 	@Test
