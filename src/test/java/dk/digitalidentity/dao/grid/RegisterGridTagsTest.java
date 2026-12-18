@@ -32,7 +32,6 @@ public class RegisterGridTagsTest extends BaseIntegrationTest {
 
 	@Test
 	public void tagsAreListedOnceWhenRegisterHasSeveralDepartments() {
-		em.createNativeQuery("SET SESSION sql_mode = REPLACE(@@sql_mode, 'ONLY_FULL_GROUP_BY', '')").executeUpdate();
 		final Tag tag = tagDao.save(Tag.builder().value("Tag A").build());
 
 		final Register register = new Register();

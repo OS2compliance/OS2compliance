@@ -8,7 +8,6 @@ import dk.digitalidentity.model.entity.enums.TaskType;
 import dk.digitalidentity.model.entity.grid.TaskGrid;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
@@ -26,12 +25,6 @@ public class TaskGridStatusTest extends BaseIntegrationTest {
 	@Autowired private TaskDao taskDao;
 	@Autowired private TaskGridDao taskGridDao;
 	@PersistenceContext private EntityManager em;
-
-	@BeforeEach
-	public void relaxGroupBy() {
-		// The view relies on MariaDB's lenient GROUP BY, which the MySQL test container rejects
-		em.createNativeQuery("SET SESSION sql_mode = REPLACE(@@sql_mode, 'ONLY_FULL_GROUP_BY', '')").executeUpdate();
-	}
 
 	@Test
 	public void overdueTaskInProgressIsFilteredAsInProgress() {

@@ -10,7 +10,6 @@ import dk.digitalidentity.model.entity.enums.ContainsAITechnologyEnum;
 import dk.digitalidentity.model.entity.enums.Criticality;
 import dk.digitalidentity.model.entity.enums.DataProcessingAgreementStatus;
 import dk.digitalidentity.model.entity.grid.AssetGrid;
-import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
@@ -26,14 +25,11 @@ public class SearchRepositoryEnumFilterTest extends BaseIntegrationTest {
 	@Autowired private AssetGridDao assetGridDao;
 	@Autowired private AssetDao assetDao;
 	@Autowired private ChoiceValueDao choiceValueDao;
-	@Autowired private EntityManager entityManager;
 
 	@Test
 	public void enumFilterMatchesExactConstant() {
 		saveAsset("Enumfilter kritisk", Criticality.CRITICAL);
 		saveAsset("Enumfilter ikke kritisk", Criticality.NON_CRITICAL);
-		// The asset view needs MariaDB's GROUP BY leniency, which the MySQL test container lacks
-		entityManager.createNativeQuery("SET SESSION sql_mode = REPLACE(@@sql_mode, 'ONLY_FULL_GROUP_BY', '')").executeUpdate();
 
 		var result = assetGridDao.findAllWithColumnSearch(Map.of("name", "Enumfilter", "criticality", "CRITICAL"),
 				PageRequest.of(0, 50), AssetGrid.class);
