@@ -1,14 +1,17 @@
 package dk.digitalidentity.security.annotations.sections;
 
-import org.springframework.security.access.prepost.PreAuthorize;
+import dk.digitalidentity.security.Roles;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-@Target(ElementType.TYPE)
+/**
+ * Kræver modul-rollen {@link Roles#SECTION_CONFIGURATION}. Se {@link RequireSection} for semantik.
+ */
+@Target({ElementType.TYPE, ElementType.METHOD})
 @Retention(RetentionPolicy.RUNTIME)
-@PreAuthorize("hasRole('ROLE_s_configuration')")
+@RequireSection(Roles.SECTION_CONFIGURATION)
 public @interface RequireConfiguration {
 }

@@ -49,6 +49,8 @@ public class AssetDTO {
 	@ExcludeFromExport
 	private boolean oldKitos;
 	@ExcludeFromExport
+	private List<SourceSystemDTO> sourceSystems;
+	@ExcludeFromExport
 	private boolean active;
 	@ExcelColumn(headerName = "Systemansvarlig", order = 10)
 	private String responsibleUsers;

@@ -1,0 +1,9 @@
+# Allowlist of what the Dockerfile copies; .git gives the version number in the UI.
+*
+!pom.xml
+!mvnw
+!.mvn/
+!src/
+!CHANGELOG.md
+!deploy/
+!.git/

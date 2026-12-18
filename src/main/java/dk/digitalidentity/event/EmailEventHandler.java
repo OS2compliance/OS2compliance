@@ -1,23 +1,28 @@
 package dk.digitalidentity.event;
 
 import dk.digitalidentity.config.OS2complianceConfiguration;
+import dk.digitalidentity.service.MailImageService;
 import dk.digitalidentity.service.MailLogService;
 import dk.digitalidentity.service.TransportErrorHandler;
+import jakarta.activation.DataHandler;
 import jakarta.mail.Message;
 import jakarta.mail.MessagingException;
 import jakarta.mail.Multipart;
+import jakarta.mail.Part;
 import jakarta.mail.Session;
 import jakarta.mail.Transport;
 import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeBodyPart;
 import jakarta.mail.internet.MimeMessage;
 import jakarta.mail.internet.MimeMultipart;
+import jakarta.mail.util.ByteArrayDataSource;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.io.File;
 import java.io.IOException;
@@ -30,9 +35,10 @@ import java.util.Properties;
 public class EmailEventHandler {
     private final OS2complianceConfiguration configuration;
 	private final MailLogService mailLogService;
+	private final MailImageService mailImageService;
 
     @Async
-    @EventListener
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     // NOTICE: Attachments will be deleted after the event has been processed
     public void handleEmailEvent(final EmailEvent event) {
         if (!configuration.getMail().isEnabled()) {
@@ -70,13 +76,8 @@ public class EmailEventHandler {
             msg.setSubject(event.getSubject(), "UTF-8");
             msg.setHeader("Content-Type", "text/html; charset=UTF-8");
 
-            final MimeBodyPart messageBodyPart = new MimeBodyPart();
-            messageBodyPart.setContent(event.getMessage(), "text/html; charset=UTF-8");
-
-            final Multipart multipart = new MimeMultipart();
-            multipart.addBodyPart(messageBodyPart);
-            addAttachments(multipart, event.getAttachments());
-            msg.setContent(multipart);
+			final MailImageService.MailContent content = mailImageService.embedImages(event.getMessage());
+			msg.setContent(buildContent(content, event.getAttachments()));
 
             transport = session.getTransport();
             transport.connect(configuration.getMail().getHost(), configuration.getMail().getUsername(), configuration.getMail().getPassword());
@@ -121,5 +122,38 @@ public class EmailEventHandler {
             }
         }
     }
+
+	Multipart buildContent(final MailImageService.MailContent content, final List<EmailEvent.EmailAttachement> attachments) throws MessagingException {
+		final MimeBodyPart htmlPart = new MimeBodyPart();
+		htmlPart.setContent(content.html(), "text/html; charset=UTF-8");
+
+		final Multipart multipart = new MimeMultipart();
+		if (content.images().isEmpty()) {
+			multipart.addBodyPart(htmlPart);
+		} else {
+			// multipart/related ties the images to the body, so Outlook shows them in the text and not as attachments
+			final MimeMultipart related = new MimeMultipart("related");
+			related.addBodyPart(htmlPart);
+			for (final MailImageService.InlineImage image : content.images()) {
+				related.addBodyPart(toInlinePart(image));
+			}
+
+			final MimeBodyPart relatedPart = new MimeBodyPart();
+			relatedPart.setContent(related);
+			multipart.addBodyPart(relatedPart);
+		}
+
+		addAttachments(multipart, attachments);
+		return multipart;
+	}
+
+	private static MimeBodyPart toInlinePart(final MailImageService.InlineImage image) throws MessagingException {
+		final MimeBodyPart part = new MimeBodyPart();
+		part.setDataHandler(new DataHandler(new ByteArrayDataSource(image.data(), image.mimeType())));
+		part.setContentID("<" + image.contentId() + ">");
+		part.setDisposition(Part.INLINE);
+		part.setFileName(image.fileName());
+		return part;
+	}
 
 }

@@ -578,7 +578,8 @@ const REVISION_INTERVAL_TEXTS = {
     HALF_YEARLY: 'hvert halve år',
     YEARLY: 'hvert år',
     EVERY_SECOND_YEAR: 'hvert 2. år',
-    EVERY_THIRD_YEAR: 'hvert 3. år'
+    EVERY_THIRD_YEAR: 'hvert 3. år',
+    EVERY_FOURTH_YEAR: 'hvert 4. år'
 };
 
 const DANISH_MONTH_NAMES = ['januar', 'februar', 'marts', 'april', 'maj', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'december'];
@@ -635,7 +636,7 @@ function updateRelatedPrecautions(choices, search, threatType, threatId, threatI
                 choices.setChoices(data.content.map(reg => {
                     return {
                         id: reg.id,
-                        name: reg.name + ": " + reg.description,
+                        name: choiceLabel(reg.name + ": " + reg.description),
                         labelDescription: reg.description,
                         customProperties: reg.name,
                     };
@@ -688,6 +689,8 @@ function linkItemLabel(itemEl, precautionId, name) {
     }
     itemEl.replaceChild(label, textNode);
 }
+
+window.pageLoaded = pageLoaded;
 
 function pageLoaded() {
     initFormValidationForForm("createCustomThreatModal");
@@ -748,6 +751,12 @@ function pageLoaded() {
     for (let i = 0; i < categoryRows.length; i++) {
         handleCategoryRow(i);
         categoryRows[i].addEventListener('click', categoryRowClicked, false);
+    }
+    const linkedThreat = threatRowOfLinkedTask();
+    if (linkedThreat) {
+        sessionStorage.setItem(`openedRowIndex${riskId}`, linkedThreat.dataset.index);
+        // fonts and stylesheets change the height of the sticky table header until load
+        window.addEventListener('load', () => scrollToThreat(linkedThreat), {once: true});
     }
     const openedRow = sessionStorage.getItem(`openedRowIndex${riskId}`);
     if (openedRow !== null && openedRow !== undefined) {
@@ -813,7 +822,7 @@ function pageLoaded() {
                             const plainName = choice.customProperties ? String(choice.customProperties) : null;
                             // use the plain name for the chip when the setting is off
                             const shortName = !showFullDescription && plainName;
-                            const itemChoice = shortName ? Object.assign({}, choice, {label: shortName}) : choice;
+                            const itemChoice = shortName ? Object.assign({}, choice, {label: choiceLabel(shortName)}) : choice;
                             const itemEl = defaultTemplates.item.call(this, classNames, itemChoice, removeItemButton);
                             linkItemLabel(itemEl, choice.value, plainName);
                             if (!showFullDescription && choice.labelDescription) {
@@ -882,12 +891,12 @@ function pageLoaded() {
     // init send to select
     let responsibleSelect = document.getElementById('sendReportTo');
     if(responsibleSelect !== null) {
-        choiceService.initUserSelect('sendReportTo');
+        choiceService.initUserSelect('sendReportTo', true, true);
     }
     // init send also to select
     let sendAlsoToSelect = document.getElementById('alsoSendTo');
     if(sendAlsoToSelect !== null) {
-        choiceService.initUserSelect('alsoSendTo');
+        choiceService.initUserSelect('alsoSendTo', true, true);
     }
 
     // checkbox listener
@@ -927,7 +936,25 @@ function pageLoaded() {
     initCommentField();
 
     // init threatCatalog modal
+    // init threatCatalog modal
     const catalogSelect = document.getElementById('editThreatCatalogSelect');
-    initSelectWithConfirmation(catalogSelect);
+    initSelectWithConfirmation(catalogSelect, 'form-control', {searchChoices: true});
 
+}
+
+function threatRowOfLinkedTask() {
+    const match = location.hash.match(/^#task-(\d+)$/);
+    if (!match) {
+        return null;
+    }
+    // the page reloads after several edits; only the arrival from the task should move the view
+    history.replaceState(null, '', location.pathname + location.search);
+    const taskLink = document.querySelector(`.threatTaskLink[data-taskid="${match[1]}"]`);
+    return taskLink ? document.getElementById('row' + taskLink.dataset.rowid) : null;
+}
+
+function scrollToThreat(row) {
+    // the sticky table header would otherwise cover the row
+    const headerHeight = row.closest('table').tHead.offsetHeight;
+    window.scrollTo({top: row.getBoundingClientRect().top + window.scrollY - headerHeight, behavior: 'instant'});
 }

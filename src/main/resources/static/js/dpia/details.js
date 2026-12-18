@@ -260,7 +260,7 @@ function AssetDpiaService() {
         // init send to select
         let responsibleSelect = document.getElementById('sendReportTo');
         if (responsibleSelect !== null) {
-            choiceService.initUserSelect('sendReportTo');
+            choiceService.initUserSelect('sendReportTo', true, true);
         }
     }
 

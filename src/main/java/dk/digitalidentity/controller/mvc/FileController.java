@@ -1,5 +1,6 @@
 package dk.digitalidentity.controller.mvc;
 
+import dk.digitalidentity.security.annotations.sections.RequireNoSection;
 import dk.digitalidentity.security.annotations.RequireAuthenticated;
 import dk.digitalidentity.security.annotations.crud.RequireReadOwnerOnly;
 import dk.digitalidentity.service.S3Service;
@@ -20,6 +21,7 @@ import java.io.InputStream;
 @RequireAuthenticated
 @Slf4j
 @Controller
+@RequireNoSection
 @RequestMapping("file")
 @RequiredArgsConstructor
 public class FileController {

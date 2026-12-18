@@ -10,6 +10,7 @@ var FILTER_LABELS = {
 var FILTER_VALUE_LABELS = {
     'CHECK': 'Kontrol',
     'TASK': 'Opgave',
+    'WEEKLY': 'Ugentligt',
     'MONTHLY': 'Månedligt',
     'QUARTERLY': 'Kvartalsvis',
     'EVERY_2_MONTHS': 'Hver anden måned',
@@ -18,7 +19,8 @@ var FILTER_VALUE_LABELS = {
     'HALF_YEARLY': 'Halvårligt',
     'YEARLY': 'Årligt',
     'EVERY_SECOND_YEAR': 'Hvert 2. år',
-    'EVERY_THIRD_YEAR': 'Hvert 3. år'
+    'EVERY_THIRD_YEAR': 'Hvert 3. år',
+    'EVERY_FOURTH_YEAR': 'Hvert 4. år'
 };
 
 var pillTemplate = null;

@@ -8,6 +8,7 @@
 <script th:src="@{/js/form-validation.js}" defer></script>
 <script th:src="@{/js/task/create-task-service.js}" type="module"></script>
 <script th:src="@{/js/task/notification-select-handler.js}"></script>
+<script th:src="@{/js/risk/risk-assessment-tabs.js}" type="module"></script>
 
 <link rel="stylesheet" th:href="@{/webjars/nifty/3.0.1/vendors/tagin/tagin.css}" />
 <link rel="stylesheet" th:href="@{/webjars/nifty/3.0.1/vendors/mc-datepicker/mc-calendar.css}" />
@@ -18,6 +19,7 @@
 
 <div id="root" class="root mn--max tm--expanded-hd">
     <section id="content" class="content">
+      <th:block th:fragment="riskViewContent">
         <div class="content__header content__boxed overlapping">
             <div class="content__wrap">
                 <div class="d-md-flex">
@@ -32,7 +34,7 @@
                         <p class="lead showIfReadOnly text-danger" style="display: none;">NB. denne risikovurdering er skrivebeskyttet, da rapporten enten er sendt til signering eller allerede er signeret.</p>
                     </div>
                     <div class="align-self-center d-inline-flex gap-2 justify-content-end">
-                        <div th:replace="~{fragments/component/createTaskButton :: createTaskButton}"></div>
+                        <div th:replace="~{fragments/component/createTaskButton :: createTaskButton(relatedId=${risk.id})}"></div>
                         <button type="button" class="btn btn-success btn-lg hstack" id="toggleAllCategories">
                             <i class="pli-arrow-up" id="arrowTag"></i> <span class="vr"></span> Fold alle ud/ind
                         </button>
@@ -43,6 +45,9 @@
 
         <div class="content__boxed">
             <div class="content__wrap">
+                <th:block th:if="${not #lists.isEmpty(threatAssessmentTabGroups)}">
+                    <div th:replace="~{risks/fragments/riskAssessmentTabs :: riskAssessmentTabs(${threatAssessmentTabGroups}, ${riskActions})}"></div>
+                </th:block>
                 <div class="card mb-3">
                     <div class="card-header">
                         <div class="row">
@@ -56,7 +61,7 @@
                                         <span th:if="!${iterStat.last}">, </span>
                                     </span>
                                 </p>
-                                <div th:if="${incidentCount != null}">
+                                <div th:if="${incidentCount != null && @accessEvaluator.incident()}">
                                     <span>Hændelser sidste 12 måneder: </span>
                                     <i th:if="${incidentCount == 0}" th:text="${incidentCount}" class="mb-0"></i>
                                     <a th:if="${incidentCount > 0}" th:href="@{/incidents/logs(from=${incidentDateFrom},to=${incidentDateTo},assetIds=${incidentAssetIds})}" th:text="${incidentCount}" class="mb-0"></a>
@@ -68,8 +73,10 @@
                                 <div><span>Vurdering for samfundet: </span><i th:text="(${risk.society} ? 'ja' : 'nej')" style="margin-bottom: 0px;"></i></div>
                             </div>
                             <div class="col-lg-4 col-md-6">
-                                <div th:unless="${risk.presentAtMeeting == null || risk.presentAtMeeting.size() == 0}"><span>Tilstede: </span></div>
-                                <p><i th:text="${presentAtMeetingName}" style="margin-bottom: 0;"></i></p>
+                                <div th:classappend="${@fieldVisibilityService.hiddenClass('THREAT_ASSESSMENT', 'presentAtMeeting')}">
+                                    <div th:unless="${risk.presentAtMeeting == null || risk.presentAtMeeting.size() == 0}"><span>Tilstede: </span></div>
+                                    <p><i th:text="${presentAtMeetingName}" style="margin-bottom: 0;"></i></p>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -328,7 +335,7 @@
                                             </td>
                                             <td th:id="'row' + ${row.index} + 'ResidualRiskScore'" class="riskViewTd riskViewResidual residualRiskScores" th:title="${riskScoreExplainer}"></td>
                                         </tr>
-                                        <tr th:classappend="'categoryRow' + ${stat.index} + ' rowId' + ${row.index}">
+                                        <tr th:classappend="${'categoryRow' + stat.index + ' rowId' + row.index + ' ' + @fieldVisibilityService.hiddenClass('THREAT_ASSESSMENT', 'problem')}">
                                             <td class="riskViewTh">Problemstilling</td>
                                             <td class="riskViewTd editCell" colspan="17">
                                                 <div class="excel-textarea-container">
@@ -336,7 +343,7 @@
                                                 </div>
                                             </td>
                                         </tr>
-                                        <tr th:classappend="'categoryRow' + ${stat.index} + ' rowId' + ${row.index}">
+                                        <tr th:classappend="${'categoryRow' + stat.index + ' rowId' + row.index + ' ' + @fieldVisibilityService.hiddenClass('THREAT_ASSESSMENT', 'relatedPrecautions')}">
                                             <td class="riskViewTh">Eksisterende foranstaltninger</td>
                                             <td class="riskViewTd editCell" colspan="17">
                                                 <div>
@@ -350,7 +357,7 @@
                                                 </div>
                                             </td>
                                         </tr>
-                                        <tr th:classappend="'categoryRow' + ${stat.index} + ' rowId' + ${row.index}">
+                                        <tr th:classappend="${'categoryRow' + stat.index + ' rowId' + row.index + ' ' + @fieldVisibilityService.hiddenClass('THREAT_ASSESSMENT', 'additionalMeasures')}">
                                             <td class="riskViewTh">Supplerende bemærkninger<br><small class="text-muted">til foranstaltninger, der ikke er oprettet i løsningen</small></td>
                                             <td class="riskViewTd editCell" colspan="17">
                                                 <div class="excel-textarea-container">
@@ -358,7 +365,7 @@
                                                 </div>
                                             </td>
                                         </tr>
-                                        <tr th:classappend="'categoryRow' + ${stat.index} + ' rowId' + ${row.index}">
+                                        <tr th:classappend="${'categoryRow' + stat.index + ' rowId' + row.index + ' ' + @fieldVisibilityService.hiddenClass('THREAT_ASSESSMENT', 'elaboration')}">
                                             <td class="riskViewTh">Uddybning af risikohåndtering</td>
                                             <td class="riskViewTd editCell" colspan="17">
                                                 <div class="excel-textarea-container">
@@ -370,9 +377,10 @@
                                             <td class="riskViewTh">Opgaver og kontroller</td>
                                             <td class="riskViewTd" colspan="17">
                                                 <span th:each="task : ${row.tasks}">
-                                                    <a th:href="'/tasks/' + ${task.id}">
+                                                    <a th:if="${@accessEvaluator.canOpen(T(dk.digitalidentity.model.entity.enums.RelationType).TASK, task.id)}" th:href="'/tasks/' + ${task.id}" class="threatTaskLink" th:attr="data-taskid=${task.id},data-rowid=${row.index}">
                                                         <span class="badge bg-secondary fs-6" th:text="${task.name}"></span>
                                                     </a>
+                                                    <span th:unless="${@accessEvaluator.canOpen(T(dk.digitalidentity.model.entity.enums.RelationType).TASK, task.id)}" title="Du har ikke adgang til dette modul" aria-disabled="true" class="badge bg-secondary fs-6" th:text="${task.name}"></span>
                                                 </span>
                                             </td>
                                         </tr>
@@ -388,9 +396,10 @@
                                     <tr th:each="row : ${relatedRegisters}" th:class="'categoryRow' + ${threats.size()}">
                                         <td class="riskViewTd"></td>
                                         <td class="riskViewTd">
-                                            <a th:href="'/registers/' + ${row.registerId}">
+                                            <a th:if="${@accessEvaluator.canOpen(T(dk.digitalidentity.model.entity.enums.RelationType).REGISTER, row.registerId)}" th:href="'/registers/' + ${row.registerId}">
                                                 <span th:text="${row.registerName}"></span>
                                             </a>
+                                            <span th:unless="${@accessEvaluator.canOpen(T(dk.digitalidentity.model.entity.enums.RelationType).REGISTER, row.registerId)}" class="text-muted" title="Du har ikke adgang til dette modul" aria-disabled="true" th:text="${row.registerName}"></span>
                                         </td>
                                         <td class="riskViewTd"></td>
                                         <td class="riskViewTd"></td>
@@ -421,7 +430,7 @@
                                 </th:block>
                             </tbody>
                         </table>
-                        <div class="mb-4 mt-4">
+                        <div class="mb-4 mt-4" th:classappend="${@fieldVisibilityService.hiddenClass('THREAT_ASSESSMENT', 'comment')}">
                             <h5>Kommentar</h5>
                             <textarea id="riskCommentArea" th:value="${risk.comment}" class="form-control editField" placeholder="Indtast kommentarer til risikovurderingen" rows="3" th:text="${risk.comment}"></textarea>
                         </div>
@@ -467,13 +476,14 @@
         </div>
         <!-- Div with bootstrap structure to insert revisions interval modal -->
         <div class="modal fade" id="revisionIntervalDialog" tabindex="-1" aria-hidden="true"></div>
+      </th:block>
     </section>
     <header th:replace="~{fragments/header :: header}"></header>
     <nav th:replace="~{fragments/navbar :: main (page='risikovurderinger')}"></nav>
 </div>
 
-
-
+<div id="riskViewModals">
+<th:block th:fragment="riskViewModals">
 <div class="modal fade" id="customThreatFormDialog" tabindex="-1" aria-labelledby="taskLabel" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
@@ -573,8 +583,20 @@
 </div>
 
 <div th:replace="~{fragments/sendReportModal :: sendReportModalFragment(onlyPdf=false, signOnlyOnce=true)}"></div>
-<div th:replace="~{fragments/footer :: footer (taskDialog = true, sweetalerts = true)}"></div>
 <div th:replace="~{tags/fragment/related_tag_list :: add_tag_modal (targetId=${risk.id}, targetType='threatassessment')}"></div>
+<div id="copyAssessmentContainer"></div>
+<div id="editAssessmentContainer"></div>
+
+<script type="application/json" id="riskViewPageData" th:inline="javascript">{
+    "riskId": [[${risk.id}]],
+    "threatAssessmentReportApprovalStatus": [[${risk.threatAssessmentReportApprovalStatus}]],
+    "scaleMap": [[${scale}]],
+    "riskScoreColorMap": [[${riskScoreColorMap}]]
+}</script>
+</th:block>
+</div>
+
+<div th:replace="~{fragments/footer :: footer (taskDialog = true, sweetalerts = true)}"></div>
 
 <script th:inline="javascript">
     /*<![CDATA[*/
@@ -584,6 +606,8 @@
         var threatAssessmentReportApprovalStatus = [[${risk.threatAssessmentReportApprovalStatus}]];
         var scaleMap = [[${scale}]];
         var riskScoreColorMap = [[${riskScoreColorMap}]];
+        var baseUrl = [[@{/risks/}]];
+        var deleteUrl = [[@{/risks/}]];
     +]*/
 
 

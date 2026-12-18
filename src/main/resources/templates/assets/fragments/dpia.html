@@ -12,11 +12,11 @@
         <div class="row">
             <div class="col-sm-12 col-md-12 col-lg-12 col-xl-12 gx-4">
                 <div id="dpiaOptOutView">
-                    <label class="mb-3">
+                    <label class="mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'dpiaOptOut')}">
                         <input class="form-check-input" onchange="assetDpiaService.setDpiOptOut(this)" type="checkbox" th:checked="${asset.isDpiaOptOut}"> DPIA Fravalgt
                     </label>
                     <div id="dpiaOptOutTextView" style="display: none">
-                        <div class="mb-3">
+                        <div class="mb-3" th:classappend="${@fieldVisibilityService.hiddenClass('ASSET', 'dpiaOptOutReason')}">
                             <label for="dpiaOptOutText" class="mb-1">Begrundelse for fravalg:</label>
                             <textarea id="dpiaOptOutText" class="form-control" onchange="assetDpiaService.updateDpiaOptOutReason(this)" th:text="${asset.dpiaOptOutReason}"></textarea>
                         </div>
@@ -82,7 +82,7 @@
                                     <tbody>
                                     <tr th:each="dpia : ${relatedDPIAs}">
                                         <td >
-                                            <a th:href="'/dpia/'+${dpia.id}" th:text="${dpia.name}"></a>
+                                            <th:block th:replace="~{fragments/sectionLink :: link(${@accessEvaluator.canOpen('DPIA', dpia.id)}, '/dpia/'+${dpia.id}, ${dpia.name})}"></th:block>
                                         </td>
                                         <td th:text="${dpia.responsibleUserName}"></td>
                                         <td th:text="${dpia.responsibleOuName}"></td>

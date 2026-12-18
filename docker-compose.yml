@@ -33,6 +33,7 @@ services:
       - .env
       - .env.dev
     environment:
+      XDG_CACHE_HOME: "/tmp/.cache"
       DB_URL: "jdbc:mysql://db/os2compliance?useSSL=false&serverTimezone=UTC"
       DB_USERNAME: "root"
       DB_PASSWORD: "Test1234"
@@ -43,7 +44,15 @@ services:
       SSL_KEYSTORE_LOCATION: "security/ssl-dev.pfx"
       SSL_KEYSTORE_PASSWORD: "Test1234"
     volumes:
-      - ./security:/app/security
+      - ./security:/app/security:ro
+    # Lockdown: nothing writable but /tmp, no capabilities, no way to gain new ones
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
 
   # Applies the dev user seed once the users table exists (i.e. after the
   # os2compliance Flyway migrations). The mysql initdb dir can't be used for

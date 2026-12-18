@@ -50,7 +50,7 @@ function SettingsService() {
                     targetChoice.setChoices(data.content.map(e => {
                         return {
                             value: e.uuid,
-                            label: `${e.name}`}
+                            label: choiceLabel(e.name)}
                     }), 'value', 'label', true);
                 }))
             .catch(error => toastService.error(error));

@@ -3,9 +3,12 @@ package dk.digitalidentity.service;
 import dk.digitalidentity.Constants;
 import dk.digitalidentity.dao.AssetDao;
 import dk.digitalidentity.dao.RegisterDao;
+import dk.digitalidentity.dao.SupplierDao;
 import dk.digitalidentity.dao.ThreatAssessmentDao;
 import dk.digitalidentity.dao.ThreatAssessmentResponseDao;
 import dk.digitalidentity.dao.grid.RiskGridDao;
+import dk.digitalidentity.event.ThreatAssessmentUpdatedEvent;
+import dk.digitalidentity.exception.ThreatNotFoundException;
 import dk.digitalidentity.model.dto.RegisterAssetRiskDTO;
 import dk.digitalidentity.model.entity.Asset;
 import dk.digitalidentity.model.entity.ChoiceValue;
@@ -17,6 +20,7 @@ import dk.digitalidentity.model.entity.Register;
 import dk.digitalidentity.model.entity.Relatable;
 import dk.digitalidentity.model.entity.Relation;
 import dk.digitalidentity.model.entity.S3Document;
+import dk.digitalidentity.model.entity.Supplier;
 import dk.digitalidentity.model.entity.Tag;
 import dk.digitalidentity.model.entity.Task;
 import dk.digitalidentity.model.entity.ThreatAssessment;
@@ -40,16 +44,20 @@ import dk.digitalidentity.service.model.RiskProfileDTO;
 import dk.digitalidentity.service.model.TaskDTO;
 import dk.digitalidentity.service.model.ThreatDTO;
 import dk.digitalidentity.service.tag.TagableService;
+import dk.digitalidentity.util.HtmlToPlainText;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.tuple.Pair;
 import org.apache.commons.text.StringEscapeUtils;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.web.server.ResponseStatusException;
 import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
@@ -98,6 +106,8 @@ public class ThreatAssessmentService implements TagableService<ThreatAssessment>
 	private final ThreatAssessmentResponseDao threatAssessmentResponseDao;
 	private final RiskGridDao riskGridDao;
 	private final AssetDao assetDao;
+	private final ApplicationEventPublisher eventPublisher;
+	private final SupplierDao supplierDao;
 
 	/**
 	 * True if the currently logged-in user is considered responsible for the given threat assessment,
@@ -122,6 +132,73 @@ public class ThreatAssessmentService implements TagableService<ThreatAssessment>
 				.anyMatch(asset ->
 						asset.getResponsibleUsers().stream().anyMatch(u -> userUuid.equals(u.getUuid()))
 						|| asset.getManagers().stream().anyMatch(u -> userUuid.equals(u.getUuid())));
+	}
+
+	public record ThreatAssessmentTabDTO(long id, String label, boolean active) {}
+
+	public record ThreatAssessmentTabGroupDTO(String elementName, List<ThreatAssessmentTabDTO> tabs) {}
+
+	public record ThreatAssessmentActionsDTO(boolean canUpdate, boolean canCopy, boolean canDelete) {
+		public boolean any() {
+			return canUpdate || canCopy || canDelete;
+		}
+	}
+
+	/**
+	 * Builds one tab group per asset, register or supplier the given assessment is about. Each group holds the
+	 * readable assessments of the same type for that one element, newest first, so assessments of different
+	 * elements are never mixed in one tab row. Deleted elements are ignored. Scenario assessments have no
+	 * element and get no groups.
+	 */
+	public List<ThreatAssessmentTabGroupDTO> buildTabGroups(final ThreatAssessment activeThreatAssessment) {
+		final RelationType elementType = switch (activeThreatAssessment.getThreatAssessmentType()) {
+			case ASSET -> RelationType.ASSET;
+			case REGISTER -> RelationType.REGISTER;
+			case SUPPLIER -> RelationType.SUPPLIER;
+			case SCENARIO -> null;
+		};
+		if (elementType == null) {
+			return List.of();
+		}
+
+		return relationService.findAllRelatedTo(activeThreatAssessment).stream()
+				.filter(element -> element.getRelationType() == elementType && !element.isDeleted())
+				.sorted(Comparator.comparing(Relatable::getName, String.CASE_INSENSITIVE_ORDER))
+				.map(element -> new ThreatAssessmentTabGroupDTO(element.getName(), buildTabs(element, activeThreatAssessment)))
+				.toList();
+	}
+
+	private List<ThreatAssessmentTabDTO> buildTabs(final Relatable element, final ThreatAssessment activeThreatAssessment) {
+		final List<Long> threatAssessmentIds = relationService.findRelatedToWithType(element, RelationType.THREAT_ASSESSMENT).stream()
+				.map(r -> r.getRelationAType() == RelationType.THREAT_ASSESSMENT ? r.getRelationAId() : r.getRelationBId())
+				.distinct()
+				.toList();
+
+		return threatAssessmentDao.findAllById(threatAssessmentIds).stream()
+				.filter(ta -> ta.getThreatAssessmentType() == activeThreatAssessment.getThreatAssessmentType())
+				.filter(this::canRead)
+				.sorted(Comparator.comparing(ThreatAssessment::getCreatedAt).reversed())
+				.map(ta -> new ThreatAssessmentTabDTO(ta.getId(), buildTabLabel(ta), Objects.equals(ta.getId(), activeThreatAssessment.getId())))
+				.toList();
+	}
+
+	private static String buildTabLabel(final ThreatAssessment threatAssessment) {
+		final String date = threatAssessment.getCreatedAt().toLocalDate().format(DK_DATE_FORMATTER);
+		return StringUtils.isNotBlank(threatAssessment.getName()) ? threatAssessment.getName() + " (" + date + ")" : date;
+	}
+
+	public ThreatAssessmentActionsDTO buildActions(final ThreatAssessment threatAssessment) {
+		final boolean isResponsible = isResponsibleFor(threatAssessment);
+		final boolean canUpdate = SecurityUtil.isOperationAllowed(Roles.UPDATE_ALL)
+				|| (isResponsible && SecurityUtil.isOperationAllowed(Roles.UPDATE_OWNER_ONLY));
+		final boolean canDelete = SecurityUtil.isOperationAllowed(Roles.DELETE_ALL)
+				|| (isResponsible && SecurityUtil.isOperationAllowed(Roles.DELETE_OWNER_ONLY));
+		return new ThreatAssessmentActionsDTO(canUpdate, SecurityUtil.canCreateAnalysis(), canDelete);
+	}
+
+	private boolean canRead(final ThreatAssessment threatAssessment) {
+		return SecurityUtil.isOperationAllowed(Roles.READ_ALL)
+				|| (SecurityUtil.isOperationAllowed(Roles.READ_OWNER_ONLY) && isResponsibleFor(threatAssessment));
 	}
 
 	public ThreatAssessment findByS3Document(S3Document s3Document) {
@@ -165,6 +242,10 @@ public class ThreatAssessmentService implements TagableService<ThreatAssessment>
 
 	public List<ThreatAssessment> findAllNotDeleted() {
 		return threatAssessmentDao.findAllByDeletedFalse();
+	}
+
+	public Page<ThreatAssessment> getPaged(final int pageSize, final int page) {
+		return threatAssessmentDao.findAll(PageRequest.of(page, pageSize, Sort.by("id")));
 	}
 
     @Transactional
@@ -695,6 +776,129 @@ public class ThreatAssessmentService implements TagableService<ThreatAssessment>
         return threatAssessmentResponseDao.save(response);
     }
 
+	/**
+	 * The answer to a threat from one of the selected catalogs. It is created the first time a value is set.
+	 */
+	public ThreatAssessmentResponse findOrCreateCatalogResponse(final ThreatAssessment assessment, final String threatIdentifier) {
+		final ThreatCatalogThreat threat = assessment.getThreatCatalogs().stream()
+				.flatMap(catalog -> catalog.getThreats().stream())
+				.filter(candidate -> candidate.getIdentifier().equals(threatIdentifier))
+				.findAny()
+				.orElseThrow(() -> new ThreatNotFoundException(ThreatDatabaseType.CATALOG, threatIdentifier));
+		return responsesOf(assessment).stream()
+				.filter(response -> response.getThreatCatalogThreat() != null
+						&& response.getThreatCatalogThreat().getIdentifier().equals(threat.getIdentifier()))
+				.findAny()
+				.orElseGet(() -> createResponse(assessment, threat, null));
+	}
+
+	/**
+	 * The answer to one of the custom threats of the risk assessment. It is created the first time a value is set.
+	 */
+	public ThreatAssessmentResponse findOrCreateCustomResponse(final ThreatAssessment assessment, final Long threatId) {
+		final CustomThreat threat = assessment.getCustomThreats().stream()
+				.filter(candidate -> Objects.equals(candidate.getId(), threatId))
+				.findAny()
+				.orElseThrow(() -> new ThreatNotFoundException(ThreatDatabaseType.CUSTOM, String.valueOf(threatId)));
+		return responsesOf(assessment).stream()
+				.filter(response -> response.getCustomThreat() != null && Objects.equals(response.getCustomThreat().getId(), threat.getId()))
+				.findAny()
+				.orElseGet(() -> createResponse(assessment, null, threat));
+	}
+
+	private List<ThreatAssessmentResponse> responsesOf(final ThreatAssessment assessment) {
+		if (assessment.getThreatAssessmentResponses() == null) {
+			assessment.setThreatAssessmentResponses(new ArrayList<>());
+		}
+		return assessment.getThreatAssessmentResponses();
+	}
+
+	/**
+	 * A threat that is not relevant has no probability and no consequences.
+	 */
+	public void setNotRelevant(final ThreatAssessmentResponse response, final boolean notRelevant) {
+		response.setNotRelevant(notRelevant);
+		if (notRelevant) {
+			response.setProbability(null);
+			response.setConfidentialityRegistered(null);
+			response.setIntegrityRegistered(null);
+			response.setAvailabilityRegistered(null);
+			response.setConfidentialityOrganisation(null);
+			response.setIntegrityOrganisation(null);
+			response.setAvailabilityOrganisation(null);
+			response.setConfidentialitySociety(null);
+			response.setIntegritySociety(null);
+			response.setAvailabilitySociety(null);
+			response.setAuthenticitySociety(null);
+		}
+	}
+
+	/**
+	 * Accepting a threat or doing nothing about it leaves no residual risk to assess.
+	 */
+	public void setMethod(final ThreatAssessmentResponse response, final ThreatMethod method) {
+		response.setMethod(method);
+		if (method == ThreatMethod.NONE || method == ThreatMethod.ACCEPT) {
+			response.setResidualRiskProbability(null);
+			response.setResidualRiskConsequence(null);
+		}
+	}
+
+	/**
+	 * Saves the risk assessment after its answers have changed, calculates the overall assessment again and tells the
+	 * rest of the application.
+	 */
+	@Transactional
+	public void saveAndRecalculate(final ThreatAssessment assessment) {
+		final ThreatAssessment saved = save(assessment);
+		setThreatAssessmentColor(saved);
+		eventPublisher.publishEvent(ThreatAssessmentUpdatedEvent.builder().threatAssessmentId(saved.getId()).build());
+	}
+
+	/**
+	 * Sets the precautions of a threat to exactly these. The assets of the risk assessment get the precautions too, but
+	 * never lose one because the threat did.
+	 */
+	@Transactional
+	public void setPrecautions(final ThreatAssessment assessment, final ThreatAssessmentResponse response, final Collection<Precaution> precautions) {
+		final Set<Long> wantedIds = precautions.stream().map(Precaution::getId).collect(Collectors.toSet());
+		final List<Relation> existing = relationService.findRelatedToWithType(response, RelationType.PRECAUTION);
+		precautions.forEach(precaution -> relationService.addRelation(precaution, response));
+		relationService.deleteAll(existing.stream()
+				.filter(relation -> !wantedIds.contains(precautionIdOf(relation)))
+				.toList());
+
+		relationService.findRelatedToWithType(assessment, RelationType.ASSET).stream()
+				.map(relation -> relation.getRelationAType() == RelationType.ASSET ? relation.getRelationAId() : relation.getRelationBId())
+				.map(assetDao::findById)
+				.flatMap(Optional::stream)
+				.filter(asset -> !asset.isDeleted())
+				.forEach(asset -> precautions.forEach(precaution -> relationService.addRelation(precaution, asset)));
+	}
+
+	private static Long precautionIdOf(final Relation relation) {
+		return relation.getRelationAType() == RelationType.PRECAUTION ? relation.getRelationAId() : relation.getRelationBId();
+	}
+
+	/**
+	 * Deletes a custom threat together with its answer and the relations of the answer.
+	 */
+	@Transactional
+	public void deleteCustomThreat(final ThreatAssessment assessment, final CustomThreat customThreat) {
+		final List<ThreatAssessmentResponse> responses = responsesOf(assessment).stream()
+				.filter(response -> response.getCustomThreat() != null && Objects.equals(response.getCustomThreat().getId(), customThreat.getId()))
+				.toList();
+		for (final ThreatAssessmentResponse response : responses) {
+			relationService.deleteRelatedTo(response.getId());
+			assessment.getThreatAssessmentResponses().remove(response);
+			threatAssessmentResponseDao.delete(response);
+		}
+		// The answers refer to the custom threat, so they have to be gone before it is
+		threatAssessmentResponseDao.flush();
+		assessment.getCustomThreats().remove(customThreat);
+		saveAndRecalculate(assessment);
+	}
+
 	public void inheritRisk(final ThreatAssessment savedThreatAssesment, final List<Asset> assets) {
 		final RiskDTO riskDTO = calculateRiskFromRegisters(assets.stream().map(Relatable::getId).collect(Collectors.toList()));
 		if (savedThreatAssesment.isRegistered()) {
@@ -725,6 +929,88 @@ public class ThreatAssessmentService implements TagableService<ThreatAssessment>
 		}
 
 		threatAssessmentDao.save(savedThreatAssesment);
+	}
+
+	// What a risk assessment is about
+	private record Subject(List<Asset> assets, Register register, Supplier supplier) {
+	}
+
+	/**
+	 * Relates a new risk assessment to what it is about, and takes over the risk of the assets if it inherits.
+	 */
+	public void relateSubject(final ThreatAssessment assessment, final Collection<Asset> assets, final Register register, final Supplier supplier) {
+		assets.forEach(asset -> relationService.addRelation(assessment, asset));
+		if (assessment.isInherit() && !assets.isEmpty()) {
+			inheritRisk(assessment, new ArrayList<>(assets));
+		}
+		if (register != null) {
+			relationService.addRelation(assessment, register);
+		}
+		if (supplier != null) {
+			relationService.addRelation(assessment, supplier);
+		}
+	}
+
+	/**
+	 * Makes the risk assessment about exactly this. Only the relations of the kind its type is about are replaced, so other
+	 * relations are left alone, such as its controls and documents, and an asset that is related to a register assessment.
+	 */
+	public void replaceSubject(final ThreatAssessment assessment, final ThreatAssessmentType type, final Collection<Asset> assets, final Register register, final Supplier supplier) {
+		switch (type) {
+			case ASSET -> replaceRelations(assessment, RelationType.ASSET, assets);
+			case REGISTER -> replaceRelations(assessment, RelationType.REGISTER, register == null ? List.of() : List.of(register));
+			case SUPPLIER -> replaceRelations(assessment, RelationType.SUPPLIER, supplier == null ? List.of() : List.of(supplier));
+			default -> {
+			}
+		}
+	}
+
+	/**
+	 * Like {@link #relateSubject}, for the IDs the user interface sends. Only what the type asks for is related, and an ID
+	 * that is missing relates nothing, so callers that require it validate it first, see {@link #validateRiskType}.
+	 */
+	public void relateSubjectOfType(final ThreatAssessment assessment, final ThreatAssessmentType type, final Set<Long> assetIds, final Long registerId, final Long supplierId) {
+		final Subject subject = subjectOfType(type, assetIds, registerId, supplierId);
+		relateSubject(assessment, subject.assets(), subject.register(), subject.supplier());
+	}
+
+	/**
+	 * Like {@link #replaceSubject}, for the IDs the user interface sends.
+	 */
+	public void replaceSubjectOfType(final ThreatAssessment assessment, final ThreatAssessmentType type, final Set<Long> assetIds, final Long registerId, final Long supplierId) {
+		final Subject subject = subjectOfType(type, assetIds, registerId, supplierId);
+		replaceSubject(assessment, type, subject.assets(), subject.register(), subject.supplier());
+	}
+
+	private Subject subjectOfType(final ThreatAssessmentType type, final Set<Long> assetIds, final Long registerId, final Long supplierId) {
+		final List<Asset> assets = type == ThreatAssessmentType.ASSET && assetIds != null
+				? assetDao.findAllByIdInAndDeletedFalse(assetIds)
+				: List.of();
+		final Register register = type == ThreatAssessmentType.REGISTER && registerId != null
+				? registerDao.findById(registerId).orElseThrow(
+				() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Der skal vælges en behandlingsaktivitet, når typen behandlingsaktivitet er valgt."))
+				: null;
+		final Supplier supplier = type == ThreatAssessmentType.SUPPLIER && supplierId != null
+				? supplierDao.findById(supplierId).orElseThrow(
+				() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Der skal vælges en leverandør, når typen leverandør er valgt."))
+				: null;
+		return new Subject(assets, register, supplier);
+	}
+
+	private void replaceRelations(final ThreatAssessment assessment, final RelationType relationType, final Collection<? extends Relatable> wanted) {
+		final Set<Long> wantedIds = wanted.stream().map(Relatable::getId).collect(Collectors.toSet());
+		final List<Relation> existing = relationService.findRelatedToWithType(assessment, relationType);
+		relationService.deleteAll(existing.stream()
+				.filter(relation -> !wantedIds.contains(relatedIdOf(relation, relationType)))
+				.toList());
+		final Set<Long> existingIds = existing.stream().map(relation -> relatedIdOf(relation, relationType)).collect(Collectors.toSet());
+		wanted.stream()
+				.filter(relatable -> !existingIds.contains(relatable.getId()))
+				.forEach(relatable -> relationService.addRelation(assessment, relatable));
+	}
+
+	private static Long relatedIdOf(final Relation relation, final RelationType relationType) {
+		return relation.getRelationAType() == relationType ? relation.getRelationAId() : relation.getRelationBId();
 	}
 
 	private static ThreatAssessmentResponse getThreatAssessmentResponse(ThreatAssessment savedThreatAssesment, ThreatCatalogThreat threat, RiskDTO riskDTO) {
@@ -926,10 +1212,14 @@ public class ThreatAssessmentService implements TagableService<ThreatAssessment>
 			context.setVariable("customSystemResponsibleInput", settingsService.findBySettingKey(KITOS_RESPONSIBLE_ROLE_SETTING_INPUT_FIELD_NAME).getSettingValue());
 			context.setVariable("customSystemOperationResponsibleInput", settingsService.findBySettingKey(KITOS_OPERATION_RESPONSIBLE_ROLE_SETTING_INPUT_FIELD_NAME).getSettingValue());
             context.setVariable("systemType", riskAsset.getAssetType().getCaption());
-			context.setVariable("purpose", riskRegister != null ? riskRegister.getPurpose() : null);
 			String systemOwners = riskAsset.getResponsibleUsers().stream().map(User::getName).collect(Collectors.joining(", "));
             context.setVariable("systemOwners", systemOwners.isBlank() ? "Ikke udfyldt" : systemOwners);
-            context.setVariable("supplier", riskAsset.getSupplier() != null ?  riskAsset.getSupplier().getName() : "Ukendt");
+			context.setVariable("assetDescription", StringUtils.isNotBlank(riskAsset.getDescription()) ? riskAsset.getDescription() : "Ikke angivet");
+			if (riskAsset.getSupplier() != null) {
+				context.setVariable("supplier", riskAsset.getSupplier().getName());
+				String supplierDescription = HtmlToPlainText.convert(riskAsset.getSupplier().getDescription());
+				context.setVariable("supplierDescription", supplierDescription != null ? supplierDescription : "Ikke angivet");
+			}
             context.setVariable("systemResponsible", riskAsset.getManagers().stream().map(User::getName).collect(Collectors.joining(", ")));
             context.setVariable("operationResponsible", riskAsset.getOperationResponsibleUsers().stream().map(User::getName).collect(Collectors.joining(", ")));
             context.setVariable("deletionProcedureCreated", riskAsset.getDataProcessing().getDeletionProcedure() != null ? riskAsset.getDataProcessing().getDeletionProcedure().getMessage() : "Ikke udfyldt");
@@ -966,15 +1256,15 @@ public class ThreatAssessmentService implements TagableService<ThreatAssessment>
         }
 
         if (riskRegister != null) {
-			context.setVariable("purpose", riskRegister.getPurpose());
+			context.setVariable("purpose", StringUtils.isNotBlank(riskRegister.getPurpose()) ? riskRegister.getPurpose() : "Ikke angivet");
 			context.setVariable("systemType", "Fortegnelse");
             String systemOwners = riskRegister.getResponsibleUsers().stream().map(User::getName).collect(Collectors.joining(", "));
             context.setVariable("systemOwners", systemOwners.isBlank() ? "Ikke udfyldt" : systemOwners);
             context.setVariable("deletionProcedureCreated", riskRegister.getDataProcessing().getDeletionProcedure() != null ? riskRegister.getDataProcessing().getDeletionProcedure().getMessage() : "Ikke udfyldt");
             context.setVariable("deletionProcedureLink", riskRegister.getDataProcessing().getDeletionProcedureLink());
-			context.setVariable("userManagementProcedureCreated", nullSafe(() -> riskAsset.getDataProcessing().getManagementProcedure().getMessage(), "Ikke udfyldt"));
+			context.setVariable("userManagementProcedureCreated", nullSafe(() -> riskRegister.getDataProcessing().getManagementProcedure().getMessage(), "Ikke udfyldt"));
 			context.setVariable("userManagementProcedureLink", nullSafe(() -> riskRegister.getDataProcessing().getUserManagementProcedureLink()));
-			context.setVariable("loggingProcedureCreated", nullSafe(() -> riskAsset.getDataProcessing().getLoggingProcedure().getMessage(), "Ikke udfyldt"));
+			context.setVariable("loggingProcedureCreated", nullSafe(() -> riskRegister.getDataProcessing().getLoggingProcedure().getMessage(), "Ikke udfyldt"));
 			context.setVariable("loggingProcedureLink", nullSafe(() -> riskRegister.getDataProcessing().getLoggingProcedureLink()));
             String dataAccessPersons = riskRegister.getDataProcessing().getAccessWhoIdentifiers().stream()
                 .map(identifier ->
@@ -1337,6 +1627,9 @@ public class ThreatAssessmentService implements TagableService<ThreatAssessment>
 	public void validateCreateAccess(final ThreatAssessmentType type, final Set<Long> selectedAssets) {
 		if (SecurityUtil.isOperationAllowed(Roles.CREATE_ALL)) {
 			return;
+		}
+		if (!SecurityUtil.canCreateAnalysis()) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
 		}
 		if (type != ThreatAssessmentType.ASSET || selectedAssets == null || selectedAssets.isEmpty()) {
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN);

@@ -3,7 +3,6 @@ package dk.digitalidentity.model.entity;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import dk.digitalidentity.model.dto.tag.Tagable;
 import dk.digitalidentity.model.entity.enums.ArchiveDuty;
-import dk.digitalidentity.model.entity.enums.AssetCategory;
 import dk.digitalidentity.model.entity.enums.AssetStatus;
 import dk.digitalidentity.model.entity.enums.ColorStatus;
 import dk.digitalidentity.model.entity.enums.ContainsAITechnologyEnum;
@@ -49,6 +48,8 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -123,9 +124,10 @@ public class Asset extends Relatable implements HasMultipleResponsibleUsers, Has
     @Enumerated(EnumType.STRING)
     private AssetStatus assetStatus;
 
-    @Column
-    @Enumerated(EnumType.STRING)
-    private AssetCategory assetCategory;
+	@ManyToOne
+	@JoinColumn(name = "asset_category")
+	@Audited(targetAuditMode = RelationTargetAuditMode.NOT_AUDITED)
+	private ChoiceValue assetCategory;
 
     @Column
     @Enumerated(EnumType.STRING)
@@ -290,6 +292,18 @@ public class Asset extends Relatable implements HasMultipleResponsibleUsers, Has
 		return this.responsibleUsers.contains(user) || this.managers.contains(user);
 	}
 
+	/** Keeps the name of a link whose URL is still there, since the API and the KITOS sync only know the URLs. */
+	public void replaceProductLinks(final List<String> urls) {
+		final Map<String, String> namesByUrl = productLinks.stream()
+				.filter(link -> link.getName() != null)
+				.collect(Collectors.toMap(link -> AbstractLink.withScheme(link.getUrl()), AssetProductLink::getName, (first, second) -> first));
+		productLinks.clear();
+		urls.stream()
+				.map(AbstractLink::withScheme)
+				.filter(Objects::nonNull)
+				.forEach(url -> productLinks.add(new AssetProductLink(null, url, namesByUrl.get(url), this)));
+	}
+
 	@StatisticLabel("Status for konsekvensanalyse")
 	@Formula("(SELECT CASE " +
 			"WHEN a.dpia_opt_out THEN 'OPTED_OUT' " +
@@ -303,15 +317,15 @@ public class Asset extends Relatable implements HasMultipleResponsibleUsers, Has
 	private DPIACompletionStatus dpiaCompletionStatus;
 
 	@StatisticLabel("Status for risikovurdering")
+	// one lookup per side so each uses its relation index; an OR across both sides made MariaDB scan the relations for every asset
 	@Formula("(SELECT CASE " +
 			"WHEN a.threat_assessment_opt_out THEN 'OPTED_OUT' " +
 			"WHEN EXISTS (" +
-			"SELECT 1 FROM relations r " +
-			"JOIN threat_assessments ta ON (" +
-			"(r.relation_a_type = 'ASSET' AND r.relation_b_type = 'THREAT_ASSESSMENT' AND r.relation_a_id = id AND r.relation_b_id = ta.id) OR " +
-			"(r.relation_b_type = 'ASSET' AND r.relation_a_type = 'THREAT_ASSESSMENT' AND r.relation_b_id = id AND r.relation_a_id = ta.id)" +
-			") " +
-			"WHERE ta.assessment IS NOT NULL" +
+			"SELECT 1 FROM relations r JOIN threat_assessments ta ON ta.id = r.relation_b_id " +
+			"WHERE r.relation_a_type = 'ASSET' AND r.relation_b_type = 'THREAT_ASSESSMENT' AND r.relation_a_id = id AND ta.assessment IS NOT NULL" +
+			") OR EXISTS (" +
+			"SELECT 1 FROM relations r JOIN threat_assessments ta ON ta.id = r.relation_a_id " +
+			"WHERE r.relation_b_type = 'ASSET' AND r.relation_a_type = 'THREAT_ASSESSMENT' AND r.relation_b_id = id AND ta.assessment IS NOT NULL" +
 			") THEN 'COMPLETED' " +
 			"ELSE 'PENDING' " +
 			"END " +

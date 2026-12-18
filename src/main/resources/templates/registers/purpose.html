@@ -14,13 +14,13 @@
             </div>
             <div class="card-body pt-0">
                 <div class="form-group row mt-4">
-                    <div class="row">
+                    <div class="row" th:classappend="${@fieldVisibilityService.hiddenClass('REGISTER', 'purpose')}">
                         <label for="purpose" class="col-form-label col-lg-3">Beskriv formålet med behandlingsaktiviteten</label>
                         <div class="col-lg-9">
                             <textarea name="purpose" th:field="*{purpose}" id="purpose" class="p-2 form-control" th:text="${register.purpose}" rows="4" readonly></textarea>
                         </div>
                     </div>
-                    <div class="row mt-4">
+                    <div class="row mt-4" th:classappend="${@fieldVisibilityService.hiddenClass('REGISTER', 'relevantLegalReferences')}">
                         <label for="relevantLegalReferencesSelector" class="col-form-label col-lg-3">Relevante Lovhenvisninger</label>
                         <div class="col-lg-9">
                             <select name="relevantLegalReferences" id="relevantLegalReferencesSelector" class="form-control" disabled multiple>
@@ -32,13 +32,13 @@
                             </select>
                         </div>
                     </div>
-                    <div class="row mt-4">
+                    <div class="row mt-4" th:classappend="${@fieldVisibilityService.hiddenClass('REGISTER', 'otherLegalReferences')}">
                         <label for="otherLegalReferencesSelector" class="col-form-label col-lg-3">Øvrige Lovhenvisninger</label>
                         <div class="col-lg-9">
                             <textarea name="otherLegalReferences" th:field="*{otherLegalReferences}" id="otherLegalReferencesSelector" class="p-2 form-control" th:text="${register.otherLegalReferences}" rows="3" readonly></textarea>
                         </div>
                     </div>
-                    <div class="row mt-4">
+                    <div class="row mt-4" th:classappend="${@fieldVisibilityService.hiddenClass('REGISTER', 'gdprChoices')}">
                         <label class="col-form-label col-lg-3 col-sm-12">GDPR lovhjemmel</label>
                         <div class="col-sm-12 col-lg-9 mt-2">
                             <div class="form-check" th:each="choice: ${gdprChoices}">
@@ -46,35 +46,35 @@
                                     Databeskyttelsesloven
                                 </p>
                                 <input th:id="${choice.identifier}" th:field="*{gdprChoices}" th:value="${choice.identifier}" th:checked="${#sets.contains(register.gdprChoices, choice.identifier)}" class="form-check-input" type="checkbox" autocomplete="off" disabled/>
-                                <label th:for="${choice.identifier}" th:utext="${choice.caption + ' ' + choice.description}"></label>
+                                <label th:for="${choice.identifier}" th:utext="${@htmlSanitizer.clean(choice.caption + ' ' + choice.description)}"></label>
                                 <div th:if="${choice.identifier=='register-gdpr-valp6'}" class="mb-2 mt-1">
                                     <div class="form-check" th:each="choicep6: ${gdprP6Choices}">
                                         <input th:id="${choicep6.identifier}" th:field="*{gdprChoices}" th:value="${choicep6.identifier}" th:checked="${#sets.contains(register.gdprChoices, choicep6.identifier)}" class="form-check-input" type="checkbox" autocomplete="off" disabled/>
-                                        <label th:title="${choicep6.description}" th:for="${choicep6.identifier}" th:utext="${choicep6.caption + ' - ' + choicep6.description}"></label>
+                                        <label th:title="${choicep6.description}" th:for="${choicep6.identifier}" th:utext="${@htmlSanitizer.clean(choicep6.caption + ' - ' + choicep6.description)}"></label>
                                     </div>
                                 </div>
                                 <div th:if="${choice.identifier=='register-gdpr-valp7'}" class="mb-2 mt-1" id="gdprP7">
                                     <div class="form-check" th:each="choicep7: ${gdprP7Choices}">
                                         <input th:id="${choicep7.identifier}" th:field="*{gdprChoices}" th:value="${choicep7.identifier}" th:checked="${#sets.contains(register.gdprChoices, choicep7.identifier)}" class="form-check-input" type="checkbox" autocomplete="off" disabled/>
-                                        <label th:title="${choicep7.description}" th:for="${choicep7.identifier}" th:utext="${choicep7.caption + ' - ' + choicep7.description}"></label>
+                                        <label th:title="${choicep7.description}" th:for="${choicep7.identifier}" th:utext="${@htmlSanitizer.clean(choicep7.caption + ' - ' + choicep7.description)}"></label>
                                     </div>
                                 </div>
                             </div>
                         </div>
                     </div>
-                    <div id="consentGroup" class="row mt-4" hidden>
+                    <div id="consentGroup" class="row mt-4" th:classappend="${@fieldVisibilityService.hiddenClass('REGISTER', 'consent')}" hidden>
                         <label for="consent" class="col-form-label col-lg-3 col-sm-12">Beskriv hvor samtykken opbevares, hvis relevant</label>
                         <div class="col-lg-9 col-sm-12">
                             <textarea name="consent" th:field="*{consent}" id="consent" class="p-2 form-control" th:text="${register.consent}" rows="3" readonly></textarea>
                         </div>
                     </div>
-                    <div id="supplementalLegalGroup" class="row mt-4" hidden>
+                    <div id="supplementalLegalGroup" class="row mt-4" th:classappend="${@fieldVisibilityService.hiddenClass('REGISTER', 'supplementalLegalBasis')}" hidden>
                         <label for="supplementalLegalBasis" class="col-form-label col-lg-3 col-sm-12">Supplerende retsgrundlag</label>
                         <div class="col-lg-9 col-sm-12">
                             <textarea name="supplementalLegalBasis" th:field="*{supplementalLegalBasis}" id="supplementalLegalBasis" class="p-2 form-control" th:text="${register.consent}" rows="3" readonly></textarea>
                         </div>
                     </div>
-                    <div class="row mt-4">
+                    <div class="row mt-4" th:classappend="${@fieldVisibilityService.hiddenClass('REGISTER', 'informationObligation')}">
                         <label for="informationObligation" class="col-form-label col-lg-3 col-sm-12">Opfyldes oplysningspligten</label>
                         <div class="col-lg-3 col-sm-6">
                             <select class="form-control form-select" th:field="*{informationObligation}" id="informationObligation" name="informationObligation" tabindex="-1" disabled>
@@ -85,13 +85,13 @@
                             </select>
                         </div>
                     </div>
-                    <div class="row mt-4">
+                    <div class="row mt-4" th:classappend="${@fieldVisibilityService.hiddenClass('REGISTER', 'informationObligationDesc')}">
                         <label for="informationObligationDesc" class="col-form-label col-lg-3 col-sm-12">Beskriv hvordan oplysningspligten opfyldes</label>
                         <div class="col-lg-9 col-sm-12">
                             <textarea name="informationObligationDesc" th:field="*{informationObligationDesc}" id="informationObligationDesc" class="p-2 form-control" th:text="${register.informationObligationDesc}" rows="3" readonly></textarea>
                         </div>
                     </div>
-                    <div class="row mt-4">
+                    <div class="row mt-4" th:classappend="${@fieldVisibilityService.hiddenClass('REGISTER', 'purposeNotes')}">
                         <label for="purposeNotes" class="col-form-label col-lg-3 col-sm-12">Noter</label>
                         <div class="col-lg-9 col-sm-12">
                             <textarea name="purposeNotes" th:field="*{purposeNotes}" id="purposeNotes" class="p-2 form-control" th:text="${register.purposeNotes}" rows="3" readonly></textarea>

@@ -68,7 +68,7 @@ class CreateDPIAService {
                     choices.setChoices(data.content.map(reg => {
                         return {
                             id: reg.id,
-                            name: truncateString(reg.typeMessage + ": " + reg.name, 60)
+                            name: choiceLabel(truncateString(reg.typeMessage + ": " + reg.name, 60))
                         }
                     }), 'id', 'name', true);
                 }))

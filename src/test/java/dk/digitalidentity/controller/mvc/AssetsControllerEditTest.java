@@ -3,9 +3,11 @@ package dk.digitalidentity.controller.mvc;
 import dk.digitalidentity.BaseIntegrationTest;
 import dk.digitalidentity.Constants;
 import dk.digitalidentity.controller.mvc.Assets.AssetsController;
+import dk.digitalidentity.dao.ApiClientDao;
 import dk.digitalidentity.dao.AssetDao;
 import dk.digitalidentity.dao.ChoiceValueDao;
 import dk.digitalidentity.dao.SupplierDao;
+import dk.digitalidentity.model.entity.ApiClient;
 import dk.digitalidentity.model.entity.Asset;
 import dk.digitalidentity.model.entity.ChoiceValue;
 import dk.digitalidentity.model.entity.Property;
@@ -15,6 +17,8 @@ import dk.digitalidentity.model.entity.enums.AssetStatus;
 import dk.digitalidentity.model.entity.enums.ContainsAITechnologyEnum;
 import dk.digitalidentity.model.entity.enums.Criticality;
 import dk.digitalidentity.model.entity.enums.DataProcessingAgreementStatus;
+import dk.digitalidentity.model.entity.enums.OwnableAssetField;
+import dk.digitalidentity.service.AssetFieldOwnershipService;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.junit.jupiter.api.Test;
@@ -24,13 +28,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.Set;
+import java.util.UUID;
 
 import static dk.digitalidentity.integration.kitos.KitosConstants.KITOS_UUID_PROPERTY_KEY;
 import static dk.digitalidentity.integration.kitos.KitosConstants.X_KITOS_USAGE_UUID_PROPERTY_KEY;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The asset form locks the OS2kitos owned fields with javascript, and disabled fields are not submitted at all.
+ * The asset form locks the fields another system maintains with javascript, and disabled fields are not submitted at all.
  * {@code formEdit} must therefore skip the very same fields, otherwise it overwrites them with null - which the
  * not-null constraint on {@code assets.ai_status} turns into a 500.
  */
@@ -41,6 +47,8 @@ public class AssetsControllerEditTest extends BaseIntegrationTest {
     @Autowired private AssetDao assetDao;
     @Autowired private SupplierDao supplierDao;
     @Autowired private ChoiceValueDao choiceValueDao;
+    @Autowired private ApiClientDao apiClientDao;
+    @Autowired private AssetFieldOwnershipService assetFieldOwnershipService;
     @PersistenceContext private EntityManager em;
 
     /** kitos_uuid is a live link, old_kitos_usage_uuid is a link that has been removed. Both lock the form. */
@@ -91,6 +99,45 @@ public class AssetsControllerEditTest extends BaseIntegrationTest {
             .as("an empty selection may not null a not-null column")
             .isEqualTo(ContainsAITechnologyEnum.YES);
         assertThat(reloaded.getDescription()).isEqualTo("Ny beskrivelse");
+    }
+
+    @Test
+    public void keepsFieldsAnApiClientMaintains() {
+        final Asset asset = persistAsset(null);
+        maintain(asset, OwnableAssetField.DESCRIPTION);
+
+        final Asset form = submittedForm(asset.getId());
+        form.setDescription("Ny beskrivelse");
+
+        assetsController.formEdit(form);
+        em.flush();
+        em.clear();
+
+        assertThat(assetDao.findById(asset.getId()).orElseThrow().getDescription()).isEqualTo("Beskrivelse fra OS2kitos");
+    }
+
+    @Test
+    public void assetListKeepsTheNameAnApiClientMaintainsButTakesTheType() {
+        final Asset asset = persistAsset(null);
+        maintain(asset, OwnableAssetField.NAME);
+
+        final Asset form = new Asset();
+        form.setId(asset.getId());
+        form.setName("Omdøbt");
+        form.setAssetType(choiceValueDao.findByIdentifier("asset-type-server-123456").orElseThrow());
+
+        assetsController.formCreate(form);
+        em.flush();
+        em.clear();
+
+        final Asset reloaded = assetDao.findById(asset.getId()).orElseThrow();
+        assertThat(reloaded.getName()).isEqualTo("AI aktiv");
+        assertThat(reloaded.getAssetType().getIdentifier()).isEqualTo("asset-type-server-123456");
+    }
+
+    private void maintain(final Asset asset, final OwnableAssetField field) {
+        final ApiClient client = apiClientDao.save(ApiClient.builder().name("Kildesystem").apiKey(UUID.randomUUID().toString()).build());
+        assetFieldOwnershipService.maintain(asset, client.getId(), Set.of(field));
     }
 
     /** Mimics the form post: the kitos locked fields are missing, so they arrive as null. */

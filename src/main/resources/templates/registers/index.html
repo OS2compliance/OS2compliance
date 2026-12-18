@@ -75,6 +75,7 @@
 
 	<div class="modal fade" id="createRegisterDialog" tabindex="-1" aria-labelledby="registerLabel" aria-hidden="true"></div>
 	<div class="modal fade" id="editRegisterDialog" tabindex="-1" aria-labelledby="registerLabel" aria-hidden="true"></div>
+    <div class="modal fade" id="copyRegisterDialog" tabindex="-1" aria-labelledby="registerLabel" aria-hidden="true"></div>
     <div th:replace="~{fragments/risk-assessment-formatter-templates :: body}"></div>
     <div th:replace="~{fragments/excel-export-modal :: excelExportModal}"></div>
 
@@ -91,6 +92,8 @@
 			var restUrl = [[@{/rest/registers}]];
 			var deleteUrl = [[@{/registers/}]];
 			var superuser = [[${superuser}]];
+			var copyUrl = [[@{/registers/}]];
+			var hiddenColumnIds = [[${@fieldVisibilityService.getHiddenGridColumnIds('REGISTER')}]];
 		+]*/
 		let token = document.getElementsByName("_csrf")[0].getAttribute("content");
 

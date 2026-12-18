@@ -8,7 +8,7 @@ const SAVE_DEBOUNCE_MS = 800;
 function initRegisteredCategoriesChoices(values) {
     const select = document.getElementById('tia.registeredCategories');
     const choice = initSelect(select);
-    choice.setChoices(values, 'identifier', 'caption', true);
+    choice.setChoices(values.map(value => ({ ...value, caption: choiceLabel(value.caption) })), 'identifier', 'caption', true);
     for (const option of document.querySelectorAll('#tia\\.registeredCategories option')) {
         if (chosenCategories !== null && chosenCategories.includes(option.value)) {
             option.setAttribute('selected', 'selected');
@@ -20,7 +20,7 @@ function initRegisteredCategoriesChoices(values) {
 function initInformationTypeChoices(values) {
     const select = document.getElementById('tia.informationTypes');
     const choice = initSelect(select);
-    choice.setChoices(values, 'identifier', 'caption', true);
+    choice.setChoices(values.map(value => ({ ...value, caption: choiceLabel(value.caption) })), 'identifier', 'caption', true);
     for (const option of document.querySelectorAll('#tia\\.informationTypes option')) {
         if (chosenInformationTypes !== null && chosenInformationTypes.includes(option.value)) {
             option.setAttribute('selected', 'selected');

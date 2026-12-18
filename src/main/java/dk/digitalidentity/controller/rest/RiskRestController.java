@@ -2,7 +2,7 @@ package dk.digitalidentity.controller.rest;
 
 import dk.digitalidentity.Constants;
 import dk.digitalidentity.event.EmailEvent;
-import dk.digitalidentity.event.ThreatAssessmentUpdatedEvent;
+import dk.digitalidentity.exception.ThreatNotFoundException;
 import dk.digitalidentity.mapping.RiskMapper;
 import dk.digitalidentity.model.dto.PageDTO;
 import dk.digitalidentity.model.dto.RiskDTO;
@@ -18,20 +18,18 @@ import dk.digitalidentity.model.entity.EmailTemplate;
 import dk.digitalidentity.model.entity.OrganisationUnit;
 import dk.digitalidentity.model.entity.Precaution;
 import dk.digitalidentity.model.entity.Register;
-import dk.digitalidentity.model.entity.Supplier;
 import dk.digitalidentity.model.entity.Relatable;
-import dk.digitalidentity.model.entity.Relation;
 import dk.digitalidentity.model.entity.S3Document;
+import dk.digitalidentity.model.entity.Supplier;
 import dk.digitalidentity.model.entity.Tag;
 import dk.digitalidentity.model.entity.ThreatAssessment;
 import dk.digitalidentity.model.entity.ThreatAssessmentResponse;
-import dk.digitalidentity.model.entity.ThreatCatalogThreat;
 import dk.digitalidentity.model.entity.User;
+import dk.digitalidentity.model.entity.enums.Criticality;
 import dk.digitalidentity.model.entity.enums.EmailTemplatePlaceholder;
 import dk.digitalidentity.model.entity.enums.EmailTemplateType;
 import dk.digitalidentity.model.entity.enums.RelationType;
 import dk.digitalidentity.model.entity.enums.ThreatAssessmentReportApprovalStatus;
-import dk.digitalidentity.model.entity.enums.Criticality;
 import dk.digitalidentity.model.entity.enums.ThreatAssessmentType;
 import dk.digitalidentity.model.entity.enums.ThreatDatabaseType;
 import dk.digitalidentity.model.entity.enums.ThreatMethod;
@@ -42,6 +40,7 @@ import dk.digitalidentity.security.SecurityUtil;
 import dk.digitalidentity.security.annotations.crud.RequireCreateAll;
 import dk.digitalidentity.security.annotations.crud.RequireCreateOwnerOnly;
 import dk.digitalidentity.security.annotations.crud.RequireDeleteOwnerOnly;
+import dk.digitalidentity.security.annotations.crud.RequireReadAll;
 import dk.digitalidentity.security.annotations.crud.RequireReadOwnerOnly;
 import dk.digitalidentity.security.annotations.crud.RequireUpdateOwnerOnly;
 import dk.digitalidentity.security.annotations.sections.RequireRisk;
@@ -89,7 +88,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -314,56 +312,40 @@ public class RiskRestController {
             .replace(EmailTemplatePlaceholder.LINK_PLACEHOLDER.getPlaceholder(), link);
     }
 
-    record SetFieldDTO(@NotNull SetFieldType setFieldType, @NotNull ThreatDatabaseType dbType, Long id, String identifier, @NotNull String value) {}
+	record SetFieldDTO(@NotNull SetFieldType setFieldType, @NotNull ThreatDatabaseType dbType, Long id, String identifier, @NotNull String value) {}
 	@RequireUpdateOwnerOnly
-    @PostMapping("{id}/threats/setfield")
-    public ResponseEntity<HttpStatus> setField(@PathVariable final long id, @Valid @RequestBody final SetFieldDTO dto) {
-        final ThreatAssessment threatAssessment = threatAssessmentService.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+	@PostMapping("{id}/threats/setfield")
+	public ResponseEntity<HttpStatus> setField(@PathVariable final long id, @Valid @RequestBody final SetFieldDTO dto) {
+		final ThreatAssessment threatAssessment = threatAssessmentService.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 
 		checkUpdateAccess(threatAssessment);
 
-		if (threatAssessment.getThreatAssessmentResponses() == null) {
-			threatAssessment.setThreatAssessmentResponses(new ArrayList<>());
-		}
+		final ThreatAssessmentResponse response = getRelevantResponse(threatAssessment, dto.dbType, dto.id, dto.identifier);
 
-        final ThreatAssessmentResponse response = getRelevantResponse(threatAssessment, dto.dbType, dto.id, dto.identifier);
-        if (response == null) {
-            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
-        }
-
-        switch (dto.setFieldType()) {
-            case NOT_RELEVANT -> handleNotRelevant(Boolean.parseBoolean(dto.value()), response);
-            case PROBABILITY -> response.setProbability(Integer.parseInt(dto.value()));
-            case RF -> response.setConfidentialityRegistered(Integer.parseInt(dto.value()));
-            case RI -> response.setIntegrityRegistered(Integer.parseInt(dto.value()));
-            case RT -> response.setAvailabilityRegistered(Integer.parseInt(dto.value()));
-            case OF -> response.setConfidentialityOrganisation(Integer.parseInt(dto.value()));
-            case OI -> response.setIntegrityOrganisation(Integer.parseInt(dto.value()));
-            case OT -> response.setAvailabilityOrganisation(Integer.parseInt(dto.value()));
+		switch (dto.setFieldType()) {
+			case NOT_RELEVANT -> threatAssessmentService.setNotRelevant(response, Boolean.parseBoolean(dto.value()));
+			case PROBABILITY -> response.setProbability(Integer.parseInt(dto.value()));
+			case RF -> response.setConfidentialityRegistered(Integer.parseInt(dto.value()));
+			case RI -> response.setIntegrityRegistered(Integer.parseInt(dto.value()));
+			case RT -> response.setAvailabilityRegistered(Integer.parseInt(dto.value()));
+			case OF -> response.setConfidentialityOrganisation(Integer.parseInt(dto.value()));
+			case OI -> response.setIntegrityOrganisation(Integer.parseInt(dto.value()));
+			case OT -> response.setAvailabilityOrganisation(Integer.parseInt(dto.value()));
 			case SF -> response.setConfidentialitySociety(Integer.parseInt(dto.value()));
 			case SI -> response.setIntegritySociety(Integer.parseInt(dto.value()));
 			case ST -> response.setAvailabilitySociety(Integer.parseInt(dto.value()));
 			case SA -> response.setAuthenticitySociety(Integer.parseInt(dto.value()));
-            case PROBLEM -> response.setProblem(dto.value());
-            case ADDITIONAL_MEASURES -> response.setAdditionalMeasures(dto.value());
-            case METHOD -> {
-				ThreatMethod threatMethod = ThreatMethod.valueOf(dto.value());
-				response.setMethod(threatMethod);
-				if (threatMethod.equals(ThreatMethod.NONE) || threatMethod.equals(ThreatMethod.ACCEPT)) {
-					response.setResidualRiskProbability(null);
-					response.setResidualRiskConsequence(null);
-				}
-			}
-            case ELABORATION -> response.setElaboration(dto.value());
-            case RESIDUAL_RISK_PROBABILITY -> response.setResidualRiskProbability(Integer.parseInt(dto.value()));
-            case RESIDUAL_RISK_CONSEQUENCE -> response.setResidualRiskConsequence(Integer.parseInt(dto.value()));
-        }
+			case PROBLEM -> response.setProblem(dto.value());
+			case ADDITIONAL_MEASURES -> response.setAdditionalMeasures(dto.value());
+			case METHOD -> threatAssessmentService.setMethod(response, ThreatMethod.valueOf(dto.value()));
+			case ELABORATION -> response.setElaboration(dto.value());
+			case RESIDUAL_RISK_PROBABILITY -> response.setResidualRiskProbability(Integer.parseInt(dto.value()));
+			case RESIDUAL_RISK_CONSEQUENCE -> response.setResidualRiskConsequence(Integer.parseInt(dto.value()));
+		}
 
-        final ThreatAssessment savedThreatAssessment = threatAssessmentService.save(threatAssessment);
-        threatAssessmentService.setThreatAssessmentColor(savedThreatAssessment);
-        eventPublisher.publishEvent(ThreatAssessmentUpdatedEvent.builder().threatAssessmentId(id).build());
-        return new ResponseEntity<>(HttpStatus.OK);
-    }
+		threatAssessmentService.saveAndRecalculate(threatAssessment);
+		return new ResponseEntity<>(HttpStatus.OK);
+	}
 
 	private void checkUpdateAccess(ThreatAssessment threatAssessment) {
 		boolean canUpdateAll = SecurityUtil.isOperationAllowed(Roles.UPDATE_ALL);
@@ -374,136 +356,55 @@ public class RiskRestController {
 		}
 	}
 
-    record SetPrecautionsDTO(@NotNull ThreatDatabaseType threatType, Long threatId, String threatIdentifier, @NotNull List<Long> precautionIds) {}
+	record SetPrecautionsDTO(@NotNull ThreatDatabaseType threatType, Long threatId, String threatIdentifier, @NotNull List<Long> precautionIds) {}
 	@RequireUpdateOwnerOnly
-    @PostMapping("{id}/threats/setPrecautions")
-    public ResponseEntity<HttpStatus> setPrecautions(@PathVariable final long id, @Valid @RequestBody final SetPrecautionsDTO dto) {
-        final ThreatAssessment threatAssessment = threatAssessmentService.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+	@PostMapping("{id}/threats/setPrecautions")
+	public ResponseEntity<HttpStatus> setPrecautions(@PathVariable final long id, @Valid @RequestBody final SetPrecautionsDTO dto) {
+		final ThreatAssessment threatAssessment = threatAssessmentService.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 
 		checkUpdateAccess(threatAssessment);
 
-		if (threatAssessment.getThreatAssessmentResponses() == null) {
-			threatAssessment.setThreatAssessmentResponses(new ArrayList<>());
+		final ThreatAssessmentResponse response = getRelevantResponse(threatAssessment, dto.threatType, dto.threatId, dto.threatIdentifier);
+
+		// precautions that do not exist are skipped
+		final List<Precaution> precautions = dto.precautionIds.stream()
+				.map(precautionService::get)
+				.flatMap(Optional::stream)
+				.filter(precaution -> !precaution.isDeleted())
+				.toList();
+		threatAssessmentService.setPrecautions(threatAssessment, response, precautions);
+
+		return new ResponseEntity<>(HttpStatus.OK);
+	}
+
+	private ThreatAssessmentResponse getRelevantResponse(final ThreatAssessment threatAssessment, final ThreatDatabaseType threatType, final Long threatId, final String threatIdentifier) {
+		try {
+			return threatType == ThreatDatabaseType.CATALOG
+					? threatAssessmentService.findOrCreateCatalogResponse(threatAssessment, threatIdentifier)
+					: threatAssessmentService.findOrCreateCustomResponse(threatAssessment, threatId);
+		} catch (final ThreatNotFoundException e) {
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND);
 		}
+	}
 
-        final ThreatAssessmentResponse response = getRelevantResponse(threatAssessment, dto.threatType, dto.threatId, dto.threatIdentifier);
-        if (response == null) {
-            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
-        }
-
-        // create response precaution relations
-        final List<Relation> existingPrecautionRelations = relationService.findRelatedToWithType(response, RelationType.PRECAUTION);
-        for (final long value : dto.precautionIds) {
-            final Optional<Precaution> precautionOptional = precautionService.get(value);
-            if (precautionOptional.isPresent() && existingPrecautionRelations.stream().noneMatch(r -> (r.getRelationAId() == value && r.getRelationAType().equals(RelationType.PRECAUTION)) || (r.getRelationBId() == value && r.getRelationBType().equals(RelationType.PRECAUTION)))) {
-                relationService.addRelation(precautionOptional.get(), response);
-            }
-        }
-
-        // delete response precaution relations
-        final List<Relation> toDelete = new ArrayList<>();
-        for (final Relation existingPrecautionRelation : existingPrecautionRelations) {
-            final long idToLookFor = existingPrecautionRelation.getRelationAType().equals(RelationType.PRECAUTION) ? existingPrecautionRelation.getRelationAId() : existingPrecautionRelation.getRelationBId();
-            if (!dto.precautionIds.contains(idToLookFor)) {
-                toDelete.add(existingPrecautionRelation);
-            }
-        }
-        relationService.deleteAll(toDelete);
-
-        // update asset precaution relations
-        final List<Relation> relatedAssets = relationService.findRelatedToWithType(threatAssessment, RelationType.ASSET);
-        for (final Relation assetRelation : relatedAssets) {
-            final Optional<Asset> assetOptional = assetService.get(assetRelation.getRelationAType().equals(RelationType.ASSET) ? assetRelation.getRelationAId() : assetRelation.getRelationBId());
-            if (assetOptional.isPresent()) {
-                final Asset asset = assetOptional.get();
-                final List<Relation> existingAssetPrecautionRelations = relationService.findRelatedToWithType(asset, RelationType.PRECAUTION);
-                for (final long value : dto.precautionIds) {
-                    final Optional<Precaution> precautionOptional = precautionService.get(value);
-                    if (precautionOptional.isPresent() && existingAssetPrecautionRelations.stream().noneMatch(r -> (r.getRelationAId() == value && r.getRelationAType().equals(RelationType.PRECAUTION)) || (r.getRelationBId() == value && r.getRelationBType().equals(RelationType.PRECAUTION)))) {
-                        relationService.addRelation(precautionOptional.get(), asset);
-                    }
-                }
-            }
-        }
-
-
-        return new ResponseEntity<>(HttpStatus.OK);
-    }
-
-    private ThreatAssessmentResponse getRelevantResponse(final ThreatAssessment threatAssessment, final ThreatDatabaseType threatType, final Long threatId, final String threatIdentifier) {
-        ThreatAssessmentResponse response = null;
-        if (threatType.equals(ThreatDatabaseType.CATALOG)) {
-			final ThreatCatalogThreat threat = threatAssessment.getThreatCatalogs().stream()
-					.flatMap(catalog -> catalog.getThreats().stream())
-					.filter(t -> t.getIdentifier().equals(threatIdentifier))
-					.findAny()
-					.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-            response = threatAssessment.getThreatAssessmentResponses().stream()
-                .filter(r -> r.getThreatCatalogThreat() != null && r.getThreatCatalogThreat().getIdentifier().equals(threat.getIdentifier()))
-                .findAny()
-                .orElse(null);
-            if (response == null) {
-                response = threatAssessmentService.createResponse(threatAssessment, threat, null);
-            }
-        } else if (threatType.equals(ThreatDatabaseType.CUSTOM)) {
-            final CustomThreat threat = threatAssessment.getCustomThreats().stream().filter(t -> t.getId().equals(threatId)).findAny().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-            response = threatAssessment.getThreatAssessmentResponses().stream()
-                .filter(r -> r.getCustomThreat() != null && Objects.equals(r.getCustomThreat().getId(), threat.getId()))
-                .findAny()
-                .orElse(null);
-            if (response == null) {
-                response = threatAssessmentService.createResponse(threatAssessment, null, threat);
-            }
-        }
-
-        return response;
-    }
-
-    @RequireDeleteOwnerOnly
-    @Transactional
-    @DeleteMapping("{id}/threats/{threatId}")
-    public ResponseEntity<HttpStatus> deleteCustomThread(@PathVariable final long id, @PathVariable final long threatId) {
-        final ThreatAssessment threatAssessment = threatAssessmentService.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+	@RequireDeleteOwnerOnly
+	@Transactional
+	@DeleteMapping("{id}/threats/{threatId}")
+	public ResponseEntity<HttpStatus> deleteCustomThread(@PathVariable final long id, @PathVariable final long threatId) {
+		final ThreatAssessment threatAssessment = threatAssessmentService.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 
 		if (!(SecurityUtil.isOperationAllowed(Roles.DELETE_ALL) ||
 				(SecurityUtil.isOperationAllowed(Roles.DELETE_OWNER_ONLY) && threatAssessmentService.isResponsibleFor(threatAssessment)))) {
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
 		}
 
-        final CustomThreat customThreat = threatAssessment.getCustomThreats().stream()
-            .filter(c -> c.getId() == threatId)
-            .findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        threatAssessment.getThreatAssessmentResponses().stream()
-            .filter(r -> r.getCustomThreat() != null && r.getCustomThreat().getId() == threatId)
-            .findFirst().ifPresent(r -> {
-                relationService.deleteRelatedTo(r.getId());
-				r.setCustomThreat(null);
-                threatAssessment.getThreatAssessmentResponses().remove(r);
-            });
-        threatAssessment.getCustomThreats().remove(customThreat);
-        threatAssessmentService.save(threatAssessment);
-        eventPublisher.publishEvent(ThreatAssessmentUpdatedEvent.builder().threatAssessmentId(id).build());
+		final CustomThreat customThreat = threatAssessment.getCustomThreats().stream()
+				.filter(c -> c.getId() == threatId)
+				.findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+		threatAssessmentService.deleteCustomThreat(threatAssessment, customThreat);
 
-        return new ResponseEntity<>(HttpStatus.NO_CONTENT);
-    }
-
-    private void handleNotRelevant(final boolean notRelevant, final ThreatAssessmentResponse response) {
-        response.setNotRelevant(notRelevant);
-
-        if (notRelevant) {
-            response.setProbability(null);
-            response.setConfidentialityRegistered(null);
-            response.setIntegrityRegistered(null);
-            response.setAvailabilityRegistered(null);
-            response.setConfidentialityOrganisation(null);
-            response.setIntegrityOrganisation(null);
-            response.setAvailabilityOrganisation(null);
-            response.setConfidentialitySociety(null);
-            response.setIntegritySociety(null);
-            response.setAvailabilitySociety(null);
-            response.setAuthenticitySociety(null);
-        }
-    }
+		return new ResponseEntity<>(HttpStatus.NO_CONTENT);
+	}
 
     private ResponsibleUsersWithElementNameDTO getUser(final Asset asset) {
         if (asset.getResponsibleUsers() == null || asset.getResponsibleUsers().isEmpty()) {
@@ -537,11 +438,7 @@ public class RiskRestController {
             threatAssessment.setExternalLink(createExternalDTO.link);
 			threatAssessment.setResponsibleUser(responsibleUser);
 			threatAssessment.setResponsibleOu(responsibleOu);
-			if (createExternalDTO.type.equals(ThreatAssessmentType.ASSET)) {
-				relateAssets(createExternalDTO.assetIds, threatAssessment);
-			} else if (createExternalDTO.type.equals(ThreatAssessmentType.REGISTER)) {
-				relateRegister(createExternalDTO.registerId, threatAssessment);
-			}
+			threatAssessmentService.relateSubjectOfType(threatAssessment, createExternalDTO.type, createExternalDTO.assetIds, createExternalDTO.registerId, null);
 		} else {
             //creating new
             threatAssessment = new ThreatAssessment();
@@ -552,11 +449,7 @@ public class RiskRestController {
 			threatAssessment.setResponsibleUser(responsibleUser);
 			threatAssessment.setResponsibleOu(responsibleOu);
             threatAssessment = threatAssessmentService.save(threatAssessment);
-            if (createExternalDTO.type.equals(ThreatAssessmentType.ASSET)) {
-                relateAssets(createExternalDTO.assetIds, threatAssessment);
-            } else if (createExternalDTO.type.equals(ThreatAssessmentType.REGISTER)) {
-                relateRegister(createExternalDTO.registerId, threatAssessment);
-            }
+			threatAssessmentService.relateSubjectOfType(threatAssessment, createExternalDTO.type, createExternalDTO.assetIds, createExternalDTO.registerId, null);
         }
         threatAssessmentService.save(threatAssessment);
 
@@ -580,21 +473,8 @@ public class RiskRestController {
 		return new ResponseEntity<>(HttpStatus.OK);
 	}
 
-    private void relateAssets(final Set<Long> selectedAsset, final ThreatAssessment savedThreatAssessment) {
-        final List<Asset> relatedAssets = assetService.findAllById(selectedAsset);
-        relatedAssets.forEach(asset -> relationService.addRelation(savedThreatAssessment, asset));
-        if (savedThreatAssessment.isInherit()) {
-            threatAssessmentService.inheritRisk(savedThreatAssessment, relatedAssets);
-        }
-    }
-
-    private void relateRegister(final Long selectedRegister, final ThreatAssessment savedThreatAssessment) {
-        final Register register = registerService.findById(selectedRegister).orElseThrow(
-            () -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Der skal vælges en behandlingsaktivitet, når typen behandlingsaktivitet er valgt."));
-        relationService.addRelation(savedThreatAssessment, register);
-    }
-
 	public record RiskMatrixItem(int probability, int consequence, int count) {}
+	@RequireReadAll
 	@GetMapping("/dashboard/risk-matrix")
 	public ResponseEntity<List<RiskMatrixItem>> getRiskMatrixData(
 			@RequestParam(value = "types", required = false) List<ThreatAssessmentType> types,
@@ -649,6 +529,7 @@ public class RiskRestController {
 	}
 
 	public record RiskDetailItem(Long id, String name, String type, String assessment, String createdAt) {}
+	@RequireReadAll
 	@GetMapping("/dashboard/risk-matrix/{probability}/{consequence}")
 	public ResponseEntity<List<RiskDetailItem>> getRiskDetails(
 			@PathVariable int probability,
@@ -685,6 +566,7 @@ public class RiskRestController {
 	}
 
 	public record RiskOverTimeData( int[] green, int[] lightGreen, int[] yellow, int[] orange, int[] red) {}
+	@RequireReadAll
 	@GetMapping("/dashboard/risk-over-time/{year}")
 	public ResponseEntity<RiskOverTimeData> getRiskOverTime(@PathVariable int year,
 			@RequestParam(value = "types", required = false) List<ThreatAssessmentType> types,

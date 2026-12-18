@@ -16,6 +16,7 @@ import dk.digitalidentity.model.entity.Task;
 import dk.digitalidentity.model.entity.ThreatAssessment;
 import dk.digitalidentity.model.entity.User;
 import dk.digitalidentity.model.entity.enums.RelationType;
+import dk.digitalidentity.model.entity.enums.modules.FieldModule;
 import dk.digitalidentity.security.Roles;
 import dk.digitalidentity.security.SecurityUtil;
 import lombok.RequiredArgsConstructor;
@@ -47,65 +48,77 @@ public class GlobalSearchService {
 	private final SearchRepositoryImpl searchRepository;
 	private final UserService userService;
 	private final StandardTemplateDao standardTemplateDao;
+	private final FieldVisibilityService fieldVisibilityService;
 
 	public record SearchResultSection(String key, String displayName, Page<SearchResultDTO> results) {}
 	public record SearchResultDTO(String name, String id, String searchResultFieldName, String searchResultFieldContent, String highlightedContent) {}
+
+	// Søgesektioner i visningsrækkefølge
+	private static final List<RelationType> SEARCH_SECTIONS = List.of(
+			RelationType.ASSET,
+			RelationType.DBSASSET,
+			RelationType.DOCUMENT,
+			RelationType.DPIA,
+			RelationType.INCIDENT,
+			RelationType.REGISTER,
+			RelationType.STANDARD_SECTION,
+			RelationType.SUPPLIER,
+			RelationType.TASK,
+			RelationType.THREAT_ASSESSMENT
+	);
 
 	public Map<String, SearchResultSection> search(String query) {
 		Pageable pageable = PageRequest.of(0, 5);
 		Map<String, SearchResultSection> searchResults = new LinkedHashMap<>();
 
-		final String userUuid = SecurityUtil.getLoggedInUserUuid();
-		final User user = userService.findByUuid(userUuid)
-				.orElseThrow();
+		final User user = loggedInUser();
+		final boolean filterResults = !SecurityUtil.isOperationAllowed(Roles.READ_ALL);
 
-		boolean filterResults = true;
-		if (SecurityUtil.isOperationAllowed(Roles.READ_ALL)) {
-			filterResults = false;
+		// Søg kun i de moduler brugeren har adgang til
+		for (final RelationType type : SEARCH_SECTIONS) {
+			if (SecurityUtil.hasSectionFor(type)) {
+				searchIn(type, query, pageable, searchResults, filterResults, user);
+			}
 		}
-
-		searchInAssets(query, pageable, searchResults, filterResults, user);
-		searchInDBSAssets(query, pageable, searchResults, filterResults, user);
-		searchInDocuments(query, pageable, searchResults, filterResults, user);
-		searchInDPIAs(query, pageable, searchResults, filterResults, user);
-		searchInIncidents(query, pageable, searchResults, filterResults, user);
-		searchInRegisters(query, pageable, searchResults, filterResults, user);
-		searchInStandardSections(query, pageable, searchResults, filterResults, user);
-		searchInSuppliers(query, pageable, searchResults, filterResults, user);
-		searchInTasks(query, pageable, searchResults, filterResults, user);
-		searchInThreatAssessments(query, pageable, searchResults, filterResults, user);
 
 		return searchResults;
 	}
 
 	public SearchResultSection searchInSection(String query, String sectionKey, Pageable pageable) {
+		final RelationType type = SEARCH_SECTIONS.stream()
+				.filter(t -> t.name().equals(sectionKey))
+				.findFirst()
+				.orElse(null);
+		if (type == null || !SecurityUtil.hasSectionFor(type)) {
+			return null;
+		}
+
 		Map<String, SearchResultSection> results = new LinkedHashMap<>();
-
-		final String userUuid = SecurityUtil.getLoggedInUserUuid();
-		final User user = userService.findByUuid(userUuid)
-				.orElseThrow();
-
-		boolean filterResults = true;
-		if (SecurityUtil.isOperationAllowed(Roles.READ_ALL)) {
-			filterResults = false;
-		}
-
-		switch (sectionKey) {
-			case "ASSET" -> searchInAssets(query, pageable, results, filterResults, user);
-			case "DBSASSET" -> searchInDBSAssets(query, pageable, results, filterResults, user);
-			case "DOCUMENT" -> searchInDocuments(query, pageable, results, filterResults, user);
-			case "DPIA" -> searchInDPIAs(query, pageable, results, filterResults, user);
-			case "INCIDENT" -> searchInIncidents(query, pageable, results, filterResults, user);
-			case "REGISTER" -> searchInRegisters(query, pageable, results, filterResults, user);
-			case "STANDARD_SECTION" -> searchInStandardSections(query, pageable, results, filterResults, user);
-			case "SUPPLIER" -> searchInSuppliers(query, pageable, results, filterResults, user);
-			case "TASK" -> searchInTasks(query, pageable, results, filterResults, user);
-			case "THREAT_ASSESSMENT" -> searchInThreatAssessments(query, pageable, results, filterResults, user);
-			default -> {
-				return null;
-			}
-		}
+		final boolean filterResults = !SecurityUtil.isOperationAllowed(Roles.READ_ALL);
+		searchIn(type, query, pageable, results, filterResults, loggedInUser());
 		return results.get(sectionKey);
+	}
+
+	private User loggedInUser() {
+		final String userUuid = SecurityUtil.getLoggedInUserUuid();
+		return userService.findByUuid(userUuid)
+				.orElseThrow();
+	}
+
+	private void searchIn(RelationType type, String query, Pageable pageable, Map<String, SearchResultSection> results, boolean filterResults, User user) {
+		switch (type) {
+			case ASSET -> searchInAssets(query, pageable, results, filterResults, user);
+			case DBSASSET -> searchInDBSAssets(query, pageable, results, filterResults, user);
+			case DOCUMENT -> searchInDocuments(query, pageable, results, filterResults, user);
+			case DPIA -> searchInDPIAs(query, pageable, results, filterResults, user);
+			case INCIDENT -> searchInIncidents(query, pageable, results, filterResults, user);
+			case REGISTER -> searchInRegisters(query, pageable, results, filterResults, user);
+			case STANDARD_SECTION -> searchInStandardSections(query, pageable, results, filterResults, user);
+			case SUPPLIER -> searchInSuppliers(query, pageable, results, filterResults, user);
+			case TASK -> searchInTasks(query, pageable, results, filterResults, user);
+			case THREAT_ASSESSMENT -> searchInThreatAssessments(query, pageable, results, filterResults, user);
+			default -> throw new IllegalArgumentException("Ikke søgbar type: " + type);
+		}
 	}
 
 	private void searchInAssets(String query, Pageable pageable, Map<String, SearchResultSection> results, boolean filterResults, User user) {
@@ -116,6 +129,7 @@ public class GlobalSearchService {
 		searchableProperties.put("updatedAt", query);
 		searchableProperties.put("contractDate", query);
 		searchableProperties.put("contractTermination", query);
+		removeHiddenFields(FieldModule.ASSET, searchableProperties);
 
 		Page<Asset> page;
 		if (filterResults) {
@@ -163,6 +177,7 @@ public class GlobalSearchService {
 		searchableProperties.put("createdAt", query);
 		searchableProperties.put("updatedAt", query);
 		searchableProperties.put("nextRevision", query);
+		removeHiddenFields(FieldModule.DOCUMENT, searchableProperties);
 
 		Page<Document> page;
 		if (filterResults) {
@@ -187,6 +202,7 @@ public class GlobalSearchService {
 		searchableProperties.put("updatedAt", query);
 		searchableProperties.put("nextRevision", query);
 		searchableProperties.put("userUpdatedDate", query);
+		removeHiddenFields(FieldModule.DPIA, searchableProperties);
 
 		Page<DPIA> page;
 		if (filterResults) {
@@ -237,6 +253,7 @@ public class GlobalSearchService {
 		searchableProperties.put("otherLegalReferences", query);
 		searchableProperties.put("createdAt", query);
 		searchableProperties.put("updatedAt", query);
+		removeHiddenFields(FieldModule.REGISTER, searchableProperties);
 
 		Page<Register> page;
 		if (filterResults) {
@@ -261,6 +278,7 @@ public class GlobalSearchService {
 		searchableProperties.put("reason", query);
 		searchableProperties.put("createdAt", query);
 		searchableProperties.put("updatedAt", query);
+		removeHiddenFields(FieldModule.STANDARD, searchableProperties);
 
 		// interleave() always orders templates before sections, so the combined page window can be
 		// computed by fetching that same prefix (page 0, sized through the end of the requested page)
@@ -311,6 +329,7 @@ public class GlobalSearchService {
 		searchableProperties.put("contact", query);
 		searchableProperties.put("createdAt", query);
 		searchableProperties.put("updatedAt", query);
+		removeHiddenFields(FieldModule.SUPPLIER, searchableProperties);
 
 		Page<Supplier> page;
 		if (filterResults) {
@@ -334,6 +353,7 @@ public class GlobalSearchService {
 		searchableProperties.put("updatedAt", query);
 		searchableProperties.put("nextDeadline", query);
 		searchableProperties.put("startDate", query);
+		removeHiddenFields(FieldModule.TASK, searchableProperties);
 
 		Page<Task> page;
 		if (filterResults) {
@@ -359,6 +379,7 @@ public class GlobalSearchService {
 		searchableProperties.put("threatAssessmentResponses.problem", query);
 		searchableProperties.put("threatAssessmentResponses.additionalMeasures", query);
 		searchableProperties.put("threatAssessmentResponses.elaboration", query);
+		removeHiddenFields(FieldModule.THREAT_ASSESSMENT, searchableProperties);
 
 		Page<ThreatAssessment> page;
 		if (filterResults) {
@@ -372,6 +393,16 @@ public class GlobalSearchService {
 			results.put(RelationType.THREAT_ASSESSMENT.toString(),
 					new SearchResultSection(RelationType.THREAT_ASSESSMENT.toString(), RelationType.THREAT_ASSESSMENT.getMessage(), dtoPage));
 		}
+	}
+
+	/**
+	 * A hidden field must not be searchable: a hit would find the entity through the field and show the field's
+	 * content in the result. A search property belongs to the field whose key is its last path segment,
+	 * e.g. threatAssessmentResponses.problem to problem. Properties that are no field of the module stay searchable.
+	 */
+	private void removeHiddenFields(final FieldModule module, final Map<String, String> searchableProperties) {
+		final Set<String> hiddenKeys = fieldVisibilityService.getHiddenKeys(module);
+		searchableProperties.keySet().removeIf(property -> hiddenKeys.contains(property.substring(property.lastIndexOf('.') + 1)));
 	}
 
 	private List<SearchResultDTO> interleave(List<SearchResultDTO> first, List<SearchResultDTO> second, int limit) {

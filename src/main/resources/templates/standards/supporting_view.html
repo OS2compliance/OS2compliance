@@ -63,9 +63,9 @@
                                         <th class="col-lg-3" style="border-right: 1px solid black;">Foranstaltning</th>
                                         <th th:unless="${isNSIS}" class="col-lg-1">Tilvalgt /fravalgt</th>
                                         <th th:if="${isNSIS}" class="col-lg-1">Sikkerhedsniveau</th>
-                                        <th th:class="${isNSIS} ? 'col-lg-4' : 'col-lg-5'">Note</th>
-                                        <th class="col-lg-1">Senest redigeret</th>
-                                        <th class="col-lg-1">Ansvarlig</th>
+                                        <th th:class="${isNSIS} ? 'col-lg-4' : 'col-lg-5'" th:classappend="${@fieldVisibilityService.hiddenClass('STANDARD', 'reason')}">Note</th>
+                                        <th class="col-lg-1" th:classappend="${@fieldVisibilityService.hiddenClass('STANDARD', 'updatedAt')}">Senest redigeret</th>
+                                        <th class="col-lg-1" th:classappend="${@fieldVisibilityService.hiddenClass('STANDARD', 'responsibleUser')}">Ansvarlig</th>
                                         <th class="col-lg-1">Status</th>
                                         <th class="col-lg-1">Handlinger</th>
                                     </tr>
@@ -75,14 +75,14 @@
                                             <tr class="bg-light">
                                                 <td style="border-right: 1px solid black; font-weight: bold; color: black;" th:text="${sectionParent.section} + ' ' + ${sectionParent.description}"></td>
                                                 <td></td>
-                                                <td></td>
-                                                <td></td>
-                                                <td></td>
+                                                <td th:classappend="${@fieldVisibilityService.hiddenClass('STANDARD', 'reason')}"></td>
+                                                <td th:classappend="${@fieldVisibilityService.hiddenClass('STANDARD', 'updatedAt')}"></td>
+                                                <td th:classappend="${@fieldVisibilityService.hiddenClass('STANDARD', 'responsibleUser')}"></td>
                                                 <td></td>
                                                 <td>
                                                     <span>
-                                                        <button sec:authorize="hasRole('ROLE_update_all')" th:data-id="${sectionParent.identifier}" th:data-header="${template.identifier}" onclick="createSectionService.openHeaderModal(this, true)" type="button" class="btn btn-icon btn-outline-light btn-xs"><i class="pli-pen fs-5"></i></button>
-                                                        <button sec:authorize="hasRole('ROLE_delete_all')" th:data-id="${sectionParent.identifier}" onclick="createSectionService.openDeleteSwal(this)" type="button" class="btn btn-icon btn-outline-light btn-xs"><i class="pli-trash fs-5"></i></button>
+                                                        <button sec:authorize="hasRole('update_all') || hasRole('user')" th:data-id="${sectionParent.identifier}" th:data-header="${template.identifier}" onclick="createSectionService.openHeaderModal(this, true)" type="button" class="btn btn-icon btn-outline-light btn-xs"><i class="pli-pen fs-5"></i></button>
+                                                        <button sec:authorize="hasRole('delete_all') || hasRole('user')" th:data-id="${sectionParent.identifier}" onclick="createSectionService.openDeleteSwal(this)" type="button" class="btn btn-icon btn-outline-light btn-xs"><i class="pli-trash fs-5"></i></button>
                                                     </span>
                                                 </td>
                                             </tr>
@@ -91,9 +91,9 @@
                                                     <td style="border-right: 1px solid black; font-weight: bold; color: black;" th:text="${section.section} + ' ' + ${section.description}"></td>
                                                     <td th:unless="${isNSIS}" th:id="'selectedTD' + ${stat.index} + '.' + ${statSection.index}" th:text="${section.standardSection.selected} ? 'Tilvalgt' : 'Fravalgt'" style="font-weight: bold;"></td>
                                                     <td th:if="${isNSIS}" th:text="${section.securityLevel}" style="font-weight: bold;"></td>
-                                                    <td th:id="'reasonTD' + ${stat.index} + '.' + ${statSection.index}" th:text="${section.standardSection.reason}" style="font-weight: bold;"></td>
-                                                    <td th:id="'dateTD' + ${stat.index} + '.' + ${statSection.index}" th:text="${#temporals.format(section.standardSection.updatedAt, 'dd-MM-yyyy')}" style="font-weight: bold;"></td>
-                                                    <td th:id="'responsibleTD' + ${stat.index} + '.' + ${statSection.index}" th:text="${section.standardSection.responsibleUser} == null ? '' : ${section.standardSection.responsibleUser.name}" style="font-weight: bold;"></td>
+                                                    <td th:classappend="${@fieldVisibilityService.hiddenClass('STANDARD', 'reason')}" th:id="'reasonTD' + ${stat.index} + '.' + ${statSection.index}" th:text="${section.standardSection.reason}" style="font-weight: bold;"></td>
+                                                    <td th:classappend="${@fieldVisibilityService.hiddenClass('STANDARD', 'updatedAt')}" th:id="'dateTD' + ${stat.index} + '.' + ${statSection.index}" th:text="${#temporals.format(section.standardSection.updatedAt, 'dd-MM-yyyy')}" style="font-weight: bold;"></td>
+                                                    <td th:classappend="${@fieldVisibilityService.hiddenClass('STANDARD', 'responsibleUser')}" th:id="'responsibleTD' + ${stat.index} + '.' + ${statSection.index}" th:text="${section.standardSection.responsibleUser} == null ? '' : ${section.standardSection.responsibleUser.name}" style="font-weight: bold;"></td>
                                                     <td th:if="${section.standardSection != null && section.standardSection.status != null}" th:id="'statusTD' + ${stat.index} + '.' + ${statSection.index}" th:style="${'display: ' + (section.standardSection.selected ? 'block' : 'none')}">
                                                         <div th:if="${T(dk.digitalidentity.model.entity.enums.StandardSectionStatus).NOT_STARTED.equals(section.standardSection.status)} " class="d-block badge bg-yellow-500" style="width: 70px" th:text="${section.standardSection.status.getMessage()}"></div>
                                                         <div th:if="${T(dk.digitalidentity.model.entity.enums.StandardSectionStatus).IN_PROGRESS.equals(section.standardSection.status)} " class="d-block badge bg-blue-500" style="width: 70px" th:text="${section.standardSection.status.getMessage()}"></div>
@@ -101,15 +101,15 @@
                                                         <div th:if="${T(dk.digitalidentity.model.entity.enums.StandardSectionStatus).NOT_RELEVANT.equals(section.standardSection.status)} " class="d-block badge bg-gray-500" style="width: 70px" th:text="${section.standardSection.status.getMessage()}"></div>
                                                     </td>
                                                     <td><span>
-                                                        <button sec:authorize="hasRole('ROLE_update_all')" th:attr="data-sectionid=${section.identifier}, data-templateid=${template.identifier}" type="button" class="btn btn-icon btn-outline-light btn-xs section-edit-btn"><i class="pli-pen fs-5"></i></button>
-                                                        <button sec:authorize="hasRole('ROLE_delete_all')" th:data-id="${section.identifier}" type="button" class="btn btn-icon btn-outline-light btn-xs section-delete-btn"><i class="pli-trash fs-5"></i></button>
+                                                        <button sec:authorize="hasRole('update_all') || hasRole('user')" th:attr="data-sectionid=${section.identifier}, data-templateid=${template.identifier}" type="button" class="btn btn-icon btn-outline-light btn-xs section-edit-btn"><i class="pli-pen fs-5"></i></button>
+                                                        <button sec:authorize="hasRole('delete_all') || hasRole('user')" th:data-id="${section.identifier}" type="button" class="btn btn-icon btn-outline-light btn-xs section-delete-btn"><i class="pli-trash fs-5"></i></button>
                                                     </span></td>
                                                 </tr>
                                                 <tr class="hidden">
                                                     <td style="border-right: 1px solid black;"></td>
                                                     <td colspan="5">
-                                                        <div sec:authorize="hasRole('update_all')" th:replace="~{standards/fragments/sectionFragment :: editable-section}"></div>
-                                                        <div sec:authorize="!hasRole('update_all')" th:replace="~{standards/fragments/sectionFragment :: readonly-section}"></div>
+                                                        <div sec:authorize="hasRole('update_all') || hasRole('user')" th:replace="~{standards/fragments/sectionFragment :: editable-section}"></div>
+                                                        <div sec:authorize="!(hasRole('update_all') || hasRole('user'))" th:replace="~{standards/fragments/sectionFragment :: readonly-section}"></div>
                                                     </td>
                                                 </tr>
                                                 <tr>

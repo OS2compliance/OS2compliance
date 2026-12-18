@@ -21,6 +21,7 @@ import dk.digitalidentity.security.Roles;
 import dk.digitalidentity.security.SecurityUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -53,6 +54,7 @@ public class AssetOversightService {
 	private final ChoiceValueDao choiceValueDao;
 	private final DBSOversightGridDao dbsOversightGridDao;
 	private final TaskLogDao taskLogDao;
+	private final AssetService assetService;
 
 
     public List<AssetOversight> findByAssetOrderByCreationDateDesc(final Asset asset) {
@@ -63,8 +65,35 @@ public class AssetOversightService {
         return assetOversightDao.save(oversight);
     }
 
+    public AssetOversight registerOversight(final Asset asset, final AssetOversight oversight) {
+        oversight.setAsset(asset);
+        if (oversight.getCreationDate() == null) {
+            oversight.setCreationDate(LocalDate.now());
+        }
+        if (oversight.getNewInspectionDate() == null) {
+            oversight.setNewInspectionDate(assetService.getNextInspectionByInterval(asset, oversight.getCreationDate()));
+        }
+        asset.setNextInspectionDate(oversight.getNewInspectionDate());
+        final AssetOversight attachedOversight = create(oversight);
+        createTaskLogForAssociatedTask(attachedOversight);
+        asset.getAssetOversights().add(attachedOversight);
+        return attachedOversight;
+    }
+
     public void delete(AssetOversight assetOversight) {
         assetOversightDao.delete(assetOversight);
+    }
+
+    /** Tømmes feltet, fjernes den hidtidige tilsynsansvarlige også fra tilsynskontrollen. */
+    public void setOversightResponsible(final Asset asset, final User responsible) {
+        final User previous = asset.getOversightResponsibleUser();
+        asset.setOversightResponsibleUser(responsible);
+        if (responsible == null && previous != null) {
+            final Task check = findAssociatedOversightCheck(asset);
+            if (check != null) {
+                check.getResponsibleUsers().remove(previous);
+            }
+        }
     }
 
     public void setAssetsToDbsOversight(final List<Asset> assets) {
@@ -91,7 +120,8 @@ public class AssetOversightService {
 		if (oversight.getConclusion() != null && !oversight.getConclusion().isBlank()) {
 			comment += "\nKonklusion: " + oversight.getConclusion();
 		}
-		taskLog.setComment(comment);
+		// task_logs.comment er varchar(2000), konklusionen op til 4096; den fulde står på tilsynet
+		taskLog.setComment(StringUtils.truncate(comment, 2000));
         taskLog.setCompleted(oversight.getCreationDate());
         taskLog.setDocumentationLink(samlConfiguration.getSp().getBaseUrl() + "/assets/" + oversight.getAsset().getId());
         // assets_oversight.responsible_uuid has no FK constraint, so a deleted user leaves a dangling
@@ -378,6 +408,7 @@ public class AssetOversightService {
             case YEAR -> task.setRepetition(TaskRepetition.YEARLY);
             case EVERY_2_YEARS -> task.setRepetition(TaskRepetition.EVERY_SECOND_YEAR);
             case EVERY_3_YEARS -> task.setRepetition(TaskRepetition.EVERY_THIRD_YEAR);
+            case EVERY_4_YEARS -> task.setRepetition(TaskRepetition.EVERY_FOURTH_YEAR);
             case null -> task.setRepetition(TaskRepetition.NONE);
         }
     }

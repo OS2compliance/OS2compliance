@@ -79,7 +79,7 @@ function IncidentViewService() {
 
     this.makeLink = (divElem, targetType, linkActive) => {
         let dataValue = divElem.dataset.value;
-        if (linkActive) {
+        if (linkActive && canAccessUrl(targetType === "SUPPLIER" ? '/suppliers/' : '/assets/')) {
             let clickHandler = () => {
                 if ("SUPPLIER" === targetType) {
                     location.href = `/suppliers/${dataValue}`;

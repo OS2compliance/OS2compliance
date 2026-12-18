@@ -39,6 +39,10 @@ public class ChartConfigurationService {
 		return chartConfigurationDao.saveAll(chartConfigurations);
 	}
 
+	public boolean isObligatoryIncidentField(Long incidentFieldId) {
+		return incidentService.getAllObligatoryFields().stream().anyMatch(field -> field.getId().equals(incidentFieldId));
+	}
+
 	public List<ChartConfiguration> getChartConfigurationsForSection(String section) {
 		return chartConfigurationDao.findAllBySection(section);
 	}

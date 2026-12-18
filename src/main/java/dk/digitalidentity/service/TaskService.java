@@ -8,16 +8,20 @@ import dk.digitalidentity.dao.TaskPredicates;
 import dk.digitalidentity.dao.ThreatAssessmentDao;
 import dk.digitalidentity.dao.grid.QueryPredicateBuilder;
 import dk.digitalidentity.dao.grid.TaskGridDao;
+import dk.digitalidentity.exception.TaskCompletionException;
+import dk.digitalidentity.exception.TaskUpdateException;
 import dk.digitalidentity.model.dto.StatusCombination;
 import dk.digitalidentity.model.dto.TaskDateFilter;
-import dk.digitalidentity.model.dto.TaskLogDeadlineDTO;
 import dk.digitalidentity.model.dto.TaskListDTO;
+import dk.digitalidentity.model.dto.TaskLogDeadlineDTO;
 import dk.digitalidentity.model.dto.enums.StatusColor;
 import dk.digitalidentity.model.entity.Document;
 import dk.digitalidentity.model.entity.Relatable;
 import dk.digitalidentity.model.entity.Relation;
+import dk.digitalidentity.model.entity.SubTask;
 import dk.digitalidentity.model.entity.Tag;
 import dk.digitalidentity.model.entity.Task;
+import dk.digitalidentity.model.entity.TaskLink;
 import dk.digitalidentity.model.entity.TaskLog;
 import dk.digitalidentity.model.entity.ThreatAssessment;
 import dk.digitalidentity.model.entity.User;
@@ -28,25 +32,32 @@ import dk.digitalidentity.model.entity.enums.TaskType;
 import dk.digitalidentity.model.entity.grid.TaskGrid;
 import dk.digitalidentity.security.Roles;
 import dk.digitalidentity.security.SecurityUtil;
+import dk.digitalidentity.service.model.TaskCompletion;
 import dk.digitalidentity.service.model.TaskDTO;
+import dk.digitalidentity.service.model.TaskInput;
 import dk.digitalidentity.service.tag.TagableService;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import org.springframework.web.util.HtmlUtils;
 
 import java.time.LocalDate;
-import java.time.Period;
 import java.time.LocalDateTime;
+import java.time.Period;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -55,14 +66,10 @@ import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
-import static dk.digitalidentity.Constants.ASSOCIATED_ASSET_DPIA_PROPERTY;
-import static dk.digitalidentity.Constants.ASSOCIATED_DOCUMENT_PROPERTY;
-import static dk.digitalidentity.Constants.ASSOCIATED_INSPECTION_PROPERTY;
-import static dk.digitalidentity.Constants.ASSOCIATED_THREAT_ASSESSMENT_PROPERTY;
-import static dk.digitalidentity.Constants.DBS_TASK_NAME_MARKER;
-import static dk.digitalidentity.Constants.DK_DATE_FORMATTER;
+import static dk.digitalidentity.Constants.*;
 import static dk.digitalidentity.service.FilterService.buildPageable;
 import static dk.digitalidentity.service.FilterService.validateSearchFilters;
+import static dk.digitalidentity.model.entity.AbstractLink.withScheme;
 
 @Service
 @Slf4j
@@ -172,6 +179,14 @@ public class TaskService implements TagableService<Task> {
         return taskDao.findTaskForYearWheel(date);
     }
 
+	public Page<Task> getPagedNonDeleted(final TaskType taskType, final int pageSize, final int page) {
+		final Pageable pageable = PageRequest.of(page, pageSize, Sort.by("id"));
+		if (taskType == null) {
+			return taskDao.findNonDeleted(pageable);
+		}
+		return taskDao.findNonDeletedByTaskType(taskType, pageable);
+	}
+
     /**
      * If this task has an associated inspection asset it, find it
      */
@@ -224,6 +239,145 @@ public class TaskService implements TagableService<Task> {
         }
         return taskDao.save(task);
     }
+
+	/**
+	 * Creates a task or a control the way the user interface and the API both do it.
+	 */
+	@Transactional
+	public Task createTask(final TaskType taskType, final TaskInput input) {
+		final Task task = new Task();
+		task.setTaskType(taskType);
+		apply(task, input);
+		return saveTask(task);
+	}
+
+	/**
+	 * Updates a task or a control the way the user interface and the API both do it. Everything in the input replaces
+	 * what the task has. A completed one-off task cannot be updated.
+	 */
+	@Transactional
+	public void updateTask(final Task task, final TaskInput input) {
+		if (isCompleted(task)) {
+			throw new TaskUpdateException(TaskUpdateException.Reason.ALREADY_COMPLETED);
+		}
+		apply(task, input);
+		saveTask(task);
+	}
+
+	private void apply(final Task task, final TaskInput input) {
+		if (input.name() != null) {
+			task.setName(input.name());
+		}
+		task.setResponsibleUsers(input.responsibleUsers() == null ? new HashSet<>() : new HashSet<>(input.responsibleUsers()));
+		task.setResponsibleOu(input.responsibleOu());
+		task.setDepartment(input.department());
+		task.setStartDate(input.startDate());
+		task.setNextDeadline(input.nextDeadline());
+		if (defaultStartDateAndCheckAfterDeadline(task)) {
+			throw new TaskUpdateException(TaskUpdateException.Reason.START_DATE_AFTER_DEADLINE);
+		}
+		if (task.getTaskType() == TaskType.CHECK) {
+			task.setRepetition(input.repetition());
+		}
+
+		task.setTaskDescriptionTemplate(input.descriptionTemplate());
+		// A chosen template locks the description, so the task's own text is only changed when there is no template
+		if (input.descriptionTemplate() == null) {
+			task.setDescription(input.description());
+		}
+
+		task.setNotifyResponsible(input.notifyResponsible());
+		task.setIncludeInReport(input.includeInReport());
+		final boolean inProgress = Boolean.TRUE.equals(input.inProgress());
+		task.setInProgress(inProgress);
+		task.setNote(inProgress ? input.note() : null);
+
+		task.getNotificationReminders().clear();
+		if (input.notificationReminders() != null) {
+			task.getNotificationReminders().addAll(input.notificationReminders());
+		}
+		replaceLinks(task, input.links());
+		task.getSubTasks().clear();
+		if (input.subTasks() != null) {
+			input.subTasks().stream()
+					.filter(subTask -> StringUtils.hasText(subTask.name()))
+					.forEach(subTask -> task.getSubTasks().add(new SubTask(null, subTask.name(), subTask.completed(), task)));
+		}
+
+		if (input.tags() != null) {
+			task.getTags().clear();
+			task.getTags().addAll(input.tags());
+		}
+	}
+
+	// A link that was generated from a document stays marked as generated when it is sent again
+	private void replaceLinks(final Task task, final List<TaskInput.LinkInput> links) {
+		final Set<String> documentGeneratedUrls = task.getLinks().stream()
+				.filter(TaskLink::isDocumentGenerated)
+				.map(l -> withScheme(l.getUrl()))
+				.collect(Collectors.toSet());
+		task.getLinks().clear();
+		if (links != null) {
+			links.stream()
+					.filter(link -> StringUtils.hasText(link.url()))
+					.forEach(link -> {
+						final String url = withScheme(link.url());
+						task.getLinks().add(new TaskLink(null, url, link.name(), documentGeneratedUrls.contains(url), task));
+					});
+		}
+	}
+
+	/**
+	 * A one-off task is completed when it has been logged, and it can only be completed once. A control is never
+	 * completed, since it starts over.
+	 */
+	public boolean isCompleted(final Task task) {
+		return task.getTaskType() == TaskType.TASK && !task.getLogs().isEmpty();
+	}
+
+	/**
+	 * Completes a task or a control on behalf of a user, the way the user interface and the API both do it. The completion
+	 * is logged, the sub tasks are marked, and a control gets its next deadline.
+	 */
+	public void completeTask(final Task task, final TaskCompletion completion) {
+		if (isCompleted(task)) {
+			throw new TaskCompletionException(TaskCompletionException.Reason.ALREADY_COMPLETED);
+		}
+		final boolean noErrorFound = completion.result() != null
+				&& CHOICE_LIST_TASK_RESULT_NO_ERROR_ID.equals(completion.result().getIdentifier());
+		if (!StringUtils.hasText(completion.comment()) && !noErrorFound) {
+			throw new TaskCompletionException(TaskCompletionException.Reason.COMMENT_REQUIRED);
+		}
+
+		final User user = completion.completedBy();
+		final TaskLog taskLog = new TaskLog();
+		taskLog.setName(task.getName());
+		taskLog.setCompleted(completion.dateOfCompletion() == null ? LocalDate.now() : completion.dateOfCompletion());
+		taskLog.setDeadline(task.getNextDeadline());
+		taskLog.setTask(task);
+		taskLog.setCurrentDescription(task.getDescription());
+		taskLog.setComment(completion.comment());
+		taskLog.setResponsibleOUName(task.getResponsibleOu() == null ? null : task.getResponsibleOu().getName());
+		taskLog.setResponsibleUserName(user.getName());
+		taskLog.setResponsibleUserUserId(user.getUserId());
+		taskLog.setTaskResult(completion.result());
+		if (StringUtils.hasText(completion.documentLink())) {
+			taskLog.setDocumentationLink(completion.documentLink());
+		}
+		taskLog.setDocument(completion.document());
+		markSubTasks(task, completion.completedSubTaskIds());
+		completeTask(task, taskLog, completion.nextDeadline());
+	}
+
+	// The sub tasks of a control start over each time, and the ones of a one-off task are marked as stated
+	private void markSubTasks(final Task task, final Collection<Long> completedIds) {
+		if (task.getSubTasks() == null || task.getSubTasks().isEmpty()) {
+			return;
+		}
+		final boolean control = task.getTaskType() == TaskType.CHECK;
+		final Set<Long> completed = control || completedIds == null ? Set.of() : new HashSet<>(completedIds);
+		task.getSubTasks().forEach(subTask -> subTask.setCompleted(!control && completed.contains(subTask.getId())));
+	}
 
     @Transactional
     public void completeTask(final Task task, final TaskLog taskLog, final LocalDate overrideNextDeadline) {
@@ -326,7 +480,7 @@ public class TaskService implements TagableService<Task> {
 
             String statusText = "Ikke udført";
             if (newestLog != null && newestLog.getTaskResult() != null) {
-                statusText = newestLog.getTaskResult().getCaption();
+                statusText = HtmlUtils.htmlEscape(newestLog.getTaskResult().getCaption());
             }
 
             if (diff < 0) {
@@ -438,6 +592,7 @@ public class TaskService implements TagableService<Task> {
 
     private LocalDate addInterval(final LocalDate date, final TaskRepetition repetition, final long multiplier) {
         return switch (repetition) {
+			case WEEKLY -> date.plusWeeks(multiplier);
 			case EVERY_2_MONTHS -> date.plusMonths(2L * multiplier);
 			case EVERY_3_MONTHS -> date.plusMonths(3L * multiplier);
 			case EVERY_4_MONTHS -> date.plusMonths(4L * multiplier);
@@ -447,6 +602,7 @@ public class TaskService implements TagableService<Task> {
             case YEARLY -> date.plusYears(multiplier);
             case EVERY_SECOND_YEAR -> date.plusYears(2L * multiplier);
             case EVERY_THIRD_YEAR -> date.plusYears(3L * multiplier);
+            case EVERY_FOURTH_YEAR -> date.plusYears(4L * multiplier);
             case NONE -> throw new IllegalStateException("addInterval called with NONE repetition");
             default -> throw new IllegalStateException("addInterval called with unsupported repetition: " + repetition);
         };
@@ -544,6 +700,10 @@ public class TaskService implements TagableService<Task> {
 
 	public List<Task> getByIds (List<Long> ids) {
 		return taskDao.findAllById(ids);
+	}
+
+	public List<TaskDao.DocumentCheck> findDocumentChecks(final Collection<String> documentIds) {
+		return documentIds.isEmpty() ? List.of() : taskDao.findDocumentChecks(documentIds);
 	}
 
 	public boolean isInUseOnTaskLog(Long existingId) {

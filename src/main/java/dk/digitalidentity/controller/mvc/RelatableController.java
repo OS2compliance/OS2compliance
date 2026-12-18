@@ -1,20 +1,15 @@
 package dk.digitalidentity.controller.mvc;
 
-import dk.digitalidentity.dao.TagDao;
-import dk.digitalidentity.event.RelationAddedEvent;
-import dk.digitalidentity.event.RelationUpdatedEvent;
+import dk.digitalidentity.security.annotations.sections.RequireNoSection;
 import dk.digitalidentity.model.entity.Relatable;
 import dk.digitalidentity.model.entity.Relation;
-import dk.digitalidentity.model.entity.RelationProperty;
 import dk.digitalidentity.model.entity.enums.RelationType;
 import dk.digitalidentity.security.Roles;
 import dk.digitalidentity.security.SecurityUtil;
 import dk.digitalidentity.security.annotations.crud.RequireDeleteOwnerOnly;
 import dk.digitalidentity.security.annotations.crud.RequireUpdateOwnerOnly;
-import dk.digitalidentity.service.DocumentService;
 import dk.digitalidentity.service.RelatableService;
 import dk.digitalidentity.service.RelationService;
-import dk.digitalidentity.service.TaskService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -32,21 +27,17 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 @SuppressWarnings("ClassEscapesDefinedScope")
 @Slf4j
 @Controller
+@RequireNoSection
 @RequestMapping("relatables")
 @RequiredArgsConstructor
 public class RelatableController {
     private final ApplicationEventPublisher eventPublisher;
     private final RelatableService relatableService;
     private final RelationService relationService;
-    private final DocumentService documentService;
-    private final TaskService taskService;
-    private final TagDao tagDao;
 
 	record AddRelationDTO(long id, List<Long> relations, Map<String, String> properties) {
         public AddRelationDTO {
@@ -63,18 +54,16 @@ public class RelatableController {
 			return getReturnPath(dto.id(), relateTo);
 		}
         ensureModificationIsAllowed(relateTo);
+		ensureSectionAccess(relateTo);
 
-        dto.relations().stream()
+		// Resolve and validate everything first, so nothing is related if any of the entities is forbidden
+		final List<Relatable> toRelate = dto.relations().stream()
 				.map(relatedId -> relatableService.findById(relatedId)
 						.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Relateret entitet ikke fundet")))
-				// Via addRelation, so picking an already related entity (or double-clicking the button)
-				// updates the existing relation instead of adding a second row for the same pair.
-				.map(relatable -> relationService.addRelation(relateTo, relatable))
-                .forEach(relation -> {
-                    setRelationProperties(relation, dto.properties);
-                    relationService.save(relation);
-                    eventPublisher.publishEvent(new RelationAddedEvent(relation.getId()));
-                });
+				.toList();
+		toRelate.forEach(this::ensureSectionAccess);
+
+		toRelate.forEach(relatable -> relationService.relate(relateTo, relatable, dto.properties));
 		return getReturnPath(dto.id(), relateTo);
 	}
 
@@ -90,11 +79,11 @@ public class RelatableController {
     public String updateRelation(@ModelAttribute final UpdateRelationDTO dto,
                                  @PathVariable final long id, @PathVariable final long relatedId, @PathVariable final RelationType relatedType) {
         final Relatable relatedTo = relatableService.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        final Relation toUpdate = relationService.findRelationEntity(relatedTo, relatedId, relatedType);
-        ensureModificationIsAllowed(relatedTo);
-        setRelationProperties(toUpdate, dto.properties);
-        eventPublisher.publishEvent(new RelationUpdatedEvent(toUpdate.getId()));
-        return getReturnPath(id, relatedTo);
+		final Relation toUpdate = relationService.findRelationEntity(relatedTo, relatedId, relatedType);
+		ensureModificationIsAllowed(relatedTo);
+		ensureSectionAccess(relatedTo);
+		relationService.updateRelationProperties(toUpdate, dto.properties);
+		return getReturnPath(id, relatedTo);
     }
 
     @RequireDeleteOwnerOnly
@@ -105,8 +94,18 @@ public class RelatableController {
 		final Relatable relatedTo = relatableService.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         final Relation toDelete = relationService.findRelationEntity(relatedTo, relatedId, relatedType);
         ensureModificationIsAllowed(relatedTo);
+		ensureSectionAccess(relatedTo);
 		relationService.delete(toDelete);
 		return getReturnPath(id, relatedTo);
+	}
+
+    /**
+	 * Relations are shared between modules, so the user needs the module of the entity being changed.
+	 */
+	private void ensureSectionAccess(final Relatable relatable) {
+		if (!SecurityUtil.hasSectionFor(relatable.getRelationType())) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
 	}
 
     private String getReturnPath(final long id, final Relatable relatable) {
@@ -144,18 +143,4 @@ public class RelatableController {
 
 		throw new ResponseStatusException(HttpStatus.FORBIDDEN);
     }
-
-    private void setRelationProperties(final Relation relation, final Map<String, String> properties) {
-        if (properties != null) {
-            relation.getProperties().clear();
-            final Set<RelationProperty> relationProperties = properties.entrySet().stream().map(e -> RelationProperty.builder()
-                    .relation(relation)
-                    .key(e.getKey())
-                    .value(e.getValue())
-                    .build())
-                .collect(Collectors.toSet());
-            relation.getProperties().addAll(relationProperties);
-        }
-    }
-
 }

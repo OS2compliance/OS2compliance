@@ -18,6 +18,7 @@ import dk.digitalidentity.model.entity.enums.NotificationSetting;
 import dk.digitalidentity.model.entity.enums.RegisterSetting;
 import dk.digitalidentity.model.entity.enums.ReportSetting;
 import dk.digitalidentity.service.AssetOversightService;
+import dk.digitalidentity.service.InactiveAssetTaskService;
 import dk.digitalidentity.service.CatalogService;
 import dk.digitalidentity.service.ChoiceListImporter;
 import dk.digitalidentity.service.ChoiceService;
@@ -101,6 +102,7 @@ public class DataBootstrap implements ApplicationListener<ApplicationReadyEvent>
 	private final ApplicationEventPublisher eventPublisher;
 	private final TaskService taskService;
 	private final AssetOversightService assetOversightService;
+	private final InactiveAssetTaskService inactiveAssetTaskService;
 
 	@Value("classpath:data/registers/*.json")
 	private Resource[] registers;
@@ -162,6 +164,7 @@ public class DataBootstrap implements ApplicationListener<ApplicationReadyEvent>
 		incrementAndPerformIfVersion(49, this::seedV49);
 		incrementAndPerformIfVersion(50, this::seedV50);
 		incrementAndPerformIfVersion(51, this::seedV51);
+		incrementAndPerformIfVersion(52, this::seedV52);
 	}
 
 	/**
@@ -199,6 +202,10 @@ public class DataBootstrap implements ApplicationListener<ApplicationReadyEvent>
 	 */
 	private void seedV46() {
 		// Med vilje tom - se javadoc.
+	}
+
+	private void seedV52() {
+		inactiveAssetTaskService.tagOpenTasksOnInactiveAssets();
 	}
 
 	private void seedV51() {

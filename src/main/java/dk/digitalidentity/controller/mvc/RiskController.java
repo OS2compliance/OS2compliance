@@ -28,8 +28,10 @@ import dk.digitalidentity.model.entity.enums.ThreatDatabaseType;
 import dk.digitalidentity.model.entity.enums.ThreatMethod;
 import dk.digitalidentity.security.Roles;
 import dk.digitalidentity.security.SecurityUtil;
+import dk.digitalidentity.security.annotations.crud.RequireCreateAll;
 import dk.digitalidentity.security.annotations.crud.RequireCreateOwnerOnly;
 import dk.digitalidentity.security.annotations.crud.RequireDeleteOwnerOnly;
+import dk.digitalidentity.security.annotations.crud.RequireReadAll;
 import dk.digitalidentity.security.annotations.crud.RequireReadOwnerOnly;
 import dk.digitalidentity.security.annotations.crud.RequireUpdateOwnerOnly;
 import dk.digitalidentity.security.annotations.sections.RequireRisk;
@@ -132,28 +134,23 @@ public class RiskController {
             threatAssessment.setThreatAssessmentResponses(new ArrayList<>());
         }
 
-        final ThreatAssessment savedThreatAssessment = threatAssessmentService.save(threatAssessment);
-        savedThreatAssessment.setPresentAtMeeting(userService.findAllByUuids(presentUserUuids));
-        if (threatAssessment.getThreatAssessmentType().equals(ThreatAssessmentType.ASSET)) {
-            relateAssets(selectedAsset, savedThreatAssessment);
-        } else if (threatAssessment.getThreatAssessmentType().equals(ThreatAssessmentType.REGISTER)) {
-            relateRegister(selectedRegister, savedThreatAssessment);
-        } else if (threatAssessment.getThreatAssessmentType().equals(ThreatAssessmentType.SUPPLIER)) {
-			relateSupplier(selectedSupplier, savedThreatAssessment);
+		// Et medsendt id ville få save() til at overskrive en eksisterende række
+		threatAssessment.setId(null);
+		final ThreatAssessment savedThreatAssessment = threatAssessmentService.save(threatAssessment);
+		savedThreatAssessment.setPresentAtMeeting(userService.findAllByUuids(presentUserUuids));
+		threatAssessmentService.relateSubjectOfType(savedThreatAssessment, threatAssessment.getThreatAssessmentType(), selectedAsset, selectedRegister, selectedSupplier);
+		if (sendEmail) {
+			createTaskAndSendMail(savedThreatAssessment);
 		}
-        if (sendEmail) {
-            createTaskAndSendMail(savedThreatAssessment);
-        }
-        threatAssessmentService.setThreatAssessmentColor(savedThreatAssessment);
-        eventPublisher.publishEvent(ThreatAssessmentUpdatedEvent.builder().threatAssessmentId(savedThreatAssessment.getId()).build());
+		threatAssessmentService.saveAndRecalculate(savedThreatAssessment);
 
-        return "redirect:/risks/" + savedThreatAssessment.getId();
+		return "redirect:/risks/" + savedThreatAssessment.getId();
     }
 
 	@RequireUpdateOwnerOnly
     @GetMapping("{id}/edit")
     public String riskEditDialog(final Model model, @PathVariable("id") final long id) {
-        final ThreatAssessment threatAssessment = threatAssessmentService.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        final ThreatAssessment threatAssessment = findWithAccess(id, Roles.UPDATE_ALL, Roles.UPDATE_OWNER_ONLY);
 		if (threatAssessment.getThreatAssessmentType() == ThreatAssessmentType.ASSET) {
 			final List<Relation> assetRelations = relationService.findRelatedToWithType(threatAssessment, RelationType.ASSET);
 			model.addAttribute("relatedAssets", assetService.findAllByRelations(assetRelations));
@@ -182,28 +179,16 @@ public class RiskController {
 								@RequestParam(name = "selectedAssets", required = false) final Set<Long> selectedAssets,
 								@RequestParam(name = "selectedRegister", required = false) final Long selectedRegister,
 								@RequestParam(name = "selectedSupplier", required = false) final Long selectedSupplier,
-								@RequestParam(name = "_threatCatalogs", required = false) final String catalogFieldPresent
+								@RequestParam(name = "_threatCatalogs", required = false) final String catalogFieldPresent,
+								@RequestParam(name = "returnToView", defaultValue = "false") final boolean returnToView
 	) {
-        final ThreatAssessment editedAssessment = threatAssessmentService.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        if (!(SecurityUtil.isOperationAllowed(Roles.UPDATE_ALL) ||
-				(SecurityUtil.isOperationAllowed(Roles.UPDATE_OWNER_ONLY) && threatAssessmentService.isResponsibleFor(editedAssessment)))) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
-        }
+        final ThreatAssessment editedAssessment = findWithAccess(id, Roles.UPDATE_ALL, Roles.UPDATE_OWNER_ONLY);
 		if (editedAssessment.getThreatAssessmentType() != assessment.getThreatAssessmentType()) {
 			editedAssessment.setThreatAssessmentType(assessment.getThreatAssessmentType());
 		}
 		threatAssessmentService.validateRiskType(assessment, selectedAssets, selectedRegister, selectedSupplier);
-
-		if (editedAssessment.getThreatAssessmentType().equals(ThreatAssessmentType.ASSET)) {
-			relationService.setRelationsAbsolute(editedAssessment, selectedAssets);
-		}
-		if (editedAssessment.getThreatAssessmentType().equals(ThreatAssessmentType.REGISTER)) {
-			relateRegister(selectedRegister, editedAssessment);
-		}
-	 	if (assessment.getThreatAssessmentType().equals(ThreatAssessmentType.SUPPLIER)) {
-			relateSupplier(selectedSupplier, editedAssessment);
-		}
-        editedAssessment.setName(assessment.getName());
+		threatAssessmentService.replaceSubjectOfType(editedAssessment, editedAssessment.getThreatAssessmentType(), selectedAssets, selectedRegister, selectedSupplier);
+		editedAssessment.setName(assessment.getName());
         editedAssessment.setPresentAtMeeting(userService.findAllByUuids(presentUserUuids));
         editedAssessment.setResponsibleOu(assessment.getResponsibleOu());
 
@@ -217,6 +202,9 @@ public class RiskController {
 			threatAssessmentService.handleThreatCatalogChanges(editedAssessment, assessment.getThreatCatalogs());
 		}
 
+		if (returnToView) {
+			return "redirect:/risks/" + id;
+		}
         return "redirect:/risks";
     }
 
@@ -226,11 +214,7 @@ public class RiskController {
 	public String updateThreatCatalogs(@PathVariable("id") final long id,
 									   @RequestParam(name = "threatCatalogs", required = false) final Set<String> catalogIdentifiers,
 									   @RequestParam(name = "_threatCatalogs", required = false) final String catalogFieldPresent) {
-		final ThreatAssessment editedAssessment = threatAssessmentService.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-
-		if (!(SecurityUtil.isOperationAllowed(Roles.UPDATE_ALL) || (SecurityUtil.isOperationAllowed(Roles.UPDATE_OWNER_ONLY) && threatAssessmentService.isResponsibleFor(editedAssessment)))) {
-			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
-		}
+		final ThreatAssessment editedAssessment = findWithAccess(id, Roles.UPDATE_ALL, Roles.UPDATE_OWNER_ONLY);
 
 		if (catalogFieldPresent == null) {
 			return "redirect:/risks/" + id;
@@ -247,9 +231,12 @@ public class RiskController {
 		return "redirect:/risks/" + id;
 	}
 
-	@RequireCreateOwnerOnly
+	@RequireCreateAll
     @GetMapping("{id}/copy")
     public String riskCopyDialog(final Model model, @PathVariable("id") final long id) {
+		if (!SecurityUtil.canCreateAnalysis()) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
         final ThreatAssessment threatAssessment = threatAssessmentService.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         final List<Relation> registerRelations = relationService.findRelatedToWithType(threatAssessment, RelationType.REGISTER);
         final List<Relation> assetRelations = relationService.findRelatedToWithType(threatAssessment, RelationType.ASSET);
@@ -260,7 +247,7 @@ public class RiskController {
     }
 
     @Transactional
-    @RequireCreateOwnerOnly
+    @RequireCreateAll
     @PostMapping("{id}/copy")
     public String performCopy(@PathVariable("id") final long sourceId,
                               @Valid @ModelAttribute final ThreatAssessment assessment,
@@ -268,6 +255,9 @@ public class RiskController {
                               @RequestParam(name = "selectedRegister", required = false) final Long selectedRegister,
                               @RequestParam(name = "presentAtMeeting", required = false) final Set<String> presentUserUuids,
                               @RequestParam(name = "selectedAsset", required = false) final Set<Long> selectedAsset) {
+		if (!SecurityUtil.canCreateAnalysis()) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
         if (assessment.getThreatAssessmentType().equals(ThreatAssessmentType.ASSET) && (selectedAsset == null || selectedAsset.isEmpty())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Der skal vælges et aktiv.");
         }
@@ -282,11 +272,7 @@ public class RiskController {
 		if (presentUserUuids != null && !presentUserUuids.isEmpty()) {
 			savedThreatAssessment.setPresentAtMeeting(userService.findAllByUuids(presentUserUuids));
 		}
-        if (assessment.getThreatAssessmentType().equals(ThreatAssessmentType.ASSET)) {
-            relateAssets(selectedAsset, savedThreatAssessment);
-        } else if (assessment.getThreatAssessmentType().equals(ThreatAssessmentType.REGISTER)) {
-            relateRegister(selectedRegister, savedThreatAssessment);
-        }
+		threatAssessmentService.relateSubjectOfType(savedThreatAssessment, assessment.getThreatAssessmentType(), selectedAsset, selectedRegister, null);
         if (sendEmail) {
             createTaskAndSendMail(savedThreatAssessment);
         }
@@ -326,12 +312,24 @@ public class RiskController {
 	@RequireReadOwnerOnly
     @GetMapping("{id}")
     public String risk(final Model model, @PathVariable final long id) {
-		final ThreatAssessment threatAssessment = threatAssessmentService.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-		if (!(SecurityUtil.isOperationAllowed(Roles.READ_ALL) ||
-				(SecurityUtil.isOperationAllowed(Roles.READ_OWNER_ONLY) && threatAssessmentService.isResponsibleFor(threatAssessment)))) {
-			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
-		}
+		final ThreatAssessment threatAssessment = findWithAccess(id, Roles.READ_ALL, Roles.READ_OWNER_ONLY);
+		buildRiskViewModel(model, threatAssessment);
+        return "risks/view";
+	}
+
+	@RequireReadOwnerOnly
+	@GetMapping("{id}/tabContent")
+	public String riskTabContent(final Model model, @PathVariable final long id) {
+		final ThreatAssessment threatAssessment = findWithAccess(id, Roles.READ_ALL, Roles.READ_OWNER_ONLY);
+		buildRiskViewModel(model, threatAssessment);
+		return "risks/fragments/riskViewTabContent :: riskViewTabContent";
+	}
+
+	private void buildRiskViewModel(final Model model, final ThreatAssessment threatAssessment) {
         model.addAttribute("risk", threatAssessment);
+
+		model.addAttribute("threatAssessmentTabGroups", threatAssessmentService.buildTabGroups(threatAssessment));
+		model.addAttribute("riskActions", threatAssessmentService.buildActions(threatAssessment));
 
 		Map<String, List<SimpleThreatDTO>> threatsDto = new LinkedHashMap<>();
 		for (var entryset : threatAssessmentService.buildThreatList(threatAssessment).entrySet()) {
@@ -396,9 +394,7 @@ public class RiskController {
             model.addAttribute("incidentCount", incidentCount);
             model.addAttribute("incidentAssetIds", assetIds.stream().map(String::valueOf).collect(Collectors.joining(",")));
         }
-
-        return "risks/view";
-    }
+	}
 
     record RelatedRegisterDTO(long registerId, String registerName, Integer rf, Integer ri, Integer rt, Integer of, Integer oi, Integer ot, Integer sf, Integer si, Integer st) {}
     private List<RelatedRegisterDTO> findRelatedRegisters(final ThreatAssessment threatAssessment) {
@@ -437,7 +433,7 @@ public class RiskController {
 	@RequireReadOwnerOnly
     @GetMapping("{id}/profile")
     public String riskProfile(final Model model, @PathVariable final long id) {
-        final ThreatAssessment threatAssessment = threatAssessmentService.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        final ThreatAssessment threatAssessment = findWithAccess(id, Roles.READ_ALL, Roles.READ_OWNER_ONLY);
         model.addAttribute("risk", threatAssessment);
         model.addAttribute("elementName", findElementName(threatAssessment));
         model.addAttribute("reversedScale", scaleService.getConsequenceScale().keySet().stream().sorted(Collections.reverseOrder()).collect(Collectors.toList()));
@@ -451,7 +447,7 @@ public class RiskController {
 	@RequireUpdateOwnerOnly
     @GetMapping("{id}/revision")
     public String revisionForm(final Model model, @PathVariable final long id) {
-        final ThreatAssessment threatAssessment = threatAssessmentService.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        final ThreatAssessment threatAssessment = findWithAccess(id, Roles.UPDATE_ALL, Roles.UPDATE_OWNER_ONLY);
         threatAssessmentService.updateNextRevisionAssociatedTask(threatAssessment);
         model.addAttribute("risk", threatAssessment);
         return "risks/revisionIntervalForm";
@@ -461,11 +457,7 @@ public class RiskController {
     @PostMapping("{id}/revision")
     @Transactional
     public String postRevisionForm(@ModelAttribute final ThreatAssessment assessment, @PathVariable final long id) {
-        final ThreatAssessment threatAssessment = threatAssessmentService.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-
-		if (!(SecurityUtil.isOperationAllowed(Roles.UPDATE_ALL) || (SecurityUtil.isOperationAllowed(Roles.UPDATE_OWNER_ONLY) && threatAssessmentService.isResponsibleFor(threatAssessment)))) {
-			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
-		}
+        final ThreatAssessment threatAssessment = findWithAccess(id, Roles.UPDATE_ALL, Roles.UPDATE_OWNER_ONLY);
         threatAssessment.setRevisionInterval(assessment.getRevisionInterval());
         threatAssessment.setNextRevision(assessment.getNextRevision());
         threatAssessmentService.createOrUpdateAssociatedCheck(threatAssessment);
@@ -477,7 +469,7 @@ public class RiskController {
     @Transactional
     @DeleteMapping("{id}")
     public void riskDelete(@PathVariable final Long id) {
-        final ThreatAssessment threatAssessment = threatAssessmentService.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        final ThreatAssessment threatAssessment = findWithAccess(id, Roles.DELETE_ALL, Roles.DELETE_OWNER_ONLY);
         // All related checks should be deleted along with the threatAssessment
 		final List<Task> tasksToDelete = new ArrayList<>(
 				taskService.findRelatedTasks(threatAssessment, t -> t.getTaskType() == TaskType.CHECK)
@@ -495,7 +487,7 @@ public class RiskController {
     @RequireCreateOwnerOnly
     @PostMapping("{id}/customthreats/create")
     public String formCreateCustomThreat(@PathVariable final long id, @Valid @ModelAttribute final CustomThreatDTO customThreatDTO) {
-        final ThreatAssessment threatAssessment = threatAssessmentService.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        final ThreatAssessment threatAssessment = findWithAccess(id, Roles.CREATE_ALL, Roles.CREATE_OWNER_ONLY);
 		CustomThreat customThreat = new CustomThreat();
 		customThreat.setThreatType(customThreatDTO.threatType);
 		customThreat.setDescription(customThreatDTO.description);
@@ -511,7 +503,7 @@ public class RiskController {
 	@RequireUpdateOwnerOnly
 	@PostMapping("{id}/customthreats/edit")
 	public String formEditCustomThreat(@PathVariable final long id, @Valid @ModelAttribute final CustomThreatDTO customThreatDTO) {
-		final ThreatAssessment threatAssessment = threatAssessmentService.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+		final ThreatAssessment threatAssessment = findWithAccess(id, Roles.UPDATE_ALL, Roles.UPDATE_OWNER_ONLY);
 
 		CustomThreat customThreat = threatAssessment.getCustomThreats().stream()
 				.filter(ct -> ct.getId().equals(customThreatDTO.id()))
@@ -525,6 +517,14 @@ public class RiskController {
 		eventPublisher.publishEvent(ThreatAssessmentUpdatedEvent.builder().threatAssessmentId(id).build());
 
 		return "redirect:/risks/" + id;
+	}
+
+	private ThreatAssessment findWithAccess(final long id, final String allRole, final String ownerOnlyRole) {
+		final ThreatAssessment threatAssessment = threatAssessmentService.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+		if (!(SecurityUtil.isOperationAllowed(allRole) || (SecurityUtil.isOperationAllowed(ownerOnlyRole) && threatAssessmentService.isResponsibleFor(threatAssessment)))) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
+		return threatAssessment;
 	}
 
 	private String findElementName(final ThreatAssessment threatAssessment) {
@@ -588,26 +588,6 @@ public class RiskController {
 		}
 	}
 
-    private void relateAssets(final Set<Long> selectedAsset, final ThreatAssessment savedThreatAssessment) {
-        final List<Asset> relatedAssets = assetService.findAllById(selectedAsset);
-        relatedAssets.forEach(asset -> relationService.addRelation(savedThreatAssessment, asset));
-        if (savedThreatAssessment.isInherit()) {
-            threatAssessmentService.inheritRisk(savedThreatAssessment, relatedAssets);
-        }
-    }
-
-    private void relateRegister(final Long selectedRegister, final ThreatAssessment savedThreatAssessment) {
-        final Register register = registerService.findById(selectedRegister).orElseThrow(
-            () -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Der skal vælges en behandlingsaktivitet, når typen behandlingsaktivitet er valgt."));
-        relationService.addRelation(savedThreatAssessment, register);
-    }
-
-	private void relateSupplier(final Long selectedSupplier, final ThreatAssessment savedThreatAssessment) {
-		final Supplier supplier = supplierService.findById(selectedSupplier).orElseThrow(
-				() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Der skal vælges en leverandør, når typen leverandør er valgt."));
-		relationService.addRelation(savedThreatAssessment, supplier);
-	}
-
     private User getFirstRelatedResponsible(final ThreatAssessment threatAssessment) {
         if (threatAssessment.getThreatAssessmentType() == ThreatAssessmentType.ASSET) {
             final List<Asset> assets =  relationService.findRelatedToWithType(threatAssessment, RelationType.ASSET).stream()
@@ -655,8 +635,7 @@ public class RiskController {
 
         model.addAttribute("superuser", SecurityUtil.isOperationAllowed(Roles.UPDATE_OWNER_ONLY));
 
-		ThreatAssessment riskassessment = threatAssessmentService.findById(riskId)
-				.orElseThrow();
+		ThreatAssessment riskassessment = findWithAccess(riskId, Roles.UPDATE_ALL, Roles.UPDATE_OWNER_ONLY);
 		final List<Relation> assetRelations = relationService.findRelatedToWithType(riskassessment, RelationType.ASSET);
 		var externalDTO = new ExternalThreatAssessmentEditDTO(
 				riskassessment.getId(),
@@ -684,6 +663,7 @@ public class RiskController {
         return "risks/fragments/create_external_riskassessment_modal :: create_external_riskassessment_modal";
     }
 
+	@RequireReadAll
 	@GetMapping("dashboard")
 	public String riskDashboard(final Model model) {
 		model.addAttribute("reversedScale", scaleService.getConsequenceScale().keySet().stream()

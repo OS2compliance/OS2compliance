@@ -4,6 +4,7 @@ import dk.digitalidentity.model.dto.EmailTemplateDTO;
 import dk.digitalidentity.model.entity.EmailTemplate;
 import dk.digitalidentity.security.annotations.sections.RequireAdmin;
 import dk.digitalidentity.service.EmailTemplateService;
+import dk.digitalidentity.service.MailImageService;
 import dk.digitalidentity.service.ResponsibleUserViewService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
@@ -44,6 +45,7 @@ public class AdminController {
             .collect(Collectors.toList());
 
         model.addAttribute("templates", templateDTOs);
+        model.addAttribute("mailImage", MailImageService.EDITOR_SETTINGS);
 
         return "admin/mailtemplates";
     }

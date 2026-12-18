@@ -1,5 +1,6 @@
 package dk.digitalidentity.controller.mvc;
 
+import dk.digitalidentity.security.annotations.sections.RequireSupplier;
 import dk.digitalidentity.dao.ContactDao;
 import dk.digitalidentity.model.entity.Contact;
 import dk.digitalidentity.model.entity.Relatable;
@@ -31,6 +32,9 @@ public class ContactController {
     private final ContactDao contactDao;
     private final HttpServletRequest httpServletRequest;
 
+	// The contact form is opened from the supplier page, so either module is enough
+	@RequireSupplier
+	@RequireConfiguration
 	@RequireReadAll
     @GetMapping("form")
     public String form(final Model model, @RequestParam(name = "id", required = false) final String id,
@@ -45,12 +49,16 @@ public class ContactController {
         return "contacts/form";
     }
 
+	@RequireSupplier
+	@RequireConfiguration
     @RequireCreateAll
     @Transactional
     @PostMapping("form")
     public String formPost(@ModelAttribute final Contact contact,
                            @RequestParam(name = "sourceRelationId", required = false) final String sourceRelationId,
                            @RequestParam(name = "sourceRelationType", required = false) final String sourceRelationType) {
+        // Et medsendt id ville få save() til at overskrive en eksisterende række
+        contact.setId(null);
         final Contact savedContact = contactDao.save(contact);
         final Relatable relationA = relatableService.findById(Long.valueOf(sourceRelationId))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));

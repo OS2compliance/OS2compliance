@@ -1,18 +1,15 @@
 package dk.digitalidentity.util;
 
+import org.springframework.stereotype.Component;
+
+import dk.digitalidentity.model.entity.AbstractLink;
+
+// Bean so templates can call @linkHelper.linkify on links already stored without a safe scheme
+@Component
 public class LinkHelper {
 
-    /**
-     * Add https:// if the link doesn't have a schema
-     */
-    public static String linkify(final String link) {
-        if (link == null || link.isEmpty()) {
-            return null;
-        }
-        if (!link.contains("://")) {
-            return "https://" + link;
-        }
-        return link;
+    public String linkify(final String link) {
+        return AbstractLink.withScheme(link);
     }
 
 }

@@ -36,7 +36,7 @@
                                              th:id="${'instr_id_'+group.groupNumber}" class="col-lg card rounded border shadow-sm" hidden>
                                             <div class="card-body h-100">
                                                 <h5 class="card-title">Servicetekst</h5>
-                                                <div class="card-text" th:utext="${group.instructionText}"></div>
+                                                <div class="card-text" th:utext="${@htmlSanitizer.clean(group.instructionText)}"></div>
                                             </div>
                                         </div>
                                         <div th:if="${group.keywords != null && !group.keywords.isEmpty()}"
@@ -78,7 +78,7 @@
                                                              th:id="${'instr_id_'+subject.subjectNumber}" class="col-lg card rounded border shadow-sm" hidden>
                                                             <div class="card-body h-100">
                                                                 <h5 class="card-title">Servicetekst</h5>
-                                                                <div class="card-text" th:utext="${subject.instructionText}"></div>
+                                                                <div class="card-text" th:utext="${@htmlSanitizer.clean(subject.instructionText)}"></div>
                                                             </div>
                                                         </div>
 

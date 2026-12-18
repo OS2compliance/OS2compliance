@@ -19,7 +19,7 @@ export class CreateThreatAssessmentService {
         this.initPresentSelect()
 
         const catalogSelect = this.getScopedElementById('threatCatalogSelect');
-        initSelect(catalogSelect);
+        initSelect(catalogSelect, 'form-control', {searchChoices: true});
 
         this.initSocietyCheck()
 
@@ -112,12 +112,13 @@ export class CreateThreatAssessmentService {
     initPresentSelect() {
         const presentSelect = this.getScopedElementById('presentAtMeetingSelect');
         if (presentSelect !== null) {
-            choiceService.initUserSelect('presentAtMeetingSelect');
+            choiceService.initUserSelect('presentAtMeetingSelect', true, true);
         }
     }
 
     lockToAsset() {
         this.getScopedElementById("threatAssessmentTypeRow").hidden = true;
+        this.getScopedElementById("threatAssessmentType").value = "ASSET";
         this.showRowsForType("ASSET");
         this.modalContainer.addEventListener('show.bs.modal', () => this.loadAssetSection());
     }
@@ -317,7 +318,7 @@ function updateTypeSelect(choices, search, types) {
                 choices.setChoices(data.content.map(reg => {
                     return {
                         id: reg.id,
-                        name: truncateString(reg.typeMessage + ": " + reg.name, 60)
+                        name: choiceLabel(truncateString(reg.typeMessage + ": " + reg.name, 60))
                     }
                 }), 'id', 'name', true);
             }))

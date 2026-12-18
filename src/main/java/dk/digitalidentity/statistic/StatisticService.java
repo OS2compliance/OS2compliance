@@ -7,7 +7,6 @@ import dk.digitalidentity.model.entity.IncidentFieldResponse;
 import dk.digitalidentity.model.entity.OrganisationUnit;
 import dk.digitalidentity.model.entity.Relatable;
 import dk.digitalidentity.model.entity.User;
-import dk.digitalidentity.model.entity.enums.IncidentType;
 import dk.digitalidentity.model.entity.interfaces.HasCustomResponsibleUsers;
 import dk.digitalidentity.model.entity.interfaces.HasManagers;
 import dk.digitalidentity.model.entity.interfaces.HasMessage;
@@ -195,6 +194,9 @@ public class StatisticService {
 
 		// Add date filtering if specified
 		List<Predicate> allPredicates = filterByDateField(dateField, startDate, endDate, root, cb);
+		if (Relatable.class.isAssignableFrom(entityClass)) {
+			allPredicates.add(cb.isFalse(root.get("deleted")));
+		}
 
 		if (ownerOnly) {
 			List<Predicate> predicates = buildOwnerPredicates(entityClass, root, cb);

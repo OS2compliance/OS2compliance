@@ -1,5 +1,7 @@
 package dk.digitalidentity.controller.rest.Admin;
 
+import dk.digitalidentity.security.annotations.sections.RequireTask;
+import dk.digitalidentity.exception.ChoiceValueException;
 import dk.digitalidentity.model.ExcelColumn;
 import dk.digitalidentity.model.ExcludeFromExport;
 import dk.digitalidentity.model.dto.excel.ExcelExportRequest;
@@ -26,9 +28,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
 import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.stream.Collectors;
 
 @Slf4j
 @RestController
@@ -81,19 +80,15 @@ public class CustomChoiceListRestController {
 			return ResponseEntity.badRequest().body(ChoiceValueResponse.error("Could not find choiceList"));
 		}
 
-		// Generate unique identifier using timestamp
+		// Generate unique identifier using timestamp; no commas, as sets of identifiers are stored comma separated
 		long timestamp = System.currentTimeMillis();
-		String identifier = choiceList.getIdentifier() + "-" + createChoiceListRecord.caption() + "-" + timestamp;
+		String identifier = choiceList.getIdentifier() + "-" + createChoiceListRecord.caption().replace(",", "") + "-" + timestamp;
 
-		ChoiceValue value = new ChoiceValue();
-		value.setCaption(createChoiceListRecord.caption());
-		value.setIdentifier(identifier);
-		value.setDescription(createChoiceListRecord.description());
-		value.setEditable(true);
-		value = choiceValueService.save(value);
-		choiceList.getValues().add(value);
-
-		choiceService.save(choiceList);
+		try {
+			choiceService.createValue(choiceList, identifier, createChoiceListRecord.caption(), createChoiceListRecord.description());
+		} catch (final ChoiceValueException e) {
+			return ResponseEntity.badRequest().body(ChoiceValueResponse.error(message(e)));
+		}
 
 		return ResponseEntity.ok(ChoiceValueResponse.success(choiceListId));
 	}
@@ -105,17 +100,20 @@ public class CustomChoiceListRestController {
 			@PathVariable Long choiceValueId,
 			@RequestBody CreateChoiceListRecord updateRecord) {
 
-		ChoiceValue choiceValue = choiceValueService.findById(choiceValueId).orElse(null);
+		ChoiceList choiceList = choiceService.findChoiceList(choiceListId).orElse(null);
+		if (choiceList == null) {
+			return ResponseEntity.badRequest().body(ChoiceValueResponse.error("Could not find choiceList"));
+		}
+		ChoiceValue choiceValue = choiceService.findValueInList(choiceList, choiceValueId).orElse(null);
 		if (choiceValue == null) {
 			return ResponseEntity.badRequest().body(ChoiceValueResponse.error("Could not find choice value"));
 		}
 
-		choiceValue.setCaption(updateRecord.caption());
-		if (!Objects.equals(choiceValue.getDescription(), updateRecord.description())) {
-			choiceValue.setDescription(updateRecord.description());
+		try {
+			choiceService.updateValue(choiceList, choiceValue, updateRecord.caption(), updateRecord.description());
+		} catch (final ChoiceValueException e) {
+			return ResponseEntity.badRequest().body(ChoiceValueResponse.error(message(e)));
 		}
-
-		choiceValueService.save(choiceValue);
 
 		return ResponseEntity.ok(ChoiceValueResponse.success(choiceListId));
 	}
@@ -130,25 +128,31 @@ public class CustomChoiceListRestController {
 		if (choiceList == null) {
 			return ResponseEntity.badRequest().body(ChoiceValueResponse.error("Could not find choiceList"));
 		}
-
-
-		ChoiceValue choiceValue = choiceList.getValues().stream()
-				.filter(cv -> cv.getId().equals(choiceValueId))
-				.findFirst()
-				.orElse(null);
-
+		ChoiceValue choiceValue = choiceService.findValueInList(choiceList, choiceValueId).orElse(null);
 		if (choiceValue == null) {
 			return ResponseEntity.badRequest().body(ChoiceValueResponse.error("Could not find choice value"));
 		}
 
-		choiceList.getValues().remove(choiceValue);
-		choiceService.save(choiceList);
-
-		choiceValueService.delete(choiceValue);
+		try {
+			choiceService.deleteValue(choiceList, choiceValue);
+		} catch (final ChoiceValueException e) {
+			return ResponseEntity.badRequest().body(ChoiceValueResponse.error(message(e)));
+		}
 
 		return ResponseEntity.ok(ChoiceValueResponse.success(choiceListId));
 	}
+
+	private static String message(final ChoiceValueException e) {
+		return switch (e.getReason()) {
+			case LIST_NOT_CUSTOMIZABLE -> "Listen kan ikke tilpasses";
+			case VALUE_NOT_EDITABLE -> "Værdien kommer med OS2compliance og kan ikke slettes";
+			case DUPLICATE_IDENTIFIER -> "Der findes allerede en værdi med samme identifier";
+			case IN_USE -> "Værdien er i brug og kan ikke slettes";
+		};
+	}
 	
+	// Used by the task description templates, so it belongs to the task module and not to the admin pages
+	@RequireTask
 	@RequireReadOwnerOnly
 	@GetMapping(value = "/choiceValue/{choiceValueId}", consumes = "*/*")
 	public ResponseEntity<ChoiceValueDetailResponse> getChoiceValue(@PathVariable Long choiceValueId) {

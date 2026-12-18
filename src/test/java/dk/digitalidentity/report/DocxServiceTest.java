@@ -5,6 +5,7 @@ import dk.digitalidentity.dao.AssetDao;
 import dk.digitalidentity.dao.RegisterDao;
 import dk.digitalidentity.dao.RelationDao;
 import dk.digitalidentity.dao.StandardTemplateDao;
+import dk.digitalidentity.dao.SupplierDao;
 import dk.digitalidentity.dao.ThreatAssessmentDao;
 import dk.digitalidentity.dao.ThreatAssessmentResponseDao;
 import dk.digitalidentity.dao.grid.RiskGridDao;
@@ -54,6 +55,7 @@ import dk.digitalidentity.service.ThreatAssessmentService;
 import dk.digitalidentity.service.UserService;
 import lombok.SneakyThrows;
 import org.apache.commons.io.FileUtils;
+import org.apache.poi.xwpf.extractor.XWPFWordExtractor;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.BeforeEach;
@@ -86,6 +88,8 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import static dk.digitalidentity.report.DocxService.PARAM_RISK_ASSESSMENT_ID;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
@@ -134,6 +138,8 @@ public class DocxServiceTest {
     private RiskGridDao riskGridDaoMock;
     @MockitoBean
     private AssetDao assetDaoMock;
+	@MockitoBean
+	private SupplierDao supplierDaoMock;
 
     @BeforeEach
     public void setup() {
@@ -244,6 +250,20 @@ public class DocxServiceTest {
             final FileOutputStream out = new FileOutputStream("test-result-threat-assessment.docx");
             doc.write(out);
             out.close();
+            assertFalse(new XWPFWordExtractor(doc).getText().contains("Formål:"));
+        }
+    }
+
+    @Test
+    public void threatAssessmentOfRegisterShowsPurpose() throws IOException {
+        final ThreatAssessment assessment = createDummyThreatAssessment();
+        assessment.setThreatAssessmentType(ThreatAssessmentType.REGISTER);
+        doReturn(Optional.of(assessment)).when(threatAssessmentServiceMock).findById(any());
+        doReturn(List.of(createDummyRegister(1))).when(relationServiceMock).findAllRelatedTo(any());
+
+        try (final XWPFDocument doc = documentService.readDocument("reports/risk/main.docx")) {
+            documentService.replacePlaceHolders(doc, Map.of(PARAM_RISK_ASSESSMENT_ID, "1"), null);
+            assertTrue(new XWPFWordExtractor(doc).getText().contains("Formål:\tBehandling af personoplysninger"));
         }
     }
 

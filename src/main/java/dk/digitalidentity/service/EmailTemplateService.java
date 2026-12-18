@@ -98,6 +98,14 @@ public class EmailTemplateService {
                         "<p>Tidspunkt: {tidspunkt}</p>" +
                         "<p>Du kan finde aktivet her: {link}</p>";
                     break;
+                case ASSET_INACTIVATED_TASKS:
+                    title = "Aktivet {objekt} er gjort inaktivt";
+                    message = "<p>Kære {modtager}</p>" +
+                        "<p>Aktivet \"{objekt}\" er gjort inaktivt. Du er ansvarlig for disse åbne opgaver og kontroller på aktivet:</p>" +
+                        "{opgaver}" +
+                        "<p>Tag stilling til, om opgaverne fortsat er relevante.</p>" +
+                        "<p>Du kan finde aktivet her: {link}</p>";
+                    break;
             }
 
             template.setTitle(title);

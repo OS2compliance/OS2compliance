@@ -61,13 +61,17 @@ SELECT t.id,
        t.start_date,
        t.in_progress_note,
        (CASE
-            WHEN t.repetition = 'NONE' THEN 10
+            WHEN t.repetition = 'NONE' THEN 11
+            WHEN t.repetition = 'WEEKLY' THEN 1
             WHEN t.repetition = 'MONTHLY' THEN 2
-            WHEN t.repetition = 'QUARTERLY' THEN 3
-            WHEN t.repetition = 'HALF_YEARLY' THEN 4
-            WHEN t.repetition = 'YEARLY' THEN 5
-            WHEN t.repetition = 'EVERY_SECOND_YEAR' THEN 6
-            WHEN t.repetition = 'EVERY_THIRD_YEAR' THEN 7
+            WHEN t.repetition = 'EVERY_2_MONTHS' THEN 3
+            WHEN t.repetition IN ('QUARTERLY', 'EVERY_3_MONTHS') THEN 4
+            WHEN t.repetition = 'EVERY_4_MONTHS' THEN 5
+            WHEN t.repetition = 'HALF_YEARLY' THEN 6
+            WHEN t.repetition = 'YEARLY' THEN 7
+            WHEN t.repetition = 'EVERY_SECOND_YEAR' THEN 8
+            WHEN t.repetition = 'EVERY_THIRD_YEAR' THEN 9
+            WHEN t.repetition = 'EVERY_FOURTH_YEAR' THEN 10
            END)                                                                        as repetition_order,
        cv_result.caption                                                               as result,
        cv_result.id                                                                    as task_result_order,
@@ -136,10 +140,16 @@ SELECT r.id,
        concat(COALESCE(r.localized_enums, ''), ' ', COALESCE(ta.localized_enums, '')) as localized_enums,
        cv_status.caption                                                              as status,
        cv_status.id                                                                   as status_order,
+       -- one lookup per side so each uses its index; <> r.id keeps a self-relation counted once
        (SELECT COUNT(rel.id)
         FROM relations rel
-        WHERE (rel.relation_a_id = r.id OR rel.relation_b_id = r.id)
-          AND (rel.relation_a_type = 'ASSET' OR rel.relation_b_type = 'ASSET'))       AS asset_count,
+        WHERE rel.relation_a_id = r.id
+          AND (rel.relation_a_type = 'ASSET' OR rel.relation_b_type = 'ASSET'))
+       + (SELECT COUNT(rel.id)
+          FROM relations rel
+          WHERE rel.relation_b_id = r.id
+            AND rel.relation_a_id <> r.id
+            AND (rel.relation_a_type = 'ASSET' OR rel.relation_b_type = 'ASSET'))      AS asset_count,
        pr.prop_value                                                                  as asset_assessment,
        (CASE
             WHEN pr.prop_value = 'GREEN' THEN 1
@@ -148,8 +158,12 @@ SELECT r.id,
             WHEN pr.prop_value = 'ORANGE' THEN 4
             WHEN pr.prop_value = 'RED' THEN 5
            END)                                                                       as asset_assessment_order,
-       GROUP_CONCAT(COALESCE(tg.value, '') ORDER BY tg.value SEPARATOR ',')           AS tag_names,
-       GROUP_CONCAT(COALESCE(tg.id, '') ORDER BY tg.value SEPARATOR ',')              AS tag_ids,
+       (SELECT GROUP_CONCAT(tg.value ORDER BY tg.value SEPARATOR ',')
+        FROM register_tag rt JOIN tags tg ON rt.tag_id = tg.id
+        WHERE rt.register_id = r.id)                                                  AS tag_names,
+       (SELECT GROUP_CONCAT(tg.id ORDER BY tg.value SEPARATOR ',')
+        FROM register_tag rt JOIN tags tg ON rt.tag_id = tg.id
+        WHERE rt.register_id = r.id)                                                  AS tag_ids,
        ta_calcs.avg_probability,
        ta_calcs.avg_consequence_overall,
        ta_calcs.avg_consequence_confidentiality_registered,
@@ -172,18 +186,29 @@ SELECT r.id,
 FROM registers r
          LEFT JOIN choice_values cv_status ON cv_status.id = r.status
          LEFT JOIN consequence_assessments ca on ca.register_id = r.id
-         LEFT JOIN threat_assessments ta ON ta.id = (
-             SELECT tb.id
-             FROM threat_assessments tb
-             JOIN relations rel ON (
-                 rel.relation_a_id = r.id AND rel.relation_b_id = tb.id AND rel.relation_b_type = 'THREAT_ASSESSMENT'
-                 OR rel.relation_b_id = r.id AND rel.relation_a_id = tb.id AND rel.relation_a_type = 'THREAT_ASSESSMENT'
-             )
-             WHERE tb.deleted = false
-               AND tb.hidden = false
-             ORDER BY tb.created_at DESC
-             LIMIT 1
-         )
+         -- ranked in one pass like the asset view; a correlated OR lookup per register cannot use the relation indexes
+         LEFT JOIN (
+             SELECT ranked.register_id, ranked.threat_assessment_id
+             FROM (
+                 SELECT links.register_id,
+                        tb.id AS threat_assessment_id,
+                        ROW_NUMBER() OVER (PARTITION BY links.register_id ORDER BY tb.created_at DESC, tb.id ASC) AS rn
+                 FROM (
+                     SELECT rel.relation_a_id AS register_id, rel.relation_b_id AS threat_assessment_id
+                     FROM relations rel
+                     WHERE rel.relation_b_type = 'THREAT_ASSESSMENT'
+                     UNION ALL
+                     SELECT rel.relation_b_id, rel.relation_a_id
+                     FROM relations rel
+                     WHERE rel.relation_a_type = 'THREAT_ASSESSMENT'
+                 ) links
+                 JOIN threat_assessments tb ON tb.id = links.threat_assessment_id
+                 WHERE tb.deleted = false
+                   AND tb.hidden = false
+             ) ranked
+             WHERE ranked.rn = 1
+         ) latest_ta ON latest_ta.register_id = r.id
+         LEFT JOIN threat_assessments ta ON ta.id = latest_ta.threat_assessment_id
          LEFT JOIN (
              SELECT
                  tar.threat_assessment_id,
@@ -258,8 +283,6 @@ FROM registers r
          LEFT JOIN registers_departments_mapping rdm ON rdm.register_id = r.id
          LEFT JOIN ous d ON rdm.ou_uuid = d.uuid
          LEFT JOIN properties pr on pr.entity_id = r.id and pr.prop_key = 'asset_assessment'
-         LEFT JOIN register_tag rt on rt.register_id = r.id
-         LEFT JOIN tags tg on rt.tag_id = tg.id
 WHERE r.deleted = false
 GROUP BY r.id;
 
@@ -281,14 +304,9 @@ SELECT a.id,
             WHEN a.asset_status = 'READY' THEN 3
            END
            )                                                                as asset_status_order,
-       a.asset_category,
+       cv_category.caption                                                  as asset_category,
        a.active                                                             AS active,
-       (CASE
-            WHEN a.asset_category = 'GREEN' THEN 1
-            WHEN a.asset_category = 'YELLOW' THEN 2
-            WHEN a.asset_category = 'RED' THEN 3
-           END
-           )                                                                as asset_category_order,
+       cv_category.id                                                       as asset_category_order,
        ta.assessment,
        (CASE
             WHEN ta.assessment = 'GREEN' THEN 1
@@ -505,6 +523,7 @@ FROM assets a
          LEFT JOIN assets_responsible_users_mapping ru ON ru.asset_id = a.id
          LEFT JOIN users u ON ru.user_uuid = u.uuid
          LEFT JOIN choice_values cv ON a.asset_type = cv.id
+         LEFT JOIN choice_values cv_category ON a.asset_category = cv_category.id
          LEFT JOIN assets_users_mapping aum ON aum.asset_id = a.id
          LEFT JOIN users mu ON aum.user_uuid = mu.uuid
          LEFT JOIN assets_oversight ao ON ao.asset_id = a.id
@@ -571,19 +590,21 @@ SELECT t.id,
             WHEN t.assessment = 'ORANGE' THEN 4
             WHEN t.assessment = 'RED' THEN 5
            END)                                                                                                                                                      AS assessment_order,
-       (SELECT COUNT(r.id) FROM relations r WHERE (r.relation_a_id = t.id OR r.relation_b_id = t.id) AND (r.relation_a_type = 'TASK' OR r.relation_b_type = 'TASK')) AS tasks,
+       -- one lookup per side so each uses its index; <> t.id keeps a self-relation counted once
+       (SELECT COUNT(r.id) FROM relations r WHERE r.relation_a_id = t.id AND (r.relation_a_type = 'TASK' OR r.relation_b_type = 'TASK'))
+       + (SELECT COUNT(r.id) FROM relations r WHERE r.relation_b_id = t.id AND r.relation_a_id <> t.id AND (r.relation_a_type = 'TASK' OR r.relation_b_type = 'TASK')) AS tasks,
        (SELECT COUNT(r.id)
         FROM relations r
-                 JOIN tasks task ON (
-            (r.relation_a_id = task.id AND r.relation_a_type = 'TASK' AND r.relation_b_id = t.id) OR
-            (r.relation_b_id = task.id AND r.relation_b_type = 'TASK' AND r.relation_a_id = t.id)
-            )
-        WHERE (SELECT CASE
-                          WHEN EXISTS (SELECT 1 FROM task_logs tl WHERE tl.task_id = task.id) THEN 'COMPLETED'
-                          WHEN task.next_deadline > CURRENT_TIMESTAMP() THEN 'FUTURE'
-                          ELSE 'EXCEEDED'
-                          END) = 'COMPLETED'
-       )                                                                                                                                                            AS completed_tasks,
+                 JOIN tasks task ON task.id = r.relation_a_id
+        WHERE r.relation_b_id = t.id
+          AND r.relation_a_type = 'TASK'
+          AND EXISTS (SELECT 1 FROM task_logs tl WHERE tl.task_id = task.id))
+       + (SELECT COUNT(r.id)
+          FROM relations r
+                   JOIN tasks task ON task.id = r.relation_b_id
+          WHERE r.relation_a_id = t.id
+            AND r.relation_b_type = 'TASK'
+            AND EXISTS (SELECT 1 FROM task_logs tl WHERE tl.task_id = task.id))                                                                                      AS completed_tasks,
        t.from_external_source,
        t.external_link,
        GROUP_CONCAT(DISTINCT
@@ -611,19 +632,28 @@ SELECT t.id,
        (SELECT GROUP_CONCAT(DISTINCT tg.id ORDER BY tg.value SEPARATOR ',')
         FROM threat_assessment_tag rt LEFT JOIN tags tg ON rt.tag_id = tg.id
         WHERE rt.threat_assessment_id = t.id)                                                                                                                       AS tag_ids,
-       (SELECT GROUP_CONCAT(DISTINCT arum.user_uuid SEPARATOR ',')
-        FROM relations r2
-                 JOIN assets a2 ON a2.deleted = false AND a2.id = (CASE WHEN r2.relation_a_type = 'ASSET' THEN r2.relation_a_id ELSE r2.relation_b_id END)
-                 JOIN assets_responsible_users_mapping arum ON arum.asset_id = a2.id
-        WHERE (r2.relation_a_type = 'THREAT_ASSESSMENT' AND r2.relation_a_id = t.id AND r2.relation_b_type = 'ASSET')
-           OR (r2.relation_b_type = 'THREAT_ASSESSMENT' AND r2.relation_b_id = t.id AND r2.relation_a_type = 'ASSET'))                                              AS responsible_user_uuids,
-       (SELECT GROUP_CONCAT(DISTINCT aum.user_uuid SEPARATOR ',')
-        FROM relations r2
-                 JOIN assets a2 ON a2.deleted = false AND a2.id = (CASE WHEN r2.relation_a_type = 'ASSET' THEN r2.relation_a_id ELSE r2.relation_b_id END)
-                 JOIN assets_users_mapping aum ON aum.asset_id = a2.id
-        WHERE (r2.relation_a_type = 'THREAT_ASSESSMENT' AND r2.relation_a_id = t.id AND r2.relation_b_type = 'ASSET')
-           OR (r2.relation_b_type = 'THREAT_ASSESSMENT' AND r2.relation_b_id = t.id AND r2.relation_a_type = 'ASSET'))                                              AS manager_uuids
+       asset_users.responsible_user_uuids,
+       asset_users.manager_uuids
 FROM threat_assessments t
+         -- collected in one pass; a correlated OR lookup per assessment cannot use the relation indexes
+         LEFT JOIN (
+             SELECT links.threat_assessment_id,
+                    GROUP_CONCAT(DISTINCT arum.user_uuid SEPARATOR ',') AS responsible_user_uuids,
+                    GROUP_CONCAT(DISTINCT aum.user_uuid SEPARATOR ',')  AS manager_uuids
+             FROM (
+                 SELECT rel.relation_a_id AS threat_assessment_id, rel.relation_b_id AS asset_id
+                 FROM relations rel
+                 WHERE rel.relation_a_type = 'THREAT_ASSESSMENT' AND rel.relation_b_type = 'ASSET'
+                 UNION ALL
+                 SELECT rel.relation_b_id, rel.relation_a_id
+                 FROM relations rel
+                 WHERE rel.relation_b_type = 'THREAT_ASSESSMENT' AND rel.relation_a_type = 'ASSET'
+             ) links
+             JOIN assets a2 ON a2.id = links.asset_id AND a2.deleted = false
+             LEFT JOIN assets_responsible_users_mapping arum ON arum.asset_id = a2.id
+             LEFT JOIN assets_users_mapping aum ON aum.asset_id = a2.id
+             GROUP BY links.threat_assessment_id
+         ) asset_users ON asset_users.threat_assessment_id = t.id
          LEFT JOIN relations rel ON (
     (rel.relation_a_type = 'THREAT_ASSESSMENT' AND rel.relation_a_id = t.id AND rel.relation_b_type IN ('ASSET', 'REGISTER'))
         OR (rel.relation_b_type = 'THREAT_ASSESSMENT' AND rel.relation_b_id = t.id AND rel.relation_a_type IN ('ASSET', 'REGISTER'))
@@ -741,7 +771,18 @@ FROM (SELECT u.uuid,
              a.id
       FROM users u
                LEFT JOIN assets_responsible_users_mapping ar ON u.uuid = ar.user_uuid
-               LEFT JOIN assets a ON ar.asset_id = a.id and deleted = 0) AS combined_ids
+               LEFT JOIN assets a ON ar.asset_id = a.id and deleted = 0
+
+      UNION ALL
+
+      SELECT u.uuid,
+             u.name,
+             u.user_id,
+             u.email,
+             u.active,
+             a.id
+      FROM users u
+               LEFT JOIN assets a ON a.oversight_responsible_uuid = u.uuid AND a.deleted = 0) AS combined_ids
 GROUP BY uuid, name, user_id, email, active
 HAVING responsible_relatable_ids IS NOT NULL;
 
@@ -765,7 +806,36 @@ SELECT a.id,
        a.name,
        s.name                                                                                as supplier,
        s.id                                                                                  as supplier_id,
-       cv_supervisory.caption                                                                as supervisory_model,
+       (CASE
+            WHEN a.data_processing_agreement_status = 'NO' THEN 'Ingen databehandleraftale'
+            WHEN a.data_processing_agreement_status = 'NOT_RELEVANT' THEN 'Ikke relevant'
+            ELSE cv_supervisory.caption
+           END)                                                                              as supervisory_model,
+       -- Filteret på "Tilsynsform" skal også ramme de yderligere tilsynsmodeller
+       CONCAT_WS(', ',
+                 (CASE
+                      WHEN a.data_processing_agreement_status = 'NO' THEN 'Ingen databehandleraftale'
+                      WHEN a.data_processing_agreement_status = 'NOT_RELEVANT' THEN 'Ikke relevant'
+                      ELSE cv_supervisory.caption
+                     END),
+                 (SELECT GROUP_CONCAT(cv_add.caption ORDER BY cv_add.caption SEPARATOR ', ')
+                  FROM assets_additional_supervisory_models aasm
+                           JOIN choice_values cv_add ON cv_add.id = aasm.choice_value_id
+                  WHERE aasm.asset_id = a.id))                                               as supervisory_models,
+       cv_last_inspection.caption                                                            as last_inspection_supervision_model,
+       a.data_processing_agreement_status,
+       (CASE
+            WHEN a.data_processing_agreement_status = 'YES' THEN 1
+            WHEN a.data_processing_agreement_status = 'ON_GOING' THEN 2
+            WHEN a.data_processing_agreement_status = 'NO' THEN 3
+            WHEN a.data_processing_agreement_status = 'NOT_RELEVANT' THEN 4
+            ELSE 99
+           END)                                                                              as data_processing_agreement_status_order,
+       a.data_processing_agreement_date,
+       COALESCE(a.data_processing_agreement_date, DATE('9999-12-31'))                        as data_processing_agreement_date_order,
+       a.data_processing_agreement_link,
+       CONCAT(IF(COALESCE(TRIM(a.data_processing_agreement_link), '') = '', '1', '0'),
+              COALESCE(a.data_processing_agreement_link, ''))                                as data_processing_agreement_link_order,
        GROUP_CONCAT(da.id ORDER BY da.id SEPARATOR ',')                                      AS dbs_assets,
        GROUP_CONCAT(da.name ORDER BY da.name SEPARATOR ',')                                  AS dbs_asset_names,
        a.oversight_responsible_uuid,
@@ -775,12 +845,14 @@ SELECT a.id,
        concat(COALESCE(a.localized_enums, ''), ' ', COALESCE(latest_ao.localized_enums, '')) as localized_enums
 FROM assets a
          LEFT JOIN suppliers s on s.id = a.supplier_id
-         LEFT JOIN (SELECT ao.*
-                    FROM assets_oversight ao
-                             INNER JOIN (SELECT asset_id, MAX(creation_date) as max_date
-                                         FROM assets_oversight
-                                         GROUP BY asset_id) ao_max ON ao.asset_id = ao_max.asset_id AND ao.creation_date = ao_max.max_date) latest_ao ON latest_ao.asset_id = a.id
+         -- creation_date er en dato: flere tilsyn samme dag afgøres på id, så det seneste vinder
+         LEFT JOIN assets_oversight latest_ao ON latest_ao.id = (SELECT ao.id
+                                                                FROM assets_oversight ao
+                                                                WHERE ao.asset_id = a.id
+                                                                ORDER BY ao.creation_date DESC, ao.id DESC
+                                                                LIMIT 1)
          LEFT JOIN choice_values cv_supervisory ON cv_supervisory.id = a.supervisory_model
+         LEFT JOIN choice_values cv_last_inspection ON cv_last_inspection.id = latest_ao.supervision_model
          LEFT JOIN relations r on ((r.relation_a_id = a.id OR r.relation_b_id = a.id) AND (r.relation_a_type = 'DBSASSET' OR r.relation_b_type = 'DBSASSET'))
          LEFT JOIN dbs_asset da on r.relation_a_id = da.id OR r.relation_b_id = da.id
          LEFT JOIN relations r1 on ((r1.relation_a_id = da.id OR r1.relation_b_id = da.id) AND (r1.relation_a_type = 'TASK' OR r1.relation_b_type = 'TASK'))

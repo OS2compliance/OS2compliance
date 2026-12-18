@@ -13,4 +13,5 @@ public class RelatedDTO {
     private String name;
     private RelationType relationType;
     private String standardIdentifier;
+    private boolean inactive;
 }

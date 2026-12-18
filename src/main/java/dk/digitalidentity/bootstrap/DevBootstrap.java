@@ -546,7 +546,7 @@ public class DevBootstrap implements ApplicationListener<ApplicationReadyEvent> 
                 ApiClient client = new ApiClient();
                 client.setApplicationIdentifier("dev");
                 client.setName("Development");
-                client.setApiKey("6f856f0a-fc37-407e-bbe6-783c541b0261");
+                client.setApiKey(UUID.randomUUID().toString());
                 client = apiClientDao.save(client);
             }
         }

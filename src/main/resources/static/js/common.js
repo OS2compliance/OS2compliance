@@ -1,3 +1,26 @@
+function escapeHtml(value) {
+    return String(value ?? '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
+}
+
+// Choices viser 'escaped' under allowHTML, men lægger 'raw' i den skjulte <option>, så teksten ikke dobbelt-encodes
+function choiceLabel(text) {
+    return { escaped: escapeHtml(text), raw: String(text ?? '') };
+}
+
+// Same rule as AbstractLink.withScheme: other schemes, e.g. javascript:, would run on click
+function safeUrl(url) {
+    const trimmed = String(url ?? '').trim();
+    if (trimmed === '') {
+        return '#';
+    }
+    return /^(https?:\/\/|mailto:)/i.test(trimmed) ? trimmed : 'https://' + trimmed;
+}
+
 function truncateString(str, num) {
     if (str.length <= num) {
         return str
@@ -76,7 +99,7 @@ const initSelect = (element, containerInner = 'form-control', extraOptions = {})
     return choices;
 }
 
-const initSelectWithConfirmation = (element, containerInner = 'form-control') => {
+const initSelectWithConfirmation = (element, containerInner = 'form-control', extraOptions = {}) => {
     const selectedValues = () => Array.from(element.options).filter(option => option.selected).map(option => option.value);
 
     // Læses før Choices tager over, så vi kan se hvad brugeren har fjernet når der gemmes
@@ -94,6 +117,7 @@ const initSelectWithConfirmation = (element, containerInner = 'form-control') =>
             containerInner: containerInner
         },
         duplicateItemsAllowed: false,
+        ...extraOptions
     });
 
     // Bekræftelsen hører ved gem, ikke ved klik på chippen: indtil der gemmes er der ikke sket noget, og

@@ -10,7 +10,7 @@
         <div class="mainnav__top-content scrollable-content pb-2" id="top-content">
             <div class="mainnav__category py-3">
                 <ul class="mainnav__menu nav flex-column" id="mainnav-menu">
-                    <li class="nav-item">
+                    <li class="nav-item" sec:authorize="@accessEvaluator.dashboard()">
                         <a href="/dashboard" class="nav-link mininav-toggle collapsed"
                            th:classappend="${page} == 'hjem' ? 'active' : ''">
                             <i class="pli-home fs-5 me-2 nav-icons"></i> <span
@@ -30,13 +30,13 @@
                             <i class="pli-address-book-2 fs-5 me-2 nav-icons"></i> <span class="nav-label mininav-content ms-1">Fortegnelse</span>
                         </a>
                     </li>
-                    <li class="nav-item has-sub" sec:authorize="@accessEvaluator.asset()">
+                    <li class="nav-item has-sub" sec:authorize="@accessEvaluator.asset() || @accessEvaluator.dbs() || @accessEvaluator.configuration()">
                         <a href="#" class="nav-link mininav-toggle collapsed"
                            th:classappend="${page == 'aktiver' || page == 'dbs_oversight' || page == 'dbs_aktiver' || page == 'asset.security'  ? 'active' : ''}">
                             <i class="pli-crane fs-5 me-2 nav-icons"></i> <span class="nav-label ms-1">Aktiver</span>
                         </a>
                         <ul class="mininav-content nav collapse">
-                            <li class="nav-item">
+                            <li class="nav-item" sec:authorize="@accessEvaluator.asset()">
                                 <a th:href="@{/assets}" class="nav-link"
                                    th:classappend="${page} == 'aktiver' ? 'active' : ''">Aktiver</a>
                             </li>
@@ -60,18 +60,18 @@
                             <i class="pli-office fs-5 me-2 nav-icons"></i> <span class="nav-label mininav-content ms-1">Leverandører</span>
                         </a>
                     </li>
-                    <li class="nav-item has-sub" sec:authorize="@accessEvaluator.risk()">
+                    <li class="nav-item has-sub" sec:authorize="@accessEvaluator.risk() || @accessEvaluator.dpia() || @accessEvaluator.configuration()">
                         <a href="#" class="mininav-toggle nav-link collapsed"
                            th:classappend="${page == 'risikovurderinger' || page == 'riskDashboard' || page == 'catalogs' || page == 'dpia_template' || page == 'dpia' || page == 'precautions' ? 'active' : ''}">
                             <i class="pli-flashlight fs-5 me-2 nav-icons"></i> <span class="nav-label ms-1">Risikostyring</span>
                         </a>
                         <ul class="mininav-content nav collapse">
-                            <li class="nav-item">
+                            <li class="nav-item" sec:authorize="@accessEvaluator.risk()">
                                 <a th:href="@{/risks}" class="nav-link"
                                    th:classappend="${page} == 'risikovurderinger' ? 'active' : ''">Risikovurderinger</a>
                             </li>
-                            <li class="nav-item">
-                                <a th:href="@{/risks/dashboard}" sec:authorize="@accessEvaluator.configuration()" class="nav-link"
+                            <li class="nav-item" sec:authorize="@accessEvaluator.risk() && @accessEvaluator.configuration() && hasRole('ROLE_read_all')">
+                                <a th:href="@{/risks/dashboard}" class="nav-link"
                                    th:classappend="${page} == 'riskDashboard' ? 'active' : ''">Risikobillede</a>
                             </li>
                             <li class="nav-item" sec:authorize="@accessEvaluator.dpia()">
@@ -105,13 +105,13 @@
                             <i class="pli-check fs-5 me-2 nav-icons"></i> <span class="nav-label mininav-content ms-1">Opgavecenter</span>
                         </a>
                     </li>
-                    <li class="nav-item has-sub" sec:authorize="@accessEvaluator.configuration() || @accessEvaluator.incident()">
+                    <li class="nav-item has-sub" sec:authorize="@accessEvaluator.configuration() || (@accessEvaluator.incident() and hasRole('ROLE_read_all'))">
                         <a href="#" class="mininav-toggle nav-link collapsed"
                            th:classappend="${page == 'incidentlogs' || page == 'incidentquestions'} ? 'active' : ''">
                             <i class="pli-exclamation fs-5 me-2 nav-icons"></i> <span class="nav-label ms-1">Hændelser</span>
                         </a>
                         <ul class="mininav-content nav collapse">
-                            <li class="nav-item" sec:authorize="@accessEvaluator.incident()">
+                            <li class="nav-item" sec:authorize="@accessEvaluator.incident() and hasRole('ROLE_read_all')">
                                 <a th:href="@{/incidents/logs}" class="nav-link"
                                    th:classappend="${page} == 'incidentlogs' ? 'active' : ''">Hændelseslog</a>
                             </li>
@@ -129,7 +129,7 @@
                     </li>
                     <li class="nav-item has-sub" sec:authorize="@accessEvaluator.admin()">
                         <a href="#" class="mininav-toggle nav-link collapsed"
-                           th:classappend="${page == 'inactiveUsers' || page == 'mailtemplates' || page == 'tags' || page == 'choicelists' || page == 'maillog' || page == 'auditlog' ? 'active' : ''}">
+                           th:classappend="${page == 'inactiveUsers' || page == 'mailtemplates' || page == 'tags' || page == 'choicelists' || page == 'maillog' || page == 'auditlog' || page == 'apikeys' ? 'active' : ''}">
                             <i class="pli-stamp fs-5 me-2 nav-icons"></i> <span class="nav-label ms-1">Administration</span>
                         </a>
                         <ul class="mininav-content nav collapse">
@@ -162,6 +162,25 @@
                             <li class="nav-item">
                                 <a th:href="@{/admin/auditlog}" class="nav-link"
                                    th:classappend="${page} == 'auditlog' ? 'active' : ''">Handlingslog</a>
+                            </li>
+                            <li class="nav-item" sec:authorize="hasRole('ROLE_administrator')">
+                                <a th:href="@{/developer/apikeys}" class="nav-link"
+                                   th:classappend="${page} == 'apikeys' ? 'active' : ''">Integrationer</a>
+                            </li>
+                        </ul>
+                    </li>
+                    <li class="nav-item has-sub" sec:authorize="@accessEvaluator.admin()">
+                        <a href="#" class="mininav-toggle nav-link collapsed"
+                           th:classappend="${page == 'datamodel' ? 'active' : ''}">
+                            <i class="pli-coding fs-5 me-2 nav-icons"></i> <span class="nav-label ms-1">Udvikler</span>
+                        </a>
+                        <ul class="mininav-content nav collapse">
+                            <li class="nav-item">
+                                <a th:href="@{/swagger-ui.html}" class="nav-link" target="_blank" rel="noopener">API-dokumentation</a>
+                            </li>
+                            <li class="nav-item">
+                                <a th:href="@{/developer/datamodel}" class="nav-link"
+                                   th:classappend="${page} == 'datamodel' ? 'active' : ''">Datamodel</a>
                             </li>
                         </ul>
                     </li>

@@ -42,6 +42,6 @@ public class DocumentUpdateEOV2 {
 	private DocumentEOV2.DocumentRevisionInterval revisionInterval;
 	@Schema(description = "Next revision")
 	private LocalDate nextRevision;
-	@Schema(description = "Include in yearwheel")
-	private boolean includeInYearWheel;
+	@Schema(description = "Include in yearwheel. Left out, the current value is kept")
+	private Boolean includeInYearWheel;
 }

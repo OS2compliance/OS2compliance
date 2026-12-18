@@ -143,6 +143,7 @@ function AssetDetailsService() {
     ]);
 
     this.init = function() {
+        this.initProductLinks();
         this.updateRiskAssessmentBadge();
         this.updateTiaBadge();
         this.setTreatAssessmentVisibility(!asset.threatAssessmentOptOut);
@@ -156,8 +157,15 @@ function AssetDetailsService() {
     }
 
     this.setTreatAssessmentVisibility = function(show) {
-        document.getElementById('threatAssessmentView').style.display = show ? 'block' : 'none';
-        document.getElementById('threatAssessmentOptOutView').style.display = show ? 'none' : 'block';
+        const threatView = document.getElementById('threatAssessmentView');
+        const threatOptOut = document.getElementById('threatAssessmentOptOutView');
+
+        if (threatView) {
+            threatView.style.display = show ? 'block' : 'none';
+        }
+        if (threatOptOut) {
+            threatOptOut.style.display = show ? 'none' : 'block';
+        }
     }
 
     this.updateThreatAssessmentOptOutReason = function(elem) {
@@ -166,6 +174,9 @@ function AssetDetailsService() {
 
     this.updateRiskAssessmentBadge = function() {
         let badgeElem = document.getElementById('riskAssessmentBadge');
+        if (!badgeElem) {
+            return;
+        }
         MANAGED_CLASSES.forEach(cls => badgeElem.classList.remove(cls));
         ensureElementHasClass(badgeElem, AssessmentBadgeMap.BADGE);
         if (asset.threatAssessmentOptOut === true) {
@@ -196,8 +207,15 @@ function AssetDetailsService() {
     }
 
     this.setTiaVisibility = function(show) {
-        document.getElementById('tiaView').classList.toggle('d-none', !show);
-        document.getElementById('tiaOptOutView').classList.toggle('d-none', show);
+        const tiaView = document.getElementById('tiaView');
+        const tiaOptOut = document.getElementById('tiaOptOutView');
+
+        if (tiaView) {
+            tiaView.classList.toggle('d-none', !show);
+        }
+        if (tiaOptOut) {
+            tiaOptOut.classList.toggle('d-none', show);
+        }
     }
 
     this.updateTiaOptOutReason = function(elem) {
@@ -206,6 +224,9 @@ function AssetDetailsService() {
 
     this.updateTiaBadge = function() {
         let badgeElem = document.getElementById('tiaBadge');
+        if (!badgeElem) {
+            return;
+        }
         const tiaAssessment = badgeElem?.dataset.assessment;
         MANAGED_CLASSES.forEach(cls => badgeElem.classList.remove(cls));
         ensureElementHasClass(badgeElem, AssessmentBadgeMap.BADGE);
@@ -217,33 +238,36 @@ function AssetDetailsService() {
         }
     }
 
+    this.initProductLinks = function() {
+        const container = document.getElementById("productLinksEditContainer");
+        if (container) {
+            container.addEventListener("click", (e) => {
+                const btn = e.target.closest(".removeLinkBtn");
+                if (btn) {
+                    this.removeProductLink(btn);
+                }
+            });
+        }
+    }
+
     this.addProductLink = function() {
         const container = document.getElementById("productLinksEditContainer");
-        const index = container.children.length;
-
-        const div = document.createElement("div");
-        div.className = "input-group mb-2";
-
-        const input = document.createElement("input");
-        input.type = "text";
-        input.name = `productLinks[${index}].url`;
-        input.className = "form-control editField";
-
-        const removeBtn = document.createElement("button");
-        removeBtn.type = "button";
-        removeBtn.className = "btn btn-danger editField";
-        removeBtn.textContent = "-";
-        removeBtn.addEventListener("click", function () {
-            assetDetailsService.removeProductLink(removeBtn);
-        });
-
-        div.appendChild(input);
-        div.appendChild(removeBtn);
-        container.appendChild(div);
+        fetch("/assets/link-row")
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error("Kunne ikke tilføje link");
+                }
+                return response.text();
+            })
+            .then(html => {
+                container.insertAdjacentHTML("beforeend", html);
+                assetDetailsService.reindexProductLinks();
+            })
+            .catch(error => { toastService.error(error); console.error(error); });
     }
 
     this.removeProductLink = function(btn) {
-        const div = btn.parentNode;
+        const div = btn.closest("#productLinksEditContainer > div");
         div.remove();
         assetDetailsService.reindexProductLinks();
     }
@@ -253,9 +277,13 @@ function AssetDetailsService() {
         const children = container.children;
 
         for (let i = 0; i < children.length; i++) {
-            const input = children[i].querySelector('input[name^="productLinks"]');
-            if (input) {
-                input.name = `productLinks[${i}].url`;
+            const nameInput = children[i].querySelector('input[name$=".name"]');
+            if (nameInput) {
+                nameInput.name = `productLinks[${i}].name`;
+            }
+            const urlInput = children[i].querySelector('input[name$=".url"]');
+            if (urlInput) {
+                urlInput.name = `productLinks[${i}].url`;
             }
         }
     }
@@ -273,8 +301,12 @@ function AssetDpiaService() {
     }
 
     this.setDpiaVisibility = function (visible) {
-        this.dpiaViewElem.style.display = visible ? 'block' : 'none';
-        this.dpiaOptOutViewElem.style.display = visible ? 'none' : 'block';
+        if (this.dpiaViewElem) {
+            this.dpiaViewElem.style.display = visible ? 'block' : 'none';
+        }
+        if (this.dpiaOptOutViewElem) {
+            this.dpiaOptOutViewElem.style.display = visible ? 'none' : 'block';
+        }
     }
 
     this.setDpiOptOut = function (checkboxElem) {
