@@ -11,7 +11,6 @@ import dk.digitalidentity.model.entity.enums.ContainsAITechnologyEnum;
 import dk.digitalidentity.model.entity.enums.Criticality;
 import dk.digitalidentity.model.entity.enums.DataProcessingAgreementStatus;
 import dk.digitalidentity.model.entity.grid.DBSOversightGrid;
-import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
@@ -28,7 +27,6 @@ public class DBSOversightGridFilterTest extends BaseIntegrationTest {
 	@Autowired private DBSOversightGridDao dbsOversightGridDao;
 	@Autowired private AssetDao assetDao;
 	@Autowired private ChoiceValueDao choiceValueDao;
-	@Autowired private EntityManager entityManager;
 
 	@Test
 	public void supervisoryModelFilterMatchesAdditionalSupervisoryModels() {
@@ -36,8 +34,6 @@ public class DBSOversightGridFilterTest extends BaseIntegrationTest {
 		final ChoiceValue nis2 = choiceValueDao.findByIdentifier("supervision-model-nis2-123456").orElseThrow();
 		saveAsset("Tilsynsfilter med NIS 2 som yderligere", dbs, Set.of(nis2));
 		saveAsset("Tilsynsfilter kun DBS", dbs, Set.of());
-		// The view needs MariaDB's GROUP BY leniency, which the MySQL test container lacks
-		entityManager.createNativeQuery("SET SESSION sql_mode = REPLACE(@@sql_mode, 'ONLY_FULL_GROUP_BY', '')").executeUpdate();
 
 		var result = dbsOversightGridDao.findAllWithColumnSearch(Map.of("name", "Tilsynsfilter", "supervisoryModel", nis2.getCaption()),
 				PageRequest.of(0, 50), DBSOversightGrid.class);

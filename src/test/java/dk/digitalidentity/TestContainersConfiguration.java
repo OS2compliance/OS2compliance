@@ -14,7 +14,9 @@ public class TestContainersConfiguration {
     @ServiceConnection
     @RestartScope
     public MySQLContainer<?> mySQLContainer() {
-        return new MySQLContainer<>(DockerImageName.parse("mysql:9.2.0"));
+        // Production's MariaDB has no ONLY_FULL_GROUP_BY, and the grid views select columns outside GROUP BY id
+        return new MySQLContainer<>(DockerImageName.parse("mysql:9.2.0"))
+                .withCommand("--sql-mode=STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION");
     }
 
 }
